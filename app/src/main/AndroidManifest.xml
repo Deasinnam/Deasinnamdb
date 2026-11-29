@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <!-- 시스템이 창 조절 막대를 안 그려 주는 태블릿에서, 맨 앞 창 위에 덜누름 덱스가 막대를 그립니다. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 파일 탐색기: 내장 저장공간의 파일 보기 · 복사 · 이동 (사용자가 '모든 파일 접근'을 허용해야 함) -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <!-- 빠른 설정: 밝기 · 화면 회전 바꾸기 (사용자가 허용해야 함) -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <queries>
         <!-- 앱 서랍에 보여 줄 앱 목록 -->
@@ -93,6 +97,26 @@
             </intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/dex_a11y" />
         </service>
+
+        <!-- 알림 센터 -->
+        <service
+            android:name=".DexNotiService"
+            android:exported="true"
+            android:label="덜누름 덱스 알림 센터"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 파일 탐색기에서 파일을 다른 앱으로 열기 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/dex_files" />
+        </provider>
 
         <!-- Shizuku 연결 -->
         <provider

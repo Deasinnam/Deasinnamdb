@@ -8,8 +8,8 @@ android {
         applicationId 'com.daesinnam.dex'
         minSdk 29          // 외부 모니터 데스크톱(보조 디스플레이 홈)은 안드로이드 10부터
         targetSdk 35
-        versionCode 8
-        versionName "0.6.0"
+        versionCode 9
+        versionName "0.7.0"
     }
 
     buildFeatures { buildConfig true }
@@ -51,4 +51,6 @@ dependencies {
     // 덱스 켜기 · 창 다루기: Shizuku (사용자가 따로 설치한 무료 공개 앱과 연결, 루팅 필요 없음)
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
+    // 파일 탐색기에서 파일을 다른 앱으로 열기 (FileProvider)
+    implementation 'androidx.core:core:1.13.1'
 }

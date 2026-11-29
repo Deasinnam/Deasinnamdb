@@ -7,7 +7,11 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.content.Intent;
+import android.hardware.input.InputManager;
 import android.view.Display;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -23,6 +27,10 @@ import java.util.List;
  */
 public class DexA11yService extends AccessibilityService {
     static volatile DexA11yService instance;
+    /** 보이는 앱 창 (맨 앞부터) — 덱스 작업 표시줄의 '열린 앱' 표시용 */
+    static volatile List<String> visible = new ArrayList<>();
+    static volatile String topPkg;
+    static volatile Runnable onWindows;
     private final Handler main = new Handler(Looper.getMainLooper());
     private WindowBar bar;
     private final Runnable find = this::findTop;
@@ -39,6 +47,8 @@ public class DexA11yService extends AccessibilityService {
         bar = new WindowBar(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, this, this::findTop);
         WindowBarService.sync(this); // Shizuku 방식 서비스는 쉬게
         main.post(find);
+        InputManager im = getSystemService(InputManager.class);
+        if (im != null) { im.registerInputDeviceListener(kbdListener, main); hadKeyboard = hasKeyboard(); }
     }
 
     @Override
@@ -52,6 +62,7 @@ public class DexA11yService extends AccessibilityService {
     @Override
     public void onDestroy() {
         instance = null;
+        try { getSystemService(InputManager.class).unregisterInputDeviceListener(kbdListener); } catch (Exception ignored) { }
         main.removeCallbacksAndMessages(null);
         if (bar != null) bar.destroy();
         super.onDestroy();
@@ -67,6 +78,14 @@ public class DexA11yService extends AccessibilityService {
             getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(real);
             List<AccessibilityWindowInfo> ws = new ArrayList<>(getWindows());
             ws.sort((a, b) -> Integer.compare(b.getLayer(), a.getLayer())); // 맨 앞부터
+            List<String> vis = new ArrayList<>();
+            for (AccessibilityWindowInfo w : ws) {
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo rt = w.getRoot();
+                String p = rt == null || rt.getPackageName() == null ? null : rt.getPackageName().toString();
+                if (p != null && !vis.contains(p) && !p.equals(getPackageName())) vis.add(p);
+            }
+            if (!vis.equals(visible)) { visible = vis; Runnable cb = onWindows; if (cb != null) cb.run(); }
             for (AccessibilityWindowInfo w : ws) {
                 if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                 if (Build.VERSION.SDK_INT >= 30 && w.getDisplayId() != Display.DEFAULT_DISPLAY) continue;
@@ -103,6 +122,93 @@ public class DexA11yService extends AccessibilityService {
         }
         if (getSharedPreferences("dex", MODE_PRIVATE).getBoolean("selftestLog", false))
             Log.i("DEX_SELFTEST", "A11Y-TOP " + (top == null ? "none" : top.pkg + " full=" + top.full + " " + top.r.flattenToString()));
+        String tp = top == null ? null : top.pkg;
+        if (!android.text.TextUtils.equals(tp, topPkg)) { topPkg = tp; Runnable cb = onWindows; if (cb != null) cb.run(); }
         if (top == null) bar.hide(); else bar.show(top);
     }
+
+    // ───────── 키보드 단축키 ─────────
+    private boolean metaDown, metaAlone;
+
+    /** 덜누름 덱스 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
+    void dexCmd(String cmd) {
+        try {
+            startActivity(new Intent(this, MainActivity.class).putExtra("dex.cmd", cmd)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        } catch (Exception e) { Log.w(WindowBar.TAG, "dexCmd " + e); }
+    }
+
+    @Override
+    protected boolean onKeyEvent(KeyEvent e) {
+        if (!getSharedPreferences("dex", MODE_PRIVATE).getBoolean("shortcuts", true)) return false;
+        int k = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (k == KeyEvent.KEYCODE_META_LEFT || k == KeyEvent.KEYCODE_META_RIGHT) {
+            if (down) { if (!metaDown) { metaDown = true; metaAlone = true; } }
+            else { metaDown = false; if (metaAlone) dexCmd("start"); metaAlone = false; }
+            return true;
+        }
+        boolean meta = metaDown || e.isMetaPressed(), alt = e.isAltPressed(), ctrl = e.isCtrlPressed(), shift = e.isShiftPressed();
+        String act = null;
+        if (meta) {
+            metaAlone = false;
+            switch (k) {
+                case KeyEvent.KEYCODE_D: act = "cmd:desktop"; break;
+                case KeyEvent.KEYCODE_E: act = "cmd:files"; break;
+                case KeyEvent.KEYCODE_A: act = "cmd:quick"; break;
+                case KeyEvent.KEYCODE_N: act = "cmd:noti"; break;
+                case KeyEvent.KEYCODE_S: case KeyEvent.KEYCODE_Q: act = "cmd:search"; break;
+                case KeyEvent.KEYCODE_I: act = "cmd:setup"; break;
+                case KeyEvent.KEYCODE_L: act = "g:lock"; break;
+                case KeyEvent.KEYCODE_TAB: act = "g:recents"; break;
+                case KeyEvent.KEYCODE_DPAD_LEFT: act = ctrl ? "cmd:vd-prev" : "bar:left"; break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: act = ctrl ? "cmd:vd-next" : "bar:right"; break;
+                case KeyEvent.KEYCODE_DPAD_UP: act = "bar:max"; break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: act = "bar:min"; break;
+                case KeyEvent.KEYCODE_Z: act = "bar:snap"; break;
+                default:
+                    if (shift && k == KeyEvent.KEYCODE_S) act = "g:shot";
+            }
+            if (shift && k == KeyEvent.KEYCODE_S) act = "g:shot";
+        } else if (alt && k == KeyEvent.KEYCODE_TAB) {
+            act = "g:recents";
+        } else if (alt && k == KeyEvent.KEYCODE_F4) {
+            act = "bar:close";
+        } else if (ctrl && shift && k == KeyEvent.KEYCODE_ESCAPE) {
+            act = "cmd:tasks";
+        } else if (k == KeyEvent.KEYCODE_SYSRQ) {
+            act = "g:shot";
+        }
+        if (act == null) return false;
+        if (down && e.getRepeatCount() == 0) {
+            String a = act;
+            main.post(() -> run(a));
+        }
+        return true;
+    }
+
+    private void run(String a) {
+        if (a.startsWith("cmd:")) dexCmd(a.substring(4));
+        else if (a.startsWith("g:")) Win.global(a.substring(2));
+        else if (a.startsWith("bar:") && bar != null) bar.keyAct(a.substring(4));
+    }
+
+    // ───────── 키보드를 떼면 화면 잠그기 (노트북 덮개 대신) ─────────
+    private boolean hadKeyboard;
+    private boolean hasKeyboard() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && d.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC && (d.getSources() & InputDevice.SOURCE_KEYBOARD) != 0) return true;
+        }
+        return false;
+    }
+    private final InputManager.InputDeviceListener kbdListener = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { hadKeyboard = hasKeyboard(); }
+        @Override public void onInputDeviceChanged(int id) { }
+        @Override public void onInputDeviceRemoved(int id) {
+            boolean now = hasKeyboard();
+            if (hadKeyboard && !now && getSharedPreferences("dex", MODE_PRIVATE).getBoolean("lockOnKbd", false)) Win.global("lock");
+            hadKeyboard = now;
+        }
+    };
 }

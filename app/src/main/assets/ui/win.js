@@ -1,0 +1,911 @@
+/* 덜누름 덱스 — 윈도우 노트북처럼 쓰기
+ * 시작 메뉴 · 작업 표시줄(열린 앱 표시 · 미리보기 · 바탕화면 보기) · 바탕화면 자유 배치와 폴더 ·
+ * 파일 탐색기 · 빠른 설정 · 알림 센터와 달력 · 작업 보기와 여러 데스크톱 · 키보드 단축키 명령 */
+(function () {
+  "use strict";
+  var D = window.DX;
+  if (!D) return;
+  var A = D.A, $ = D.$, J = D.J, esc = D.esc;
+  var WIN = window.WIN = {};
+  var CW = 98, CH = 110, PAD = 18;
+
+  function info() { return D.info; }
+  function load(k, d) { return D.load(k, d); }
+  function save(k, v) { D.save(k, v); }
+  function byPkg(p) { return D.apps.filter(function (a) { return a.pkg === p; })[0] || null; }
+  function appOfKey(k) { return D.byKey[k] || byPkg(String(k).split("/")[0]); }
+  function shz() { var s = info().shizuku; return !!(s && s.granted); }
+  function z() { return D.zoom || 1; }
+  function hideAll(ids) { ids.forEach(function (id) { var e = $(id); if (e) e.hidden = true; }); }
+
+  /* ───────── 상태 ───────── */
+  var recentApps = load("recentApps", []);
+  var recentFiles = load("recentFiles", []);
+  var desks = load("desks", null) || [{ name: "데스크톱 1", apps: [] }];
+  var cur = Math.min(load("curDesk", 0) || 0, desks.length - 1);
+  var vis = { list: [], top: null, a11y: false };
+  var deskShown = false, restoreList = [];
+
+  function saveDesks() { save("desks", desks); save("curDesk", cur); }
+  function refreshVis() { vis = A ? J(A.visibleApps(), vis) : vis; }
+  function curApps() { return desks[cur].apps; }
+  function track(pkg) {
+    if (!pkg || pkg === "com.daesinnam.dex" || !byPkg(pkg)) return;
+    var l = curApps(), i = l.indexOf(pkg);
+    if (i >= 0) l.splice(i, 1);
+    l.push(pkg);
+    if (l.length > 16) l.shift();
+    saveDesks();
+  }
+
+  WIN.onLaunch = function (a) {
+    var k = D.key(a);
+    recentApps = [k].concat(recentApps.filter(function (x) { return x !== k; })).slice(0, 12);
+    save("recentApps", recentApps);
+    track(a.pkg);
+    deskShown = false;
+  };
+
+  /* ───────── 키보드 단축키 · 시스템 신호 ───────── */
+  WIN.event = function (e) {
+    if (e === "windows") {
+      refreshVis();
+      if (vis.top) { track(vis.top); deskShown = false; restoreList = vis.list.slice(); }
+      markBar();
+      if (!$("tv").hidden) renderTV();
+      return true;
+    }
+    if (e === "notis") { notiBadge(); if (!$("nc").hidden) renderNC(); return true; }
+    if (e.indexOf("cmd:") === 0) { cmd(e.slice(4)); return true; }
+    if (e === "resume") { refreshVis(); markBar(); notiBadge(); if (!$("fx").hidden && fx.needPerm) fxLoad(fx.path); return false; }
+    if (e === "home") { WIN.closeAll(); return false; }
+    return false;
+  };
+
+  function cmd(c) {
+    switch (c) {
+      case "start": D.toggleDrawer(); break;
+      case "search": D.toggleDrawer(true); break;
+      case "desktop": showDesktop(true); break;
+      case "files": openFx(); break;
+      case "quick": togglePanel("qs"); break;
+      case "noti": togglePanel("nc"); break;
+      case "setup": D.openSetup(); break;
+      case "tasks": openTV(); break;
+      case "vd-prev": switchDesk(cur - 1); break;
+      case "vd-next": switchDesk(cur + 1); break;
+    }
+  }
+
+  /* 바탕화면 보기 (윈도우 키+D · 작업 표시줄 오른쪽 끝) : 한 번 더 누르면 창들을 다시 */
+  function showDesktop(fromKey) {
+    if (deskShown && restoreList.length) {
+      var l = restoreList.slice().reverse();
+      deskShown = false;
+      l.forEach(function (p, i) { setTimeout(function () { var a = byPkg(p); if (a) D.openApp(a); }, i * 350); });
+      return;
+    }
+    refreshVis();
+    if (vis.list.length) restoreList = vis.list.slice();
+    deskShown = true;
+    D.closeAll();
+    if (A && !fromKey) A.toFront();
+  }
+
+  /* ───────── 작업 표시줄: 열린 앱 표시 · 미리보기 ───────── */
+  function openSet() {
+    var s = {};
+    curApps().forEach(function (p) { s[p] = 1; });
+    vis.list.forEach(function (p) { s[p] = 2; });
+    return s;
+  }
+  function markBar() {
+    var ul = $("tasks");
+    if (!ul) return;
+    ul.querySelectorAll("li.extra").forEach(function (li) { li.remove(); });
+    var open = openSet(), shown = {};
+    ul.querySelectorAll("button[data-k]").forEach(function (b) {
+      var p = b.getAttribute("data-k").split("/")[0];
+      shown[p] = 1;
+      if (b.classList.contains("run")) return; // Shizuku로 정확히 아는 경우
+      b.classList.toggle("open", !!open[p]);
+      b.classList.toggle("top", vis.top === p);
+    });
+    Object.keys(open).forEach(function (p) {
+      if (shown[p]) return;
+      var a = byPkg(p);
+      if (!a) return;
+      var li = document.createElement("li");
+      li.className = "extra";
+      li.innerHTML = '<button type="button" class="open' + (vis.top === p ? " top" : "") + '" data-k="' + esc(D.key(a)) + '" data-src="open" aria-label="' + esc(a.label) + ' (열림)"><img src="' + D.icon(a) + '" alt=""></button>';
+      ul.appendChild(li);
+    });
+    var vb = $("vdBtn");
+    vb.hidden = desks.length < 2;
+    vb.textContent = String(cur + 1);
+    vb.title = desks[cur].name + " · 작업 보기";
+  }
+  WIN.afterBar = markBar;
+
+  var peekT = null;
+  $("tasks").addEventListener("mouseover", function (e) {
+    var b = e.target.closest("button[data-k]");
+    if (!b) return;
+    clearTimeout(peekT);
+    peekT = setTimeout(function () { peek(b); }, 450);
+  });
+  $("tasks").addEventListener("mouseleave", function () { clearTimeout(peekT); peekT = setTimeout(function () { if (!$("peek").matches(":hover")) $("peek").hidden = true; }, 300); });
+  $("peek").addEventListener("mouseleave", function () { $("peek").hidden = true; });
+  function peek(b) {
+    var k = b.getAttribute("data-k"), a = appOfKey(k);
+    if (!a) return;
+    var p = a.pkg, open = openSet()[p], isTop = vis.top === p;
+    var task = b.getAttribute("data-task");
+    var el = $("peek");
+    el.innerHTML = "<b>" + esc(a.label) + '</b><span class="dim">' + (isTop ? "맨 앞에 열려 있음" : open ? "열려 있음" : "고정됨") + "</span>" +
+      '<div class="btns"><button type="button" class="btn" data-pk="open">' + (open ? "앞으로" : "열기") + '</button>' +
+      (open ? '<button type="button" class="btn" data-pk="close">' + (shz() && task ? "닫기" : "목록에서 빼기") + "</button>" : "") + "</div>";
+    var r = b.getBoundingClientRect();
+    el.hidden = false;
+    el.style.left = Math.max(6, Math.min(r.left / z() - 40, innerWidth / z() - el.offsetWidth - 6)) + "px";
+    el.onclick = function (ev) {
+      var x = ev.target.closest("[data-pk]");
+      if (!x) return;
+      el.hidden = true;
+      if (x.getAttribute("data-pk") === "open") D.openApp(a);
+      else closeApp(p, task ? +task : null);
+    };
+  }
+  function closeApp(p, task) {
+    var l = curApps(), i = l.indexOf(p);
+    if (i >= 0) l.splice(i, 1);
+    saveDesks();
+    if (shz()) {
+      var t = task;
+      if (t == null) D.running.forEach(function (x) { if (x.pkg === p) t = x.task; });
+      if (t != null) D.call("taskAction", t, "close", 52).then(function () { D.pollTasks(); });
+    } else if (vis.list.indexOf(p) >= 0) {
+      D.toast("목록에서 뺐어요 · 앱을 완전히 닫으려면 최근 앱에서 위로 밀어 주세요");
+    }
+    markBar();
+    if (!$("tv").hidden) renderTV();
+  }
+
+  /* ───────── 시작 메뉴 ───────── */
+  var startPins = load("pinsStart", null);
+  function defaultStartPins() {
+    var out = [];
+    D.pins.bar.concat(D.pins.desk).forEach(function (k) { if (out.indexOf(k) < 0 && D.byKey[k]) out.push(k); });
+    D.apps.forEach(function (a) { if (out.length < 18 && out.indexOf(D.key(a)) < 0) out.push(D.key(a)); });
+    return out.slice(0, 18);
+  }
+  function pinsS() { if (!startPins) startPins = defaultStartPins(); return startPins.filter(function (k) { return D.byKey[k]; }); }
+  WIN.onStart = function (open) {
+    if (!open) return;
+    WIN.closeAll();
+    $("startHome").hidden = false; $("startAll").hidden = true;
+    renderStart();
+  };
+  function renderStart() {
+    $("startPins").innerHTML = pinsS().map(function (k) {
+      var a = D.byKey[k];
+      return '<li><button type="button" data-k="' + esc(k) + '" data-src="start"><img src="' + D.icon(a) + '" alt=""><span>' + esc(a.label) + "</span></button></li>";
+    }).join("");
+    var rec = [];
+    recentFiles.slice(0, 4).forEach(function (f) {
+      rec.push('<li><button type="button" data-file="' + esc(f.path) + '"><span class="fi">' + fileIcon(f.name, false) + "</span><span><b>" + esc(f.name) + "</b><small>" + ago(f.time) + "</small></span></button></li>");
+    });
+    recentApps.forEach(function (k) {
+      var a = D.byKey[k];
+      if (!a || rec.length >= 8) return;
+      rec.push('<li><button type="button" data-k="' + esc(k) + '" data-src="recent"><img src="' + D.icon(a) + '" alt=""><span><b>' + esc(a.label) + "</b><small>최근에 연 앱</small></span></button></li>");
+    });
+    $("startRecent").innerHTML = rec.join("") || '<li class="none">앱이나 파일을 열면 여기에 보여요</li>';
+  }
+  $("search").addEventListener("input", function () {
+    var q = this.value.trim();
+    $("startHome").hidden = !!q; $("startAll").hidden = !q;
+  });
+  $("allAppsBtn").addEventListener("click", function (e) { e.stopPropagation(); $("startHome").hidden = true; $("startAll").hidden = false; D.renderDrawer(); });
+  $("backPinsBtn").addEventListener("click", function (e) { e.stopPropagation(); $("startHome").hidden = false; $("startAll").hidden = true; $("search").value = ""; });
+  $("startRecent").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-file]");
+    if (!b) return;
+    D.closeAll();
+    openFile(b.getAttribute("data-file"));
+  });
+  $("startFiles").addEventListener("click", function () { D.closeAll(); openFx(); });
+  $("powerBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    var r = this.getBoundingClientRect();
+    D.menu(r.left, r.top - 200, "전원", [
+      { t: "화면 잠금", ic: "🔒", fn: function () { if (!A.global("lock")) needA11y(); } },
+      { t: "전원 메뉴 (끄기 · 다시 시작)", ic: "⏻", fn: function () { if (!A.global("power")) needA11y(); } },
+      { t: "바로 다시 시작", ic: "↻", off: !shz(), fn: function () { ask({ title: "태블릿을 다시 시작할까요?", ok: "다시 시작" }).then(function (v) { if (v != null) A.reboot(); }); } }
+    ]);
+  });
+  function needA11y() { D.toast("접근성에서 '덜누름 덱스 창 막대'를 켜면 쓸 수 있어요 (덱스 설정)"); }
+
+  /* 메뉴에 붙는 항목 */
+  WIN.extraItems = function (k, src) {
+    var out = ["-"];
+    var on = pinsS().indexOf(k) >= 0;
+    if (D.byKey[k]) out.push({ t: on ? "시작 메뉴에서 고정 해제" : "시작 메뉴에 고정", ic: "★", fn: function () {
+      startPins = pinsS();
+      var i = startPins.indexOf(k);
+      if (i >= 0) startPins.splice(i, 1); else startPins.push(k);
+      save("pinsStart", startPins); renderStart();
+    } });
+    if (src === "folder") out.push({ t: "폴더에서 빼서 바탕화면에", ic: "⇱", fn: function () { unfolderApp(k); } });
+    if (src === "open") out.push({ t: "열린 앱 목록에서 빼기", ic: "✕", fn: function () { closeApp(k.split("/")[0], null); } });
+    return out.length > 1 ? out : [];
+  };
+
+  /* ───────── 바탕화면: 자유 배치 · 폴더 ───────── */
+  var items = load("deskItems", null);
+  if (!items) items = D.pins.desk.map(function (k) { return { t: "a", k: k }; });
+  function saveItems() { save("deskItems", items); }
+  function allDeskKeys() {
+    var s = [];
+    items.forEach(function (it) { if (it.t === "a") s.push(it.k); else it.items.forEach(function (k) { s.push(k); }); });
+    return s;
+  }
+  function syncPins() {
+    var pd = D.pins.desk, have = allDeskKeys();
+    pd.forEach(function (k) { if (have.indexOf(k) < 0) items.push({ t: "a", k: k }); });
+    items = items.filter(function (it) { return it.t !== "a" || pd.indexOf(it.k) >= 0; });
+    items.forEach(function (it) { if (it.t === "f") it.items = it.items.filter(function (k) { return pd.indexOf(k) >= 0; }); });
+  }
+  function setPinsDesk() {
+    var keys = allDeskKeys(), pd = D.pins.desk;
+    pd.length = 0;
+    keys.forEach(function (k) { pd.push(k); });
+    save("pinsDesk", pd);
+  }
+  function rows() { return Math.max(1, Math.floor(($("desk").clientHeight - PAD * 2) / CH)); }
+  function cols() { return Math.max(1, Math.floor(($("desk").clientWidth - PAD * 2) / CW)); }
+  function place() {
+    var R = rows(), used = {};
+    items.forEach(function (it) {
+      if (it.c != null && it.r != null && it.r < R && it.c < cols() && !used[it.c + ":" + it.r]) used[it.c + ":" + it.r] = 1;
+      else it.c = it.r = null;
+    });
+    items.forEach(function (it) {
+      if (it.c != null) return;
+      for (var n = 0; n < 999; n++) {
+        var c = Math.floor(n / R), r = n % R;
+        if (!used[c + ":" + r]) { it.c = c; it.r = r; used[c + ":" + r] = 1; break; }
+      }
+    });
+  }
+  WIN.renderDesk = function () {
+    syncPins(); place(); saveItems();
+    var ul = $("icons");
+    ul.className = "icons free";
+    ul.innerHTML = items.map(function (it, i) {
+      var pos = ' style="left:' + (it.c * CW) + "px;top:" + (it.r * CH) + 'px"';
+      if (it.t === "f") {
+        var mini = it.items.slice(0, 4).map(function (k) { var a = D.byKey[k]; return a ? '<img src="' + D.icon(a) + '" alt="">' : ""; }).join("");
+        return "<li" + pos + ' data-i="' + i + '"><button type="button" class="fold" data-folder="' + esc(it.id) + '" aria-label="폴더 ' + esc(it.name) + '"><div class="mini">' + mini + "</div><span>" + esc(it.name) + "</span></button></li>";
+      }
+      var a = D.byKey[it.k];
+      if (!a) return "";
+      return "<li" + pos + ' data-i="' + i + '"><button type="button" data-k="' + esc(it.k) + '" data-src="desk"><img src="' + D.icon(a) + '" alt=""><span>' + esc(a.label) + "</span></button></li>";
+    }).join("");
+  };
+  WIN.deskItems = function () {
+    return [
+      { t: "새 폴더", ic: "📁", fn: function () { items.push({ t: "f", id: "f" + Date.now(), name: "새 폴더", items: [] }); saveItems(); WIN.renderDesk(); } },
+      { t: "이름순으로 정렬", ic: "⇅", fn: function () {
+        items.sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b), "ko"); });
+        items.forEach(function (it) { it.c = it.r = null; });
+        saveItems(); WIN.renderDesk();
+      } },
+      { t: "빈칸 없이 자동 정렬", ic: "▦", fn: function () { items.forEach(function (it) { it.c = it.r = null; }); saveItems(); WIN.renderDesk(); } },
+      { t: "파일 탐색기 열기", ic: "📂", fn: function () { openFx(); } },
+      "-"
+    ];
+  };
+  function nameOf(it) { if (it.t === "f") return it.name; var a = D.byKey[it.k]; return a ? a.label : ""; }
+
+  // 끌어서 옮기기 · 겹치면 폴더
+  var drag = null, eatClick = 0;
+  $("icons").addEventListener("pointerdown", function (e) {
+    var li = e.target.closest("li[data-i]");
+    if (!li || e.button > 0) return;
+    drag = { li: li, i: +li.getAttribute("data-i"), sx: e.clientX, sy: e.clientY, ox: li.offsetLeft, oy: li.offsetTop, on: false, id: e.pointerId };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = (e.clientX - drag.sx) / z(), dy = (e.clientY - drag.sy) / z();
+    if (!drag.on) {
+      if (Math.abs(dx) + Math.abs(dy) < 10) return;
+      drag.on = true;
+      D.cancelPress();
+      drag.li.classList.add("drag");
+    }
+    drag.li.style.left = (drag.ox + dx) + "px";
+    drag.li.style.top = (drag.oy + dy) + "px";
+    var c = Math.max(0, Math.min(cols() - 1, Math.round((drag.ox + dx) / CW))), r = Math.max(0, Math.min(rows() - 1, Math.round((drag.oy + dy) / CH)));
+    $("icons").querySelectorAll("li.drop").forEach(function (x) { x.classList.remove("drop"); });
+    var o = at(c, r, drag.i);
+    if (o >= 0) { var ol = $("icons").querySelector('li[data-i="' + o + '"]'); if (ol) ol.classList.add("drop"); }
+    drag.c = c; drag.r = r;
+  });
+  document.addEventListener("pointerup", function () {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    if (!d.on) return;
+    eatClick = Date.now();
+    var me = items[d.i], o = at(d.c, d.r, d.i);
+    if (o < 0) { me.c = d.c; me.r = d.r; }
+    else {
+      var other = items[o];
+      if (other.t === "f" && me.t === "a") { other.items.push(me.k); items.splice(d.i, 1); }
+      else if (other.t === "a" && me.t === "a") {
+        items[o] = { t: "f", id: "f" + Date.now(), name: "새 폴더", items: [other.k, me.k], c: other.c, r: other.r };
+        items.splice(d.i, 1);
+        D.toast("폴더를 만들었어요 · 폴더를 눌러 이름을 바꿀 수 있어요");
+      } else { var c = other.c, r = other.r; other.c = me.c; other.r = me.r; me.c = c; me.r = r; }
+    }
+    saveItems(); WIN.renderDesk();
+  });
+  document.addEventListener("click", function (e) {
+    if (Date.now() - eatClick < 350) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  function at(c, r, except) {
+    for (var i = 0; i < items.length; i++) if (i !== except && items[i].c === c && items[i].r === r) return i;
+    return -1;
+  }
+
+  // 폴더 열기
+  var openFolderId = null;
+  function folderById(id) { return items.filter(function (it) { return it.t === "f" && it.id === id; })[0]; }
+  document.addEventListener("click", function (e) {
+    var fb = e.target.closest("[data-folder]");
+    if (fb) { e.stopPropagation(); openFolder(fb.getAttribute("data-folder"), fb.getBoundingClientRect()); return; }
+    var inPop = e.target.closest("#folderPop");
+    if (!inPop || e.target.closest("button[data-k]")) { if (!inPop) $("folderPop").hidden = true; }
+    var inP = e.target.closest("#qs, #nc, #qsBtn, #notiBtn, #clock, #menu, #ask");
+    if (!inP) { $("qs").hidden = true; $("nc").hidden = true; }
+  }, true);
+  function openFolder(id, r) {
+    var f = folderById(id);
+    if (!f) return;
+    openFolderId = id;
+    var el = $("folderPop");
+    el.innerHTML = "<h4><span>" + esc(f.name) + '</span><span><button type="button" class="link" data-fa="rename">이름 바꾸기</button><button type="button" class="link" data-fa="unwrap">폴더 풀기</button></span></h4>' +
+      '<ul class="grid">' + (f.items.length ? f.items.map(function (k) {
+        var a = D.byKey[k];
+        return a ? '<li><button type="button" data-k="' + esc(k) + '" data-src="folder"><img src="' + D.icon(a) + '" alt=""><span>' + esc(a.label) + "</span></button></li>" : "";
+      }).join("") : '<li class="dim small" style="grid-column:1/-1;padding:16px">앱 아이콘을 끌어다 이 폴더 위에 놓으면 들어가요</li>') + "</ul>";
+    el.hidden = false;
+    var x = r.right / z() + 8, y = r.top / z();
+    el.style.left = Math.min(x, innerWidth / z() - el.offsetWidth - 10) + "px";
+    el.style.top = Math.max(10, Math.min(y, innerHeight / z() - el.offsetHeight - 70)) + "px";
+  }
+  $("folderPop").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fa]");
+    if (!b) return;
+    e.stopPropagation();
+    var f = folderById(openFolderId);
+    if (!f) return;
+    if (b.getAttribute("data-fa") === "rename") {
+      ask({ title: "폴더 이름", value: f.name, ok: "바꾸기" }).then(function (v) { if (v) { f.name = v.trim() || f.name; saveItems(); WIN.renderDesk(); $("folderPop").hidden = true; } });
+    } else {
+      var i = items.indexOf(f);
+      items.splice(i, 1);
+      f.items.forEach(function (k) { items.push({ t: "a", k: k }); });
+      saveItems(); WIN.renderDesk(); $("folderPop").hidden = true;
+    }
+  });
+  function unfolderApp(k) {
+    items.forEach(function (it) { if (it.t === "f") it.items = it.items.filter(function (x) { return x !== k; }); });
+    items.push({ t: "a", k: k });
+    saveItems(); WIN.renderDesk(); $("folderPop").hidden = true;
+  }
+  document.addEventListener("contextmenu", function (e) {
+    var fb = e.target.closest("[data-folder]");
+    if (!fb) return;
+    e.preventDefault(); e.stopPropagation();
+    var f = folderById(fb.getAttribute("data-folder"));
+    D.menu(e.clientX, e.clientY, "폴더 · " + f.name, [
+      { t: "열기", ic: "📂", fn: function () { openFolder(f.id, fb.getBoundingClientRect()); } },
+      { t: "이름 바꾸기", ic: "✎", fn: function () { ask({ title: "폴더 이름", value: f.name, ok: "바꾸기" }).then(function (v) { if (v) { f.name = v.trim(); saveItems(); WIN.renderDesk(); } }); } },
+      { t: "폴더 풀기", ic: "⇱", fn: function () { var i = items.indexOf(f); items.splice(i, 1); f.items.forEach(function (k) { items.push({ t: "a", k: k }); }); saveItems(); WIN.renderDesk(); } }
+    ]);
+  }, true);
+
+  /* ───────── 묻기 창 ───────── */
+  function ask(o) {
+    return new Promise(function (resolve) {
+      var el = $("ask");
+      el.innerHTML = '<div class="box" role="dialog"><b>' + esc(o.title) + "</b>" + (o.text ? "<p>" + o.text + "</p>" : "") +
+        (o.value != null ? '<input id="askIn" value="' + esc(o.value) + '">' : "") +
+        '<div class="btns"><button type="button" class="btn" data-a="no">취소</button><button type="button" class="btn primary" data-a="ok">' + esc(o.ok || "확인") + "</button></div></div>";
+      el.hidden = false;
+      var inp = $("askIn");
+      if (inp) { inp.focus(); var d = inp.value.lastIndexOf("."); inp.setSelectionRange(0, o.file && d > 0 ? d : inp.value.length); }
+      function done(v) { el.hidden = true; el.onclick = null; resolve(v); }
+      el.onclick = function (e) {
+        var b = e.target.closest("[data-a]");
+        if (b) done(b.getAttribute("data-a") === "ok" ? (inp ? inp.value : "") : null);
+        else if (e.target === el) done(null);
+      };
+      el.onkeydown = function (e) { if (e.key === "Enter") done(inp ? inp.value : ""); if (e.key === "Escape") done(null); e.stopPropagation(); };
+    });
+  }
+  WIN.ask = ask;
+
+  /* ───────── 파일 탐색기 ───────── */
+  var fx = { path: null, hist: [], items: [], sel: {}, clip: null, view: load("fxView", "list"), find: "", last: -1, needPerm: false };
+  function fileIcon(name, dir) {
+    if (dir) return "📁";
+    var e = (String(name).split(".").pop() || "").toLowerCase();
+    if (/^(jpg|jpeg|png|gif|webp|heic|bmp|svg)$/.test(e)) return "🖼";
+    if (/^(mp4|mkv|mov|avi|webm|3gp)$/.test(e)) return "🎬";
+    if (/^(mp3|m4a|wav|flac|ogg|aac)$/.test(e)) return "🎵";
+    if (e === "pdf") return "📕";
+    if (/^(xls|xlsx|csv)$/.test(e)) return "📊";
+    if (/^(ppt|pptx)$/.test(e)) return "📽";
+    if (/^(doc|docx|hwp|hwpx|odt|rtf)$/.test(e)) return "📘";
+    if (/^(txt|md|log|json)$/.test(e)) return "📝";
+    if (/^(zip|rar|7z|tar|gz)$/.test(e)) return "🗜";
+    if (e === "apk") return "📦";
+    return "📄";
+  }
+  function size(n) { if (n < 0) return ""; var u = ["B", "KB", "MB", "GB", "TB"], i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + " " + u[i]; }
+  function when(t) { var d = new Date(t); return d.toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" }) + " " + d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+  function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
+
+  function openFx(path) {
+    D.closeAll();
+    $("fx").hidden = false;
+    renderSide();
+    fxLoad(path || fx.path || null, true);
+    setTimeout(function () { $("fxList").focus(); }, 50);
+  }
+  WIN.openFx = openFx;
+  function renderSide() {
+    var r = A ? J(A.fsRoots(), {}) : { roots: [{ name: "내장 저장공간", path: "/sdcard", icon: "drive" }, { name: "다운로드", path: "/sdcard/Download", icon: "down" }], free: 5e10, total: 1.28e11 };
+    var ic = { drive: "💽", down: "⬇", doc: "📘", pic: "🖼", vid: "🎬", music: "🎵" };
+    fx.root = r.root || (r.roots && r.roots[0] && r.roots[0].path);
+    $("fxSide").innerHTML = (r.roots || []).map(function (x) {
+      return '<button type="button" data-go="' + esc(x.path) + '"' + (fx.path === x.path ? ' class="on"' : "") + "><span>" + (ic[x.icon] || "📁") + "</span>" + esc(x.name) + "</button>";
+    }).join("") + (r.total ? '<div class="space">내장 저장공간<br>' + size(r.total - r.free) + " 사용 / " + size(r.total) + '<i><b style="width:' + Math.round((r.total - r.free) / r.total * 100) + '%"></b></i></div>' : "");
+  }
+  function fxLoad(path, push) {
+    if (push && fx.path && path && path !== fx.path) fx.hist.push(fx.path);
+    if (!A) { fxShow({ ok: true, path: "/sdcard", parent: null, items: [{ name: "Download", path: "/sdcard/Download", dir: true, size: -1, time: Date.now(), count: 4 }, { name: "보고서.docx", path: "/sdcard/보고서.docx", dir: false, size: 48211, time: Date.now() - 3e6 }, { name: "사진.jpg", path: "/sdcard/사진.jpg", dir: false, size: 2.1e6, time: Date.now() - 9e7 }] }); return; }
+    D.call("fsList", path || "").then(function (r) {
+      if (!r) { $("fxList").innerHTML = '<div class="fx-empty">폴더를 열지 못했어요</div>'; return; }
+      if (r.need === "files") {
+        fx.needPerm = true;
+        $("fxList").innerHTML = '<div class="fx-empty">파일을 보려면 <b>모든 파일 접근</b>을 허용해 주세요.<br>덜누름 덱스는 인터넷 권한이 없어 파일을 밖으로 보내지 않아요.<br><br><button type="button" class="btn primary" data-perm="files">허용하러 가기</button></div>';
+        $("fxFoot").textContent = "";
+        return;
+      }
+      fx.needPerm = false;
+      if (r.ok === false) { D.toast("열지 못했어요: " + (r.error || "")); return; }
+      fxShow(r);
+    });
+  }
+  function fxShow(r) {
+    fx.path = r.path; fx.parent = r.parent; fx.items = r.items || []; fx.sel = {}; fx.last = -1;
+    fx.find = $("fxFind").value = "";
+    renderSide(); renderCrumbs(); renderList();
+  }
+  function renderCrumbs() {
+    var root = fx.root || "", p = fx.path || "", rel = p.indexOf(root) === 0 ? p.slice(root.length) : p;
+    var parts = rel.split("/").filter(Boolean), acc = root, html = ['<button type="button" data-go="' + esc(root) + '">내장 저장공간</button>'];
+    parts.forEach(function (x) { acc += "/" + x; html.push('<i>›</i><button type="button" data-go="' + esc(acc) + '">' + esc(x) + "</button>"); });
+    $("fxPath").innerHTML = html.join("");
+    $("fxPath").scrollLeft = 9999;
+    $("fxUp").disabled = !fx.parent;
+    $("fxBack").disabled = !fx.hist.length;
+    $("fxPaste").hidden = !fx.clip;
+  }
+  function visibleItems() {
+    var q = fx.find.toLowerCase(), showHidden = load("fxHidden", false);
+    return fx.items.filter(function (it) { return (showHidden || !it.hidden) && (!q || it.name.toLowerCase().indexOf(q) >= 0); });
+  }
+  function renderList() {
+    var list = visibleItems(), L = $("fxList");
+    L.className = "fx-list" + (fx.view === "grid" ? " grid-view" : "");
+    L.innerHTML = '<div class="fx-row head"><span></span><span>이름</span><span>수정한 날짜</span><span>크기</span></div>' +
+      (list.length ? list.map(function (it) {
+        var i = fx.items.indexOf(it);
+        return '<div class="fx-row' + (fx.sel[i] ? " sel" : "") + '" data-n="' + i + '" draggable="true" role="option" aria-selected="' + !!fx.sel[i] + '"><span class="ic">' + fileIcon(it.name, it.dir) + "</span><span>" + esc(it.name) + '</span><span class="m">' + when(it.time) + '</span><span class="m">' + (it.dir ? (it.count != null ? it.count + "개" : "") : size(it.size)) + "</span></div>";
+      }).join("") : '<div class="fx-empty">' + (fx.find ? "찾는 항목이 없어요" : "빈 폴더예요") + "</div>");
+    foot();
+  }
+  function selList() { return Object.keys(fx.sel).filter(function (k) { return fx.sel[k]; }).map(function (k) { return fx.items[+k]; }).filter(Boolean); }
+  function foot() {
+    var s = selList(), total = 0;
+    s.forEach(function (it) { if (!it.dir) total += it.size; });
+    $("fxFoot").textContent = "항목 " + visibleItems().length + "개" + (s.length ? " · " + s.length + "개 선택" + (total ? " (" + size(total) + ")" : "") : "") + (fx.clip ? " · " + (fx.clip.op === "move" ? "잘라 둠" : "복사해 둠") + " " + fx.clip.paths.length + "개" : "");
+  }
+  function select(i, e) {
+    if (e && (e.ctrlKey || e.metaKey)) fx.sel[i] = !fx.sel[i];
+    else if (e && e.shiftKey && fx.last >= 0) {
+      var vs = visibleItems().map(function (it) { return fx.items.indexOf(it); }), a = vs.indexOf(fx.last), b = vs.indexOf(i);
+      fx.sel = {};
+      for (var k = Math.min(a, b); k <= Math.max(a, b); k++) fx.sel[vs[k]] = true;
+    } else { fx.sel = {}; fx.sel[i] = true; }
+    fx.last = i;
+    $("fxList").querySelectorAll(".fx-row[data-n]").forEach(function (r) { var n = +r.getAttribute("data-n"); r.classList.toggle("sel", !!fx.sel[n]); r.setAttribute("aria-selected", !!fx.sel[n]); });
+    foot();
+  }
+  function openItem(it) {
+    if (it.dir) { fxLoad(it.path, true); return; }
+    openFile(it.path);
+  }
+  function openFile(path) {
+    var name = path.split("/").pop();
+    recentFiles = [{ path: path, name: name, time: Date.now() }].concat(recentFiles.filter(function (f) { return f.path !== path; })).slice(0, 10);
+    save("recentFiles", recentFiles);
+    if (A && !A.fsOpen(path, !!info().freeform)) D.toast("이 파일을 열 앱이 없어요");
+  }
+  WIN.openFile = openFile;
+  var lastPtr = "mouse";
+  $("fxList").addEventListener("pointerdown", function (e) { lastPtr = e.pointerType; });
+  $("fxList").addEventListener("click", function (e) {
+    var p = e.target.closest("[data-perm]");
+    if (p) { A.openPanel("files"); return; }
+    var r = e.target.closest(".fx-row[data-n]");
+    if (!r) { fx.sel = {}; select(-1); fx.sel = {}; renderList(); return; }
+    var i = +r.getAttribute("data-n");
+    if (lastPtr === "touch" && !e.ctrlKey && !e.shiftKey && !Object.keys(fx.sel).some(function (k) { return fx.sel[k] && +k !== i; })) { openItem(fx.items[i]); return; }
+    select(i, e);
+  });
+  $("fxList").addEventListener("dblclick", function (e) {
+    var r = e.target.closest(".fx-row[data-n]");
+    if (r) openItem(fx.items[+r.getAttribute("data-n")]);
+  });
+  $("fxList").addEventListener("contextmenu", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var r = e.target.closest(".fx-row[data-n]");
+    if (r) { var i = +r.getAttribute("data-n"); if (!fx.sel[i]) select(i); }
+    var s = r ? selList() : [];
+    var one = s.length === 1 ? s[0] : null;
+    var items2 = s.length ? [
+      { t: "열기", ic: "↗", off: !one, fn: function () { openItem(one); } },
+      one && one.dir ? null : { t: "창으로 열기 / 다른 앱으로", ic: "⧉", off: !one, fn: function () { openFile(one.path); } },
+      one && /\.zip$/i.test(one.name) ? { t: "압축 풀기", ic: "🗜", fn: function () { fsOp({ op: "unzip", paths: [one.path] }, "압축을 풀었어요"); } } : null,
+      "-",
+      { t: "잘라내기", ic: "✂", fn: function () { clip("move"); } },
+      { t: "복사", ic: "⧉", fn: function () { clip("copy"); } },
+      { t: "붙여넣기", ic: "📋", off: !fx.clip, fn: function () { paste(one && one.dir ? one.path : fx.path); } },
+      "-",
+      { t: "이름 바꾸기", ic: "✎", off: !one, fn: rename },
+      { t: "압축하기 (.zip)", ic: "🗜", fn: function () { fsOp({ op: "zip", paths: s.map(function (x) { return x.path; }) }, "압축했어요"); } },
+      { t: "보내기 (공유)", ic: "⇪", off: s.some(function (x) { return x.dir; }), fn: function () { A.fsShare(JSON.stringify(s.map(function (x) { return x.path; }))); } },
+      { t: "삭제", ic: "🗑", fn: del }
+    ] : [
+      { t: "새 폴더", ic: "📁", fn: newFolder },
+      { t: "붙여넣기", ic: "📋", off: !fx.clip, fn: function () { paste(fx.path); } },
+      { t: "새로 고침", ic: "↻", fn: function () { fxLoad(fx.path); } },
+      { t: fx.view === "grid" ? "자세히 보기" : "큰 아이콘 보기", ic: "☰", fn: toggleView },
+      { t: load("fxHidden", false) ? "숨긴 파일 감추기" : "숨긴 파일 보기", ic: "👁", fn: function () { save("fxHidden", !load("fxHidden", false)); renderList(); } }
+    ];
+    D.menu(e.clientX, e.clientY, one ? one.name : s.length ? s.length + "개 선택" : "이 폴더", items2.filter(Boolean));
+  });
+  function clip(op) { var s = selList(); if (!s.length) return; fx.clip = { op: op, paths: s.map(function (x) { return x.path; }) }; renderCrumbs(); foot(); D.toast(s.length + "개 " + (op === "move" ? "잘라 뒀어요" : "복사해 뒀어요") + " · 붙여넣을 폴더에서 Ctrl+V"); }
+  function paste(dest) {
+    if (!fx.clip) return;
+    var c = fx.clip;
+    fsOp({ op: c.op, paths: c.paths, dest: dest }, c.op === "move" ? "옮겼어요" : "복사했어요");
+    if (c.op === "move") fx.clip = null;
+  }
+  function fsOp(o, okMsg) {
+    $("fxFoot").textContent = "작업 중…";
+    D.call("fsOp", JSON.stringify(o)).then(function (r) {
+      if (r && r.ok) { D.toast(okMsg + (r.done != null && r.done > 1 ? " (" + r.done + "개)" : "")); }
+      else D.toast("하지 못했어요" + (r && r.error ? ": " + r.error : ""));
+      fxLoad(fx.path);
+    });
+  }
+  function rename() {
+    var s = selList(); if (s.length !== 1) return;
+    ask({ title: "이름 바꾸기", value: s[0].name, ok: "바꾸기", file: !s[0].dir }).then(function (v) { if (v && v !== s[0].name) fsOp({ op: "rename", paths: [s[0].path], name: v }, "이름을 바꿨어요"); });
+  }
+  function del() {
+    var s = selList(); if (!s.length) return;
+    ask({ title: s.length === 1 ? "'" + s[0].name + "'을(를) 삭제할까요?" : s.length + "개 항목을 삭제할까요?", text: "휴지통 없이 바로 지워져요. 되돌릴 수 없어요.", ok: "삭제" })
+      .then(function (v) { if (v != null) fsOp({ op: "delete", paths: s.map(function (x) { return x.path; }) }, "삭제했어요"); });
+  }
+  function newFolder() { ask({ title: "새 폴더 이름", value: "새 폴더", ok: "만들기" }).then(function (v) { if (v) fsOp({ op: "mkdir", dest: fx.path, name: v.trim() }, "폴더를 만들었어요"); }); }
+  function toggleView() { fx.view = fx.view === "grid" ? "list" : "grid"; save("fxView", fx.view); renderList(); }
+
+  // 끌어다 놓기 (마우스): 폴더 위에 놓으면 옮기기, Ctrl 누르면 복사
+  var dragPaths = null;
+  $("fxList").addEventListener("dragstart", function (e) {
+    var r = e.target.closest(".fx-row[data-n]"); if (!r) return;
+    var i = +r.getAttribute("data-n"); if (!fx.sel[i]) select(i);
+    dragPaths = selList().map(function (x) { return x.path; });
+    e.dataTransfer.setData("text/plain", dragPaths.join("\n"));
+    e.dataTransfer.effectAllowed = "copyMove";
+  });
+  function dropTarget(e) {
+    var r = e.target.closest(".fx-row[data-n]");
+    if (r) { var it = fx.items[+r.getAttribute("data-n")]; return it && it.dir ? { el: r, path: it.path } : null; }
+    var g = e.target.closest("[data-go]");
+    return g ? { el: g, path: g.getAttribute("data-go") } : null;
+  }
+  ["fxList", "fxSide", "fxPath"].forEach(function (id) {
+    $(id).addEventListener("dragover", function (e) {
+      var t = dropTarget(e);
+      document.querySelectorAll(".drop").forEach(function (x) { if (!t || x !== t.el) x.classList.remove("drop"); });
+      if (t && dragPaths && dragPaths.indexOf(t.path) < 0) { e.preventDefault(); t.el.classList.add("drop"); e.dataTransfer.dropEffect = e.ctrlKey ? "copy" : "move"; }
+    });
+    $(id).addEventListener("drop", function (e) {
+      var t = dropTarget(e);
+      document.querySelectorAll(".drop").forEach(function (x) { x.classList.remove("drop"); });
+      if (!t || !dragPaths) return;
+      e.preventDefault();
+      fsOp({ op: e.ctrlKey ? "copy" : "move", paths: dragPaths, dest: t.path }, e.ctrlKey ? "복사했어요" : "옮겼어요");
+      dragPaths = null;
+    });
+  });
+
+  $("fxSide").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) fxLoad(b.getAttribute("data-go"), true); });
+  $("fxPath").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) fxLoad(b.getAttribute("data-go"), true); });
+  $("fxUp").addEventListener("click", function () { if (fx.parent) fxLoad(fx.parent, true); });
+  $("fxBack").addEventListener("click", function () { if (fx.hist.length) fxLoad(fx.hist.pop(), false); });
+  $("fxNew").addEventListener("click", newFolder);
+  $("fxPaste").addEventListener("click", function () { paste(fx.path); });
+  $("fxView").addEventListener("click", toggleView);
+  $("fxFind").addEventListener("input", function () { fx.find = this.value.trim(); renderList(); });
+  $("fxClose").addEventListener("click", function () { $("fx").hidden = true; });
+  $("fxMax").addEventListener("click", function () { $("fx").classList.toggle("max"); });
+  // 머리 막대를 끌어 창 옮기기 · 두 번 눌러 최대화
+  (function () {
+    var h = $("fxHead"), d = null;
+    h.addEventListener("dblclick", function () { $("fx").classList.toggle("max"); });
+    h.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button") || $("fx").classList.contains("max")) return;
+      var w = $("fx");
+      d = { x: e.clientX, y: e.clientY, l: w.offsetLeft, t: w.offsetTop };
+      h.setPointerCapture(e.pointerId);
+    });
+    h.addEventListener("pointermove", function (e) {
+      if (!d) return;
+      var w = $("fx");
+      w.style.left = Math.max(-w.offsetWidth + 120, d.l + (e.clientX - d.x) / z()) + "px";
+      w.style.top = Math.max(0, d.t + (e.clientY - d.y) / z()) + "px";
+    });
+    h.addEventListener("pointerup", function () { d = null; });
+  })();
+  document.addEventListener("keydown", function (e) {
+    if ($("fx").hidden || !$("ask").hidden) return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var s = selList(), k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey, hit = true;
+    if (k === "enter" && s.length === 1) openItem(s[0]);
+    else if (k === "backspace") { if (fx.parent) fxLoad(fx.parent, true); }
+    else if (k === "delete") del();
+    else if (k === "f2") rename();
+    else if (k === "f5") fxLoad(fx.path);
+    else if (c && k === "a") { visibleItems().forEach(function (it) { fx.sel[fx.items.indexOf(it)] = true; }); renderList(); }
+    else if (c && k === "c") clip("copy");
+    else if (c && k === "x") clip("move");
+    else if (c && k === "v") paste(fx.path);
+    else if (c && e.shiftKey && k === "n") newFolder();
+    else if (c && k === "f") $("fxFind").focus();
+    else if (k === "arrowdown" || k === "arrowup") {
+      var vs = visibleItems().map(function (it) { return fx.items.indexOf(it); }), p = vs.indexOf(fx.last);
+      var n = vs[Math.max(0, Math.min(vs.length - 1, p + (k === "arrowdown" ? 1 : -1)))];
+      if (n != null) { select(n, e.shiftKey ? { shiftKey: true } : null); var row = $("fxList").querySelector('[data-n="' + n + '"]'); if (row) row.scrollIntoView({ block: "nearest" }); }
+    } else hit = false;
+    if (hit) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  /* ───────── 빠른 설정 · 알림 센터 ───────── */
+  function togglePanel(id) {
+    var open = $(id).hidden;
+    WIN.closeAll(); D.toggleDrawer(false);
+    if (!open) return;
+    if (id === "qs") renderQS(); else renderNC();
+    $(id).hidden = false;
+  }
+  function batteryLeft(q) {
+    if (q.charging && q.chargeLeft > 0) return "완충까지 약 " + hm(q.chargeLeft / 60000);
+    if (!q.charging && q.chargeUah > 0 && Math.abs(q.nowUa) > 20000) return "약 " + hm(q.chargeUah / Math.abs(q.nowUa) * 60) + " 남음";
+    return q.charging ? "충전 중" : "";
+  }
+  function hm(min) { min = Math.round(min); var h = Math.floor(min / 60); return (h ? h + "시간 " : "") + (min % 60) + "분"; }
+  function renderQS() {
+    var q = A ? J(A.quick(), {}) : { vol: 7, volMax: 15, canWrite: false, bright: 120, rotate: true, torch: false, saver: false, battery: 73, charging: false, chargeUah: 4200000, nowUa: -650000 };
+    var n = A ? J(A.notis(), {}) : {};
+    var kbd = A ? A.getPref("lockOnKbd", false) : false;
+    var t = function (id, ic, label, on) { return '<button type="button" class="tile' + (on ? " on" : "") + '" data-q="' + id + '"><i>' + ic + "</i>" + label + "</button>"; };
+    $("qs").innerHTML = '<div class="tiles">' +
+      t("wifi", "📶", "와이파이", false) + t("bt", "ᛒ", "블루투스", false) + t("dnd", "🌙", "방해 금지", n.dnd) +
+      t("torch", "🔦", "손전등", q.torch) + t("rotate", "⟳", "자동 회전", q.rotate) + t("saver", "🍃", "절전 모드", q.saver) +
+      t("shot", "📷", "화면 캡처", false) + t("lock", "🔒", "화면 잠금", false) + t("kbd", "⌨", "키보드 떼면 잠금", kbd) + "</div>" +
+      (q.canWrite ? '<div class="slider"><span>☀</span><input type="range" min="1" max="255" value="' + (q.bright || 128) + '" id="qsBright" aria-label="밝기"></div>'
+        : '<div class="slider"><span>☀</span><button type="button" class="btn" data-q="write" style="flex:1">밝기 · 회전 조절 허용하기</button></div>') +
+      '<div class="slider"><span>🔊</span><input type="range" min="0" max="' + (q.volMax || 15) + '" value="' + (q.vol || 0) + '" id="qsVol" aria-label="소리 크기"></div>' +
+      '<div class="qs-foot"><span>🔋 ' + (q.battery != null ? q.battery + "%" : "") + (q.charging ? " ⚡" : "") + ' <span class="dim">' + batteryLeft(q) + "</span></span>" +
+      '<span><button type="button" class="tb" data-q="battery" title="배터리 · 전원 모드">전원 모드</button><button type="button" class="tb" data-q="settings" title="모든 설정">⚙</button></span></div>';
+    var br = $("qsBright"), vo = $("qsVol");
+    if (br) br.oninput = function () { A.setBright(+this.value); };
+    vo.oninput = function () { A.setVolume(+this.value); };
+  }
+  $("qs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-q]"); if (!b || !A) return;
+    var q = b.getAttribute("data-q");
+    if (q === "wifi") A.openPanel("internet");
+    else if (q === "bt") A.openPanel("bt");
+    else if (q === "saver") A.openPanel("saver");
+    else if (q === "battery") A.openPanel("battery");
+    else if (q === "settings") A.openSettings();
+    else if (q === "write") A.openPanel("write");
+    else if (q === "torch") { if (!A.torch()) D.toast("손전등을 켜지 못했어요"); }
+    else if (q === "rotate") { var cur0 = J(A.quick(), {}).rotate; if (!A.setRotate(!cur0)) { D.toast("'시스템 설정 수정'을 허용해 주세요"); A.openPanel("write"); } }
+    else if (q === "dnd") { var nn = J(A.notis(), {}); if (!nn.access) { D.toast("알림 접근을 허용하면 방해 금지를 켤 수 있어요"); A.openPanel("noti"); } else A.dnd(!nn.dnd); }
+    else if (q === "shot") { $("qs").hidden = true; setTimeout(function () { if (!A.global("shot")) needA11y(); }, 300); }
+    else if (q === "lock") { if (!A.global("lock")) needA11y(); }
+    else if (q === "kbd") { A.setPref("lockOnKbd", !A.getPref("lockOnKbd", false)); if (!info().a11y) needA11y(); }
+    setTimeout(renderQS, 400);
+  });
+
+  var calMonth = null;
+  function renderNC() {
+    var n = A ? J(A.notis(), {}) : { access: true, items: [{ key: "1", pkg: "com.google.android.gm", app: "Gmail", title: "새 메일", text: "회의 자료 보내드립니다", time: Date.now() - 6e5, clear: true }] };
+    var items0 = n.items || [];
+    var html = '<div class="nc-head"><b>알림</b>' + (items0.length ? '<button type="button" class="link" data-n="all">모두 지우기</button>' : "") + "</div>";
+    if (!n.access) html += '<div class="noti"><b>알림을 여기서 보려면</b><p>알림 접근에서 \'덜누름 덱스 알림 센터\'를 켜 주세요. 알림은 이 화면에 보여 주기만 하고 저장하거나 보내지 않아요.</p><div style="margin-top:8px"><button type="button" class="btn primary" data-n="perm">알림 접근 허용</button></div></div>';
+    else if (!items0.length) html += '<div class="dim small" style="padding:10px 4px 4px">새 알림 없음</div>';
+    html += items0.map(function (x) {
+      var a = byPkg(x.pkg);
+      return '<div class="noti" data-key="' + esc(x.key) + '"><div class="app">' + (a ? '<img src="' + D.icon(a) + '" alt="">' : "") + esc(x.app) + " · " + ago(x.time) + "</div><b>" + esc(x.title) + "</b><p>" + esc(x.text) + "</p>" + (x.clear ? '<button type="button" class="xx" data-x="' + esc(x.key) + '" aria-label="지우기">✕</button>' : "") + "</div>";
+    }).join("");
+    html += calendar();
+    $("nc").innerHTML = html;
+  }
+  function calendar() {
+    var now = new Date(), m = calMonth || new Date(now.getFullYear(), now.getMonth(), 1);
+    calMonth = m;
+    var first = new Date(m.getFullYear(), m.getMonth(), 1), start = new Date(first); start.setDate(1 - first.getDay());
+    var cells = ["일", "월", "화", "수", "목", "금", "토"].map(function (d, i) { return '<span class="wd' + (i === 0 ? " sun" : i === 6 ? " sat" : "") + '">' + d + "</span>"; });
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start); d.setDate(start.getDate() + i);
+      var cls = (d.getMonth() !== m.getMonth() ? "out" : "") + (d.toDateString() === now.toDateString() ? " today" : "") + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "");
+      cells.push('<span class="' + cls + '">' + d.getDate() + "</span>");
+    }
+    return '<div class="cal"><div class="cal-head"><b>' + now.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" }) + '</b></div><div class="cal-head"><span>' + m.getFullYear() + "년 " + (m.getMonth() + 1) + '월</span><span><button type="button" data-c="-1" aria-label="이전 달">‹</button><button type="button" data-c="0" aria-label="이번 달">•</button><button type="button" data-c="1" aria-label="다음 달">›</button></span></div><div class="cal-grid">' + cells.join("") + '</div><div style="margin-top:8px;text-align:right"><button type="button" class="link" data-n="calapp">캘린더 앱 열기</button></div></div>';
+  }
+  $("nc").addEventListener("click", function (e) {
+    var c = e.target.closest("[data-c]");
+    if (c) { var v = +c.getAttribute("data-c"), m = calMonth; calMonth = v === 0 ? null : new Date(m.getFullYear(), m.getMonth() + v, 1); renderNC(); return; }
+    var x = e.target.closest("[data-x]");
+    if (x) { A.notiDismiss(x.getAttribute("data-x")); x.closest(".noti").remove(); return; }
+    var nb = e.target.closest("[data-n]");
+    if (nb) {
+      var w = nb.getAttribute("data-n");
+      if (w === "all") { A.notiDismiss(""); setTimeout(renderNC, 300); }
+      else if (w === "perm") A.openPanel("noti");
+      else if (w === "calapp") { var a = byPkg("com.google.android.calendar") || byPkg("com.android.calendar") || byPkg("com.samsung.android.calendar"); if (a) D.openApp(a); else D.toast("캘린더 앱이 없어요"); }
+      return;
+    }
+    var it = e.target.closest(".noti[data-key]");
+    if (it && A) { A.notiOpen(it.getAttribute("data-key")); WIN.closeAll(); }
+  });
+  function notiBadge() {
+    var n = A ? J(A.notis(), {}) : {}, c = (n.items || []).length, b = $("notiBtn");
+    var s = b.querySelector(".badge");
+    if (!s) { s = document.createElement("span"); s.className = "badge"; s.style.cssText = "position:absolute;top:6px;right:4px;min-width:16px;height:16px;border-radius:8px;background:#5468ff;color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px"; b.style.position = "relative"; b.appendChild(s); }
+    s.textContent = c > 99 ? "99+" : String(c);
+    s.hidden = !c;
+  }
+
+  /* ───────── 작업 보기 · 여러 데스크톱 ───────── */
+  function openTV() { WIN.closeAll(); D.toggleDrawer(false); renderTV(); $("tv").hidden = false; }
+  function renderTV() {
+    refreshVis();
+    var runs;
+    if (shz() && D.running.length) runs = D.running.map(function (t) { return { pkg: t.pkg, task: t.task }; });
+    else {
+      var ps = vis.list.slice();
+      curApps().slice().reverse().forEach(function (p) { if (ps.indexOf(p) < 0) ps.push(p); });
+      runs = ps.filter(function (p) { return byPkg(p); }).map(function (p) { return { pkg: p }; });
+    }
+    var html = '<div class="tv-title"><b>작업 보기</b><span class="dim small">' + esc(desks[cur].name) + " · 열린 앱 " + runs.length + '개</span><span class="grow"></span><button type="button" class="btn" data-t="recents">안드로이드 최근 앱</button><button type="button" class="btn" data-t="close">닫기 (Esc)</button></div>';
+    html += '<div class="tv-desks">' + desks.map(function (d, i) {
+      return '<button type="button" class="tv-desk' + (i === cur ? " on" : "") + '" data-d="' + i + '"><b>' + esc(d.name) + "</b><small>앱 " + d.apps.length + '개</small><div class="imgs">' +
+        d.apps.slice(-6).map(function (p) { var a = byPkg(p); return a ? '<img src="' + D.icon(a) + '" alt="">' : ""; }).join("") + "</div>" +
+        (desks.length > 1 ? '<span class="xx" data-dx="' + i + '" role="button" aria-label="데스크톱 지우기">✕</span>' : "") + "</button>";
+    }).join("") + '<button type="button" class="tv-desk add" data-d="new" aria-label="새 데스크톱">＋</button></div>';
+    html += '<div class="tv-apps">' + (runs.length ? runs.map(function (r) {
+      var a = byPkg(r.pkg); if (!a) return "";
+      return '<div class="tv-app" data-p="' + esc(r.pkg) + '"' + (r.task != null ? ' data-task="' + r.task + '"' : "") + '><img src="' + D.icon(a) + '" alt=""><span>' + esc(a.label) + "</span><small>" + (vis.top === r.pkg ? "맨 앞" : vis.list.indexOf(r.pkg) >= 0 ? "보이는 중" : "열림") + '</small><button type="button" class="xx" data-close="1" aria-label="닫기">✕</button></div>';
+    }).join("") : '<div class="dim">이 데스크톱에서 연 앱이 없어요. 앱을 열면 여기에 모여요.</div>') + "</div>";
+    $("tv").innerHTML = html;
+  }
+  $("tv").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-t]");
+    if (t) { if (t.getAttribute("data-t") === "recents") { if (!A.global("recents")) A.recents(); } $("tv").hidden = true; return; }
+    var dx = e.target.closest("[data-dx]");
+    if (dx) { e.stopPropagation(); removeDesk(+dx.getAttribute("data-dx")); return; }
+    var d = e.target.closest("[data-d]");
+    if (d) { var v = d.getAttribute("data-d"); if (v === "new") { desks.push({ name: "데스크톱 " + (desks.length + 1), apps: [] }); switchDesk(desks.length - 1); } else switchDesk(+v); renderTV(); return; }
+    var app = e.target.closest(".tv-app");
+    if (!app) { if (e.target === $("tv")) $("tv").hidden = true; return; }
+    var p = app.getAttribute("data-p");
+    if (e.target.closest("[data-close]")) { closeApp(p, app.hasAttribute("data-task") ? +app.getAttribute("data-task") : null); return; }
+    $("tv").hidden = true;
+    var a = byPkg(p); if (a) D.openApp(a);
+  });
+  function switchDesk(n) {
+    if (n < 0 || n >= desks.length || n === cur) return;
+    cur = n; saveDesks();
+    D.toast(desks[cur].name);
+    deskShown = false;
+    if (A) A.toFront();
+    var l = desks[cur].apps.slice();
+    l.forEach(function (p, i) { setTimeout(function () { var a = byPkg(p); if (a) D.openApp(a); }, 500 + i * 350); });
+    markBar();
+  }
+  function removeDesk(i) {
+    if (desks.length < 2) return;
+    var gone = desks.splice(i, 1)[0], to = Math.max(0, i - 1);
+    gone.apps.forEach(function (p) { if (desks[to].apps.indexOf(p) < 0) desks[to].apps.push(p); });
+    desks.forEach(function (d, k) { if (/^데스크톱 \d+$/.test(d.name)) d.name = "데스크톱 " + (k + 1); });
+    if (cur >= desks.length || cur === i) cur = to; else if (cur > i) cur--;
+    saveDesks(); renderTV(); markBar();
+  }
+
+  /* ───────── 작업 표시줄 단추 바꿔 달기 ───────── */
+  function rebind(id, fn) { var o = $(id), n = o.cloneNode(true); o.parentNode.replaceChild(n, o); n.addEventListener("click", function (e) { e.stopPropagation(); fn(e); }); }
+  rebind("qsBtn", function () { togglePanel("qs"); });
+  rebind("notiBtn", function () { togglePanel("nc"); });
+  rebind("recentsBtn", openTV);
+  $("clock").addEventListener("click", function (e) { e.stopPropagation(); togglePanel("nc"); });
+  $("cornerBtn").addEventListener("click", function (e) { e.stopPropagation(); showDesktop(false); });
+  $("vdBtn").addEventListener("click", function (e) { e.stopPropagation(); openTV(); });
+
+  WIN.closeAll = function () { hideAll(["qs", "nc", "folderPop", "peek", "tv"]); };
+  WIN.back = function () {
+    var order = ["ask", "folderPop", "qs", "nc", "tv", "fx"];
+    for (var i = 0; i < order.length; i++) if (!$(order[i]).hidden) { $(order[i]).hidden = true; return true; }
+    return false;
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && WIN.back()) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  /* ───────── 덱스 설정: 윈도우처럼 쓰기 ───────── */
+  WIN.setupCard = function () {
+    var i = info(), q = A ? J(A.quick(), {}) : {}, n = A ? J(A.notis(), {}) : {}, f = A ? J(A.fsRoots(), {}) : {};
+    var row = function (ok, name, what, btn) {
+      return '<tr><td>' + (ok ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') + "</td><td><b>" + name + '</b><br><span class="small dim">' + what + "</span></td><td>" + (ok ? "" : '<button type="button" class="btn" data-w="' + btn + '">허용</button>') + "</td></tr>";
+    };
+    var sc = A ? A.getPref("shortcuts", true) : true;
+    return '<div class="card" id="winCard"><div class="row"><h3>윈도우 노트북처럼 쓰기</h3></div>' +
+      '<table class="keys">' +
+      row(i.a11y, "접근성: 덜누름 덱스 창 막대", "키보드 단축키 · 앱 창 막대 · 화면 잠금 · 전원 메뉴", "a11y") +
+      row(f.access, "모든 파일 접근", "파일 탐색기 (윈도우 키+E)", "files") +
+      row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
+      row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
+      '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
+      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
+        .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
+      '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
+      '<p class="small dim" style="margin-top:10px">안드로이드가 막아 둬서 못 하는 것: 작업 표시줄의 창 미리보기 그림(다른 앱 화면을 찍을 수 없음), 터치패드 세 손가락 제스처, 노트북 덮개 감지 — 대신 이름 · 상태 미리보기, 단축키, \'키보드 떼면 잠금\'을 넣었어요.</p></div>';
+  };
+  $("setupBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-w]"); if (!b || !A) return;
+    var w = b.getAttribute("data-w");
+    if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    A.openPanel(w === "a11y" ? "a11y" : w);
+  });
+
+  /* ───────── 시작 ───────── */
+  refreshVis();
+  WIN.renderDesk();
+  markBar();
+  notiBadge();
+  window.addEventListener("resize", function () { WIN.renderDesk(); });
+  if (/selftest=1/.test(location.search)) D.log("WIN READY desks=" + desks.length + " items=" + items.length);
+})();

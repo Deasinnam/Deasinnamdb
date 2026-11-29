@@ -131,6 +131,8 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("dex", MODE_PRIVATE);
         selftest = getIntent().getBooleanExtra("dex.selftest", false);
         getSharedPreferences("dex", MODE_PRIVATE).edit().putBoolean("selftestLog", selftest).apply();
+        DexA11yService.onWindows = () -> push("windows");
+        DexNotiService.onChange = () -> push("notis");
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         web = new WebView(this);
         WebSettings ws = web.getSettings();
@@ -196,6 +198,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String cmd = intent == null ? null : intent.getStringExtra("dex.cmd");
+        if (cmd != null) { push("cmd:" + cmd); return; }
         // 홈 단추를 누르면: 열려 있는 서랍 · 메뉴 닫기
         push("home");
     }
@@ -685,6 +689,36 @@ public class MainActivity extends Activity {
             if (!selftest) return;
             startService(new Intent(MainActivity.this, WindowBarService.class).putExtra("test_rect", rect));
         }
+        // ───── 윈도우처럼: 열린 앱 · 전원 · 파일 · 알림 · 빠른 설정 ─────
+        @JavascriptInterface public String visibleApps() {
+            try { return new JSONObject().put("a11y", DexA11yService.instance != null).put("top", DexA11yService.topPkg == null ? JSONObject.NULL : DexA11yService.topPkg)
+                    .put("list", new JSONArray(DexA11yService.visible)).toString(); } catch (JSONException e) { return "{}"; }
+        }
+        @JavascriptInterface public boolean global(String what) { return Win.global(what); }
+        /** 덜누름 덱스를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */
+        @JavascriptInterface public void toFront() {
+            main.post(() -> { try { startActivity(new Intent(MainActivity.this, MainActivity.this.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) { } });
+        }
+        @JavascriptInterface public void setPref(String k, boolean on) { prefs.edit().putBoolean(k, on).apply(); }
+        @JavascriptInterface public boolean getPref(String k, boolean def) { return prefs.getBoolean(k, def); }
+        @JavascriptInterface public String fsRoots() { try { return Win.roots().toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public void fsList(String id, String path) { async(id, () -> Win.list(path)); }
+        @JavascriptInterface public void fsOp(String id, String json) { async(id, () -> Win.op(new JSONObject(json))); }
+        @JavascriptInterface public boolean fsOpen(String path, boolean window) {
+            try { return Win.open(MainActivity.this, path, window ? Win.windowOpts(MainActivity.this, boundsFor("center", displayId(), lastTbCss)) : null); }
+            catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public void fsShare(String json) { try { Win.share(MainActivity.this, new JSONArray(json)); } catch (Exception e) { Log.w(TAG, "share " + e); } }
+        @JavascriptInterface public String notis() { try { return Win.notis(MainActivity.this).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public void notiOpen(String key) { worker.submit(() -> Win.notiOpen(key)); }
+        @JavascriptInterface public void notiDismiss(String key) { worker.submit(() -> Win.notiDismiss(key)); }
+        @JavascriptInterface public boolean dnd(boolean on) { return Win.setDnd(on); }
+        @JavascriptInterface public String quick() { try { return Win.quick(MainActivity.this).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public void setVolume(int v) { Win.setVolume(MainActivity.this, v); }
+        @JavascriptInterface public boolean setBright(int v) { return Win.setBright(MainActivity.this, v); }
+        @JavascriptInterface public boolean setRotate(boolean on) { return Win.setRotate(MainActivity.this, on); }
+        @JavascriptInterface public boolean torch() { return Win.toggleTorch(MainActivity.this); }
+        @JavascriptInterface public void openPanel(String kind) { main.post(() -> open(Win.panel(MainActivity.this, kind))); }
         @JavascriptInterface public void openA11y() {
             main.post(() -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }

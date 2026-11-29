@@ -105,6 +105,12 @@ final class WindowBar {
             else if (!canMove()) act("full");
             else act(isMax() ? "restore" : "max");
         });
+        maxB.setOnLongClickListener(v -> { snap(); return true; });
+        maxB.setOnHoverListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_HOVER_ENTER) main.postDelayed(snapLater, 550);
+            else if (e.getAction() == MotionEvent.ACTION_HOVER_EXIT) main.removeCallbacks(snapLater);
+            return false;
+        });
         closeB = btn("✕", "닫기", v -> act("close"));
         closeB.setTextColor(0xFFFF8A8A);
         for (View b : new View[]{minB, leftB, rightB, maxB, closeB}) bar.addView(b);
@@ -191,6 +197,80 @@ final class WindowBar {
 
     int grip() { return dp(26); }
 
+    // ───────── 키보드 단축키에서 ─────────
+    void keyAct(String a) {
+        if (cur == null) { if ("min".equals(a)) return; return; }
+        switch (a) {
+            case "left": case "right": act(canMove() && !cur.full ? a : "split"); break;
+            case "max": if (cur.full) return; act(canMove() ? (isMax() ? "restore" : "max") : "full"); break;
+            case "min": act("min"); break;
+            case "close": act("close"); break;
+            case "snap": snap(); break;
+        }
+    }
+
+    // ───────── 창 배치 고르기 (스냅 레이아웃) ─────────
+    private LinearLayout snapView;
+    private final Runnable snapLater = this::snap;
+
+    private void snap() {
+        if (cur == null || cur.full) return;
+        if (!canMove()) { toast("창 배치는 Shizuku 연결이 필요해요"); return; }
+        hideSnap();
+        Rect w = work();
+        int W = w.width(), H = w.height(), x = w.left, y = w.top;
+        Object[][] opts = {
+                {"◧ 왼쪽 ½", new Rect(x, y, x + W / 2, y + H)}, {"◨ 오른쪽 ½", new Rect(x + W / 2, y, x + W, y + H)}, {"□ 최대", new Rect(w)},
+                {"왼쪽 ⅔", new Rect(x, y, x + W * 2 / 3, y + H)}, {"오른쪽 ⅓", new Rect(x + W * 2 / 3, y, x + W, y + H)}, {"▢ 가운데", new Rect(x + W / 6, y + H / 10, x + W * 5 / 6, y + H * 9 / 10)},
+                {"왼쪽 ⅓", new Rect(x, y, x + W / 3, y + H)}, {"오른쪽 ⅔", new Rect(x + W / 3, y, x + W, y + H)}, {"가운데 ⅓", new Rect(x + W / 3, y, x + W * 2 / 3, y + H)},
+                {"↖ ¼", new Rect(x, y, x + W / 2, y + H / 2)}, {"↗ ¼", new Rect(x + W / 2, y, x + W, y + H / 2)}, {"", null},
+                {"↙ ¼", new Rect(x, y + H / 2, x + W / 2, y + H)}, {"↘ ¼", new Rect(x + W / 2, y + H / 2, x + W, y + H)}, {"", null}};
+        snapView = new LinearLayout(ctx);
+        snapView.setOrientation(LinearLayout.VERTICAL);
+        snapView.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF5181C30); bg.setCornerRadius(dp(12)); bg.setStroke(dp(1), 0x33FFFFFF);
+        snapView.setBackground(bg);
+        TextView head = new TextView(ctx);
+        head.setText("창 배치");
+        head.setTextColor(0xFFAAB0C6);
+        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        head.setPadding(dp(6), 0, 0, dp(6));
+        snapView.addView(head);
+        LinearLayout row = null;
+        for (int i = 0; i < opts.length; i++) {
+            if (i % 3 == 0) { row = new LinearLayout(ctx); snapView.addView(row); }
+            TextView b = new TextView(ctx);
+            b.setText((String) opts[i][0]);
+            b.setTextColor(0xFFE8EBFF);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            b.setGravity(Gravity.CENTER);
+            Rect r = (Rect) opts[i][1];
+            if (r != null) {
+                GradientDrawable cb = new GradientDrawable();
+                cb.setColor(0x22FFFFFF); cb.setCornerRadius(dp(8));
+                b.setBackground(cb);
+                b.setOnClickListener(v -> { hideSnap(); before = "□ 최대".equals(((TextView) v).getText().toString()) ? new Rect(cur.r) : null; resize(r); });
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(36));
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+            row.addView(b, lp);
+        }
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                barLp.type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.max(0, barLp.x + barLp.width - dp(330));
+        lp.y = barLp.y + barLp.height + dp(4);
+        snapView.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) hideSnap(); return false; });
+        try { wm.addView(snapView, lp); } catch (Exception e) { Log.w(TAG, "snap", e); }
+        main.postDelayed(this::hideSnap, 8000);
+    }
+
+    private void hideSnap() {
+        if (snapView != null) detach(snapView);
+        snapView = null;
+    }
+
     int statusTop() {
         int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
         return id > 0 ? ctx.getResources().getDimensionPixelSize(id) : dp(24);
@@ -246,6 +326,7 @@ final class WindowBar {
 
     void hide() {
         if (dragging) return;
+        hideSnap();
         cur = null;
         detach(bar);
         detach(grip);

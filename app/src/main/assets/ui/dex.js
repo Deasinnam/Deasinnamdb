@@ -75,6 +75,7 @@
     renderDesk(); renderBar(); renderDrawer(); renderMonitor(); renderHint(); status();
   }
   function renderDesk() {
+    if (window.WIN && WIN.renderDesk) { WIN.renderDesk(); return; }
     $("icons").innerHTML = pins.desk.map(function (k, i) {
       var a = byKey[k];
       return '<li><button type="button" data-k="' + esc(k) + '" data-src="desk"><img src="' + icon(a) + '" alt=""><span>' + esc(a.label) + "</span></button></li>";
@@ -94,6 +95,7 @@
       html.push('<li><button type="button" class="run' + (t.visible ? " front" : "") + '" data-k="' + esc(key(a)) + '" data-src="task" data-task="' + t.task + '" aria-label="' + esc(t.label) + ' (열림)"><img src="' + icon(a) + '" alt=""></button></li>');
     });
     $("tasks").innerHTML = html.join("");
+    if (window.WIN && WIN.afterBar) WIN.afterBar();
   }
   function renderDrawer() {
     var q = $("search").value.trim().toLowerCase();
@@ -153,6 +155,7 @@
     mode = mode || (info.freeform ? "window" : "full");
     var r = A ? J(A.launch(a.pkg, a.cls, mode, where || "here", barPx()), {}) : { ok: true };
     log("LAUNCH " + a.pkg + " " + JSON.stringify(r));
+    if (window.WIN && WIN.onLaunch && r && r.ok !== false) WIN.onLaunch(a, mode);
     if (mode === "window" && (!where || where === "here")) lastLaunch = r || {};
     if (r && r.ok === false) toast("열지 못했어요: " + a.label);
     else if (mode !== "full" && r && !r.freeform && !load("ffWarned", false)) {
@@ -210,6 +213,7 @@
       items.push({ t: "앱 정보", ic: "i", fn: function () { if (A) A.appInfo(a.pkg); } });
       if (!a.sys) items.push({ t: "제거", ic: "⌫", fn: function () { if (A) A.uninstall(a.pkg); } });
     }
+    if (window.WIN && WIN.extraItems) items = items.concat(WIN.extraItems(k, src, a, task));
     menu(x, y, a.label, items);
   }
   /** 작업 표시줄에서 앞에 떠 있는 창을 누르면: 창 위치 · 크기 바꾸기 */
@@ -238,7 +242,7 @@
     renderDesk(); renderBar();
   }
   function deskMenu(x, y) {
-    menu(x, y, "바탕화면", [
+    menu(x, y, "바탕화면", (window.WIN && WIN.deskItems ? WIN.deskItems() : []).concat([
       { t: "내 사진으로 바탕화면 바꾸기", ic: "🖼", fn: pickPhoto },
       { t: "안드로이드 배경화면 쓰기", ic: wall.kind === "system" ? "✓" : "", fn: function () { setWall({ kind: "system" }); } },
       { t: "배경: 남색", ic: wall.kind === "w1" ? "✓" : "", fn: function () { setWall({ kind: "w1" }); } },
@@ -249,7 +253,7 @@
       "-",
       { t: "덱스 설정", ic: "⚙", fn: openSetup },
       { t: "안드로이드 설정", ic: "⚙", fn: function () { if (A) A.openSettings(); } }
-    ]);
+    ]));
   }
   function applyWall() {
     var k = wall.kind;
@@ -311,20 +315,23 @@
   }
 
   /* ───────── 패널 열고 닫기 ───────── */
-  function closeAll() { $("drawer").hidden = true; $("menu").hidden = true; $("drawerBtn").classList.remove("on"); }
+  function closeAll() { $("drawer").hidden = true; $("menu").hidden = true; $("drawerBtn").classList.remove("on"); if (window.WIN && WIN.closeAll) WIN.closeAll(); }
   function toggleDrawer(force) {
     var open = force != null ? force : $("drawer").hidden;
     $("menu").hidden = true;
     $("drawer").hidden = !open;
     $("drawerBtn").classList.toggle("on", open);
     if (open) { $("search").value = ""; renderDrawer(); setTimeout(function () { $("search").focus(); }, 50); }
+    if (window.WIN && WIN.onStart) WIN.onStart(open);
   }
   Dex.back = function () {
     if (!$("menu").hidden) { $("menu").hidden = true; return; }
+    if (window.WIN && WIN.back && WIN.back()) return;
     if (!$("setup").hidden) { $("setup").hidden = true; return; }
     closeAll();
   };
   Dex.event = function (e) {
+    if (window.WIN && WIN.event && WIN.event(e)) return;
     if (e === "wall:ok") { setWall({ kind: "photo", v: Date.now() }); toast("바탕화면을 바꿨어요"); return; }
     if (e === "wall:fail") { toast("사진을 불러오지 못했어요"); return; }
     if (e === "wall:cancel") return;
@@ -475,6 +482,7 @@
     html.push('<div class="card"><div class="row"><h3>연결된 화면</h3></div><div class="displays">' + (info.displays || []).map(function (d) {
       return '<span class="disp">' + (d.main ? "태블릿" : "화면 #" + d.id) + " · " + d.w + "×" + d.h + (d.here ? " · <b>지금 여기</b>" : "") + "</span>";
     }).join("") + "</div><p class=\"small\">덜누름 덱스 " + esc(info.version || "") + " · 인터넷 권한 없음 · 설정은 이 기기 안에만 저장</p></div>");
+    if (window.WIN && WIN.setupCard) html.splice(1, 0, WIN.setupCard());
     $("setupBody").innerHTML = html.join("");
   }
   $("setupBody").addEventListener("click", async function (e) {
@@ -524,6 +532,16 @@
     }
     info = J(A.info(), info); renderSetup();
   });
+
+  /* ───────── win.js(윈도우처럼)에 내부 기능 열어 주기 ───────── */
+  window.DX = {
+    A: A, $: $, J: J, esc: esc, icon: icon, key: key, load: load, save: save, call: call, toast: toast, menu: menu, log: log,
+    openApp: openApp, appMenu: appMenu, renderDesk: renderDesk, renderBar: renderBar, renderDrawer: renderDrawer, toggleDrawer: toggleDrawer,
+    closeAll: closeAll, openSetup: openSetup, renderSetup: renderSetup, setWall: setWall, pickPhoto: pickPhoto, pollTasks: pollTasks, others: others,
+    get info() { return info; }, get apps() { return apps; }, get byKey() { return byKey; }, get pins() { return pins; }, get running() { return running; },
+    get zoom() { return zoom; }, get wall() { return wall; },
+    cancelPress: function () { clearTimeout(pressT); longFired = false; }
+  };
 
   /* ───────── 시작 ───────── */
   // 다시 시작해서 설정이 실제로 켜졌으면 "다시 시작 필요" 표시를 지움

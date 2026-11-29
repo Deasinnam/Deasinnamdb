@@ -23,6 +23,7 @@
     <button class="tb" id="recentsBtn" type="button" aria-label="최근 앱">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
+    <button class="tb vd" id="vdBtn" type="button" hidden aria-label="데스크톱 바꾸기"></button>
     <span class="sep" aria-hidden="true"></span>
   </div>
   <ul id="tasks" class="bar-apps" aria-label="고정한 앱과 열린 창"></ul>
@@ -45,22 +46,66 @@
     <button class="tb" id="notiBtn" type="button" aria-label="알림">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
-    <div class="clock" id="clock" aria-live="off"><b id="time"></b><span id="date"></span></div>
+    <button type="button" class="clock" id="clock" aria-label="달력 · 알림"><b id="time"></b><span id="date"></span></button>
+    <button type="button" class="corner" id="cornerBtn" aria-label="바탕화면 보기" title="바탕화면 보기 (윈도우 키+D)"></button>
   </div>
 </nav>
 
-<!-- 앱 서랍 -->
-<section id="drawer" class="panel" hidden aria-label="앱 서랍">
+<!-- 시작 메뉴 (윈도우 키) -->
+<section id="drawer" class="panel start" hidden aria-label="시작 메뉴">
   <div class="drawer-head">
-    <input id="search" type="search" placeholder="앱 검색" autocomplete="off" aria-label="앱 검색">
+    <input id="search" type="search" placeholder="앱 · 설정 검색" autocomplete="off" aria-label="검색">
   </div>
-  <ul id="appGrid" class="grid"></ul>
-  <div class="drawer-foot">
-    <span class="small dim" id="appCount"></span>
-    <button type="button" class="link" id="drawerSetup">덱스 설정</button>
-    <button type="button" class="link" id="drawerSettings">안드로이드 설정</button>
+  <div id="startHome" class="start-home">
+    <div class="sec-head"><b>고정됨</b><button type="button" class="link" id="allAppsBtn">모든 앱 ›</button></div>
+    <ul id="startPins" class="grid pins"></ul>
+    <div class="sec-head"><b>최근</b></div>
+    <ul id="startRecent" class="recent"></ul>
+  </div>
+  <div id="startAll" class="start-all" hidden>
+    <div class="sec-head"><b>모든 앱</b><button type="button" class="link" id="backPinsBtn">‹ 고정됨</button></div>
+    <ul id="appGrid" class="grid"></ul>
+  </div>
+  <div class="drawer-foot start-foot">
+    <span class="who"><img src="dex.png" alt="" width="28" height="28"><span class="small" id="appCount"></span></span>
+    <span class="grow"></span>
+    <button type="button" class="tb" id="startFiles" title="파일 탐색기 (윈도우 키+E)" aria-label="파일 탐색기"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button type="button" class="tb" id="drawerSettings" title="안드로이드 설정" aria-label="안드로이드 설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button type="button" class="tb" id="drawerSetup" title="덱스 설정" aria-label="덱스 설정"><img src="dex.png" alt="" width="22" height="22"></button>
+    <button type="button" class="tb" id="powerBtn" title="전원" aria-label="전원"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
 </section>
+
+<!-- 파일 탐색기 -->
+<section id="fx" class="win" hidden aria-label="파일 탐색기">
+  <header class="win-head" id="fxHead">
+    <b>📁 파일 탐색기</b><span class="grow"></span>
+    <button type="button" class="wbtn" id="fxMax" aria-label="최대화">□</button>
+    <button type="button" class="wbtn x" id="fxClose" aria-label="닫기">✕</button>
+  </header>
+  <div class="fx-tools">
+    <button type="button" class="tb" id="fxBack" aria-label="뒤로">‹</button>
+    <button type="button" class="tb" id="fxUp" aria-label="위 폴더">↑</button>
+    <div class="crumbs" id="fxPath"></div>
+    <input id="fxFind" type="search" placeholder="이 폴더에서 찾기" aria-label="이 폴더에서 찾기">
+    <button type="button" class="tb" id="fxNew" title="새 폴더">＋ 새 폴더</button>
+    <button type="button" class="tb" id="fxPaste" title="붙여넣기 (Ctrl+V)" hidden>붙여넣기</button>
+    <button type="button" class="tb" id="fxView" title="보기 바꾸기">☰</button>
+  </div>
+  <div class="fx-main">
+    <nav class="fx-side" id="fxSide" aria-label="위치"></nav>
+    <div class="fx-list" id="fxList" tabindex="0" role="listbox" aria-multiselectable="true"></div>
+  </div>
+  <footer class="fx-foot small dim" id="fxFoot"></footer>
+</section>
+
+<!-- 빠른 설정 · 알림 센터 · 작업 보기 · 폴더 · 미리보기 -->
+<section id="qs" class="side-panel qs" hidden aria-label="빠른 설정"></section>
+<section id="nc" class="side-panel nc" hidden aria-label="알림 센터"></section>
+<section id="tv" class="taskview" hidden aria-label="작업 보기"></section>
+<div id="folderPop" class="folder-pop" hidden></div>
+<div id="peek" class="peek" hidden></div>
+<div id="ask" class="ask" hidden></div>
 
 <!-- 오른쪽 클릭 · 길게 누르기 메뉴 -->
 <div id="menu" class="menu" role="menu" hidden></div>
@@ -79,5 +124,6 @@
 
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="dex.js"></script>
+<script src="win.js"></script>
 </body>
 </html>
