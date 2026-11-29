@@ -386,7 +386,7 @@ public class MainActivity extends Activity {
         Display main0 = dm.getDisplay(Display.DEFAULT_DISPLAY);
         if (main0 != null) out.add(main0);
         for (Display d : dm.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION))
-            if (d.getDisplayId() != Display.DEFAULT_DISPLAY && (d.getFlags() & Display.FLAG_PRIVATE) == 0) out.add(d);
+            if (d.getDisplayId() != Display.DEFAULT_DISPLAY && (d.getFlags() & Display.FLAG_PRIVATE) == 0 && displayType(d) != 5) out.add(d); // 5 = 앱이 만든 가상 화면(녹화 · 투사)은 모니터가 아님
         Display here = dm.getDisplay(displayId());
         if (here != null && !out.contains(here)) out.add(here);
         return out;

@@ -33,7 +33,8 @@
   var pins = { bar: null, desk: null };
   // 바탕화면: kind = w1~w4(기본 색) · photo(내 사진) · system(안드로이드 배경화면), fit = 사진 맞춤, dim = 어둡게
   var wall = (function () { var w = load("wall", "w1"); return typeof w === "string" ? { kind: w, fit: false, dim: 0, v: 0 } : w; })();
-  var zoom = +load("zoom", 1) || 1;               // 덱스 화면 크기 (Shizuku 없이)
+  // 덱스 화면 크기 (Shizuku 없이). 기본은 PC처럼 촘촘하게 0.8
+  var zoom = +load("zoom2", 0.8) || 0.8;
   var dens = null;                                // 화면 해상도 정보 (Shizuku)
   function barPx() { return Math.round(BAR0 * zoom); }
   function applyZoom() { document.documentElement.style.zoom = zoom === 1 ? "" : String(zoom); }
@@ -172,8 +173,10 @@
     }).join("");
     m.hidden = false;
     var w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(6, Math.min(x, innerWidth - w - 6)) + "px";
-    m.style.top = Math.max(6, Math.min(y, innerHeight - h - 6)) + "px";
+    // 화면 크기(zoom)를 줄였으면 좌표도 그만큼 나눠서
+    var zx = x / zoom, zy = y / zoom, W = innerWidth / zoom, H = innerHeight / zoom;
+    m.style.left = Math.max(6, Math.min(zx, W - w - 6)) + "px";
+    m.style.top = Math.max(6, Math.min(zy, H - h - 6)) + "px";
     m.onclick = function (e) {
       var b = e.target.closest("button[data-i]"); if (!b) return;
       var it = items[+b.getAttribute("data-i")]; m.hidden = true; if (it && it.fn) it.fn();
@@ -416,7 +419,7 @@
   var RES = [["기본", 1], ["넓게", 0.85], ["더 넓게", 0.75], ["가장 넓게", 0.65]];
   function resCard(canCmd) {
     var cur = (dens && dens.current) || info.dpi, base = densBase();
-    var zs = [["작게", 0.85], ["보통", 1], ["크게", 1.15]];
+    var zs = [["아주 작게", 0.65], ["작게", 0.8], ["보통", 0.9], ["크게", 1]];
     var h = '<div class="card"><div class="row"><h3>해상도 · 화면 크기</h3><span class="state ok">' + cur + ' dpi</span></div>' +
       "<p><b>화면 해상도</b>를 넓히면 PC처럼 글자와 아이콘이 작아지고 한 화면에 창을 더 많이 띄울 수 있어요. 모든 앱에 적용되고, 다시 시작하지 않아도 바로 바뀌어요.</p>";
     if (canCmd) {
@@ -487,7 +490,7 @@
     var fb = e.target.closest("[data-fit]"); if (fb) { setWall({ fit: fb.getAttribute("data-fit") === "1" }); return; }
     var db = e.target.closest("[data-dim]"); if (db) { setWall({ dim: +db.getAttribute("data-dim") }); return; }
     var z = e.target.closest("[data-zoom]");
-    if (z) { zoom = +z.getAttribute("data-zoom"); save("zoom", zoom); applyZoom(); renderSetup(); return; }
+    if (z) { zoom = +z.getAttribute("data-zoom"); save("zoom2", zoom); applyZoom(); renderSetup(); return; }
     var rb = e.target.closest("[data-res]");
     if (rb && A) {
       toast("해상도를 바꾸는 중…");
