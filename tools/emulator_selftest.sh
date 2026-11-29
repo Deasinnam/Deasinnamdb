@@ -41,9 +41,12 @@ sleep 2
 BAR=$(timeout 15 adb logcat -d -s DEX_SELFTEST:I | grep -o 'BAR-SHOWN.*' | tail -1)
 if [ -n "$BAR" ]; then
   shot bar
-  set -- $BAR; shift 2; BX=$2; BY=$3; BW=$4; BH=$5; GX=$7; GY=$8; GS=$9
-  adb shell input swipe $((BX + BW / 3)) $((BY + BH / 2)) $((BX + BW / 3 + 160)) $((BY + BH / 2 + 120)) 700; sleep 2
-  adb shell input swipe $((GX + 160 + GS / 2)) $((GY + 120 + GS / 2)) $((GX + 160 + GS / 2 - 200)) $((GY + 120 + GS / 2 - 300)) 700; sleep 2
+  set -- $BAR; shift 2; BX=$2; BY=$3; BW=$4; BH=$5
+  # 막대 오른쪽(단추 왼편)을 잡고 끌기 — 왼쪽 위는 에뮬레이터 가짜 모니터 창이 덮고 있음
+  adb shell input swipe $((BX + BW * 3 / 5)) $((BY + BH / 2)) $((BX + BW * 3 / 5 + 160)) $((BY + BH / 2 + 220)) 900; sleep 2
+  BAR=$(timeout 15 adb logcat -d -s DEX_SELFTEST:I | grep -o 'BAR-SHOWN.*' | tail -1)
+  set -- $BAR; shift 2; GX=$7; GY=$8; GS=$9
+  adb shell input swipe $((GX + GS / 2)) $((GY + GS / 2)) $((GX + GS / 2 - 150)) $((GY + GS / 2 - 300)) 900; sleep 2
   shot bar-moved
 fi
 timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
