@@ -123,3 +123,4 @@ svg { width: 22px; height: 22px; }
 .sw.w3 { background: linear-gradient(160deg, #1f7a55, #0c1d1a); } .sw.w4 { background: linear-gradient(160deg, #3a3f4c, #15171c); }
 .sw.photo { background: #222 var(--wallimg) center / cover; } .sw.system { background: repeating-linear-gradient(45deg, #2a2f44 0 8px, #222638 8px 16px); }
 .sw span { white-space: nowrap; background: rgba(0,0,0,.45); padding: 2px 6px; border-radius: 6px; }
+.card ul { margin: 0 0 4px; padding-left: 20px; font-size: 13px; line-height: 1.7; color: #d5d9ea; }

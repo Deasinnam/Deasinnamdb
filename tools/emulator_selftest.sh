@@ -21,6 +21,7 @@ adb shell settings put system user_rotation 1 2>/dev/null; adb shell settings pu
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null; sleep 2
 
 adb install -r -g "$APK" || { log "FAIL install"; exit 1; }
+adb shell appops set com.daesinnam.dex SYSTEM_ALERT_WINDOW allow
 # 홈 앱으로 지정 (모니터의 보조 홈도 우리 앱이 맡도록)
 adb shell cmd package set-home-activity $PKG/.MainActivity >/dev/null 2>&1 || true
 adb logcat -c
@@ -36,6 +37,15 @@ for i in $(seq 1 60); do
   echo "$L" | grep -q "DONE" && break
 done
 sleep 2
+# 창 조절 막대: 그려졌는지 보고, 끌어서 옮기기 · 손잡이로 크기 바꾸기
+BAR=$(timeout 15 adb logcat -d -s DEX_SELFTEST:I | grep -o 'BAR-SHOWN.*' | tail -1)
+if [ -n "$BAR" ]; then
+  shot bar
+  set -- $BAR; BX=$2; BY=$3; BW=$4; BH=$5; GX=$7; GY=$8; GS=$9
+  adb shell input swipe $((BX + BW / 3)) $((BY + BH / 2)) $((BX + BW / 3 + 160)) $((BY + BH / 2 + 120)) 700; sleep 2
+  adb shell input swipe $((GX + 160 + GS / 2)) $((GY + 120 + GS / 2)) $((GX + 160 + GS / 2 - 200)) $((GY + 120 + GS / 2 - 300)) 700; sleep 2
+  shot bar-moved
+fi
 timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* > logcat-dex.txt
 timeout 20 adb logcat -d -b crash > crash.txt 2>/dev/null
 timeout 20 adb shell dumpsys activity activities > activities.txt 2>/dev/null
@@ -53,6 +63,9 @@ grep -o 'LAUNCH com.android.settings .*' logcat-dex.txt | head -1 | cut -c1-200 
 if grep -B2 -A40 "com.android.settings" activities.txt | grep -q "mWindowingMode=freeform\|windowingMode=freeform\|freeform"; then log "PASS 설정 앱이 창(자유 창)으로 열림"; else log "FAIL 설정 앱이 창으로 열리지 않음"; fi
 NDISP=$(grep -c "mDisplayId=" displays.txt)
 if grep -q "DisplayHomeActivity" activities.txt; then log "PASS 모니터(보조 화면)에 덱스 화면이 따로 뜸"; else log "WARN 모니터에 덱스 화면을 확인하지 못함 (에뮬레이터 가짜 모니터 한계일 수 있음)"; fi
+grep -q "BAR-SHOWN" logcat-dex.txt && log "PASS 창 조절 막대가 창 위에 그려짐" || log "FAIL 창 조절 막대가 안 그려짐"
+[ "$(grep -c 'BAR-RESIZE' logcat-dex.txt)" -ge 2 ] && log "PASS 막대 끌기 · 손잡이로 창 옮기기 · 크기 바꾸기 신호" || log "FAIL 막대 끌기 · 손잡이 반응 없음 ($(grep -c 'BAR-RESIZE' logcat-dex.txt))"
+grep 'BAR-' logcat-dex.txt | sed 's/.*DEX_SELFTEST: /INFO /' | tee -a selftest-result.txt
 grep -q "$PKG" crash.txt && { log "FAIL 앱이 멈춤"; grep -A12 "$PKG" crash.txt | head -30 | tee -a selftest-result.txt; }
 grep -q "^FAIL" selftest-result.txt && exit 1
 exit 0

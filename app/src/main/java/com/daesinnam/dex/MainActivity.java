@@ -102,6 +102,17 @@ public class MainActivity extends Activity {
     private BroadcastReceiver pkgReceiver;
 
     private int lastDpi;
+    private volatile double lastTbCss = 52;
+
+    /** 창 조절 막대(WindowBarService)가 쓸 '창을 놓을 수 있는 자리'를 저장 */
+    private void saveWork() {
+        if (web == null || displayId() != Display.DEFAULT_DISPLAY || prefs == null) return;
+        int tb = (int) Math.round(lastTbCss * getResources().getDisplayMetrics().density);
+        int[] at = new int[2];
+        web.getLocationOnScreen(at);
+        Rect r = new Rect(at[0], at[1], at[0] + web.getWidth(), at[1] + web.getHeight() - tb);
+        if (r.width() > 0 && r.height() > 0) prefs.edit().putString("work", r.flattenToString()).apply();
+    }
     private volatile int insTop, insBottom, insLeft, insRight;   // 상태 표시줄 · 내비게이션 막대 자리
 
     @Override
@@ -153,6 +164,7 @@ public class MainActivity extends Activity {
             if (dd != null) dd.getRealSize(real);
             insLeft = Math.max(0, at[0]); insTop = Math.max(0, at[1]);
             insRight = Math.max(0, real.x - at[0] - v.getWidth()); insBottom = Math.max(0, real.y - at[1] - v.getHeight());
+            saveWork();
         });
         immersive();
         web.loadUrl("file:///android_asset/ui/index.html?d=" + displayId() + (selftest ? "&selftest=1" : ""));
@@ -177,6 +189,7 @@ public class MainActivity extends Activity {
         super.onResume();
         immersive();
         push("resume");
+        WindowBarService.sync(this);
     }
 
     @Override
@@ -354,11 +367,16 @@ public class MainActivity extends Activity {
         for (Display d : realDisplays()) {
             Point p = new Point();
             d.getRealSize(p);
-            JSONObject o = new JSONObject().put("id", d.getDisplayId()).put("name", d.getName()).put("w", p.x).put("h", p.y)
+            JSONObject o = new JSONObject().put("id", d.getDisplayId()).put("name", d.getName()).put("w", p.x).put("h", p.y).put("tv", displayType(d) == 3)
                     .put("main", d.getDisplayId() == Display.DEFAULT_DISPLAY).put("here", d.getDisplayId() == displayId());
             a.put(o);
         }
         return a;
+    }
+
+    /** Display.getType(): 1 내장 · 2 유선(HDMI/USB-C) · 3 무선(Wi-Fi 디스플레이) · 4 오버레이 · 5 가상 */
+    private static int displayType(Display d) {
+        try { return (int) Display.class.getMethod("getType").invoke(d); } catch (Throwable t) { return d.getName() != null && d.getName().toLowerCase(Locale.ROOT).contains("wifi") ? 3 : 0; }
     }
 
     /** 태블릿 화면 + 실제 연결된 모니터만 (화면 녹화 · 캐스트용 가상 화면은 뺌) */
@@ -406,6 +424,9 @@ public class MainActivity extends Activity {
                 .put("freeformFeature", getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT))
                 .put("devOptions", global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
                 .put("defaultHome", isDefaultHome())
+                .put("overlay", Settings.canDrawOverlays(this))
+                .put("windowBars", prefs.getBoolean(WindowBarService.PREF_ON, true))
+                .put("sysCaption", prefs.getBoolean("sysCaption", false))
                 .put("selftest", selftest)
                 .put("dpi", getResources().getDisplayMetrics().densityDpi)
                 .put("dpiBase", displayId() == Display.DEFAULT_DISPLAY ? DisplayMetrics.DENSITY_DEVICE_STABLE : 0);
@@ -620,6 +641,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String apps() { try { return MainActivity.this.apps().toString(); } catch (Exception e) { return "[]"; } }
         @JavascriptInterface public String status() { try { return MainActivity.this.status().toString(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public String launch(String pkg, String cls, String mode, String where, double tb) {
+            if (Math.abs(tb - lastTbCss) > 0.5) { lastTbCss = tb; main.post(MainActivity.this::saveWork); }
             try { return MainActivity.this.launch(pkg, cls, mode, where, tb).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
         }
         @JavascriptInterface public void tasks(String id) { async(id, MainActivity.this::tasks); }
@@ -648,6 +670,50 @@ public class MainActivity extends Activity {
                 if (Shizu.running()) Shizu.request(REQ_SHIZUKU);
                 else if (Shizu.installed(MainActivity.this)) open(getPackageManager().getLaunchIntentForPackage(Shizu.PKG));
                 else open(new Intent(Intent.ACTION_VIEW, Uri.parse(Shizu.DOWNLOAD)));
+            });
+        }
+        // ───── 창 조절 막대 (다른 앱 위에 그리기 + Shizuku) ─────
+        @JavascriptInterface public void barTest(String rect) {
+            if (!selftest) return;
+            startService(new Intent(MainActivity.this, WindowBarService.class).putExtra("test_rect", rect));
+        }
+        @JavascriptInterface public boolean overlayOk() { return Settings.canDrawOverlays(MainActivity.this); }
+        @JavascriptInterface public void requestOverlay() {
+            main.post(() -> open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        }
+        @JavascriptInterface public void windowBars(boolean on) {
+            prefs.edit().putBoolean(WindowBarService.PREF_ON, on).apply();
+            WindowBarService.sync(MainActivity.this);
+        }
+        /** 안드로이드 자체 '데스크톱 창' 머리 막대 켜기 시도 (안드로이드 14~16, 기기마다 다름) */
+        @JavascriptInterface public void systemCaption(String id, boolean on) {
+            async(id, () -> {
+                if (!Shizu.granted()) return new JSONObject().put("ok", false).put("need", "shizuku");
+                String v = on ? "true" : "false";
+                String out = Shizu.run("setprop persist.wm.debug.desktop_mode " + v + "; setprop persist.wm.debug.desktop_mode_2 " + v
+                        + "; settings put global override_desktop_mode_features " + (on ? 1 : 0) + "; echo done", 4000);
+                prefs.edit().putBoolean("sysCaption", on).apply();
+                return new JSONObject().put("ok", out != null && out.contains("done")).put("out", out == null ? "" : out);
+            });
+        }
+        // ───── TV 무선 연결 (무선 디스플레이 · Miracast) ─────
+        @JavascriptInterface public void castSettings() {
+            worker.submit(() -> {
+                if (Shizu.granted()) Shizu.run("settings put global wifi_display_on 1", 2000);
+                main.post(() -> {
+                    String[] acts = {"android.settings.CAST_SETTINGS", "android.settings.WIFI_DISPLAY_SETTINGS"};
+                    for (String a : acts) {
+                        try { startActivity(new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) { }
+                    }
+                    String[][] comps = {
+                            {"com.android.settings", "com.android.settings.Settings$WifiDisplaySettingsActivity"},
+                            {"com.milink.service", "com.milink.ui.activity.ScreeningConnectActivity"},
+                            {"com.android.settings", "com.android.settings.wfd.WifiDisplaySettings"}};
+                    for (String[] c : comps) {
+                        try { startActivity(new Intent().setClassName(c[0], c[1]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) { }
+                    }
+                    push("cast:none");
+                });
             });
         }
         @JavascriptInterface public void openDevOptions() {

@@ -106,16 +106,19 @@
   function renderMonitor() {
     var o = others();
     $("monitorBtn").hidden = !o.length;
-    $("monitorLabel").textContent = info.monitor ? "모니터 화면" : "모니터 연결됨";
+    var tv = o.some(function (d) { return d.tv; }) || (info.displays || []).some(function (d) { return d.here && d.tv; });
+    $("monitorLabel").textContent = tv ? (info.monitor ? "TV 화면" : "TV 연결됨") : info.monitor ? "모니터 화면" : "모니터 연결됨";
+    $("tvBtn").classList.toggle("on", tv);
   }
   function renderHint() {
     var h = $("hint");
     var noShz = info.freeform && !(info.shizuku && info.shizuku.granted);
-    var need = !info.freeform || noShz || (!info.monitor && !info.defaultHome);
+    var need = !info.freeform || noShz || (info.freeform && !info.overlay) || (!info.monitor && !info.defaultHome);
     if (!need || load("hintOff", false) || info.monitor) { h.hidden = true; return; }
     h.hidden = false;
     h.innerHTML = "<b>덱스를 켜 볼까요?</b><br>" + (!info.freeform ? "이 태블릿은 아직 앱을 <b>창</b>으로 띄울 수 없어요. " : "") +
-      (noShz ? "열린 창의 <b>위치 · 크기를 바꾸려면</b> Shizuku 연결이 필요해요. " : "") +
+      (noShz ? "열린 창을 <b>옮기고 크기를 바꾸려면</b> Shizuku 연결 → 창 조절 막대 켜기가 필요해요. " : "") +
+      (info.freeform && !noShz && !info.overlay ? "창 조절 막대를 쓰려면 <b>다른 앱 위에 표시</b>를 허용해 주세요. " : "") +
       (!info.defaultHome ? "덜누름 덱스를 <b>홈 앱</b>으로 고르면 홈 단추를 눌렀을 때 바로 이 화면이 나와요. " : "") +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn primary" data-act="setup">덱스 설정 열기</button><button type="button" class="btn" data-act="hintOff">다음에</button></div>';
   }
@@ -136,7 +139,7 @@
   }
 
   /* ───────── 열린 창 (Shizuku가 허락됐을 때) ───────── */
-  var polling = false;
+  var polling = false, lastLaunch = {};
   async function pollTasks() {
     if (polling || !(info.shizuku && info.shizuku.granted) || document.hidden) return;
     polling = true;
@@ -150,6 +153,7 @@
     mode = mode || (info.freeform ? "window" : "full");
     var r = A ? J(A.launch(a.pkg, a.cls, mode, where || "here", barPx()), {}) : { ok: true };
     log("LAUNCH " + a.pkg + " " + JSON.stringify(r));
+    lastLaunch = r || {};
     if (r && r.ok === false) toast("열지 못했어요: " + a.label);
     else if (mode !== "full" && r && !r.freeform && !load("ffWarned", false)) {
       toast("창 모드가 꺼져 있어 전체 화면으로 열었어요 · 덱스 설정에서 켤 수 있어요");
@@ -260,6 +264,29 @@
     if (!$("setup").hidden) renderSetup();
   }
   function pickPhoto() { if (A) { toast("바탕화면으로 쓸 사진을 골라 주세요"); A.pickWallpaper(); } }
+  function barCard(canCmd) {
+    var ok = canCmd && info.overlay && info.windowBars;
+    var h = '<div class="card" id="barCard"><div class="row"><h3>창 옮기기 · 크기 조절 막대</h3>' + st(ok) + "</div>" +
+      "<p>이 태블릿은 창을 띄워도 위에 옮기기 · 크기 조절 막대가 안 나와요. 켜 두면 맨 앞 창 위에 덜누름 덱스가 막대를 그려요.</p>" +
+      "<ul><li>막대를 <b>끌면</b> 창이 옮겨져요</li><li>오른쪽 아래 <b>파란 손잡이</b>를 끌면 크기가 바뀌어요</li><li>◧ ◨ 왼쪽 · 오른쪽 절반, □ 최대로, ✕ 닫기</li></ul>";
+    if (!canCmd) h += '<p class="small"><b>먼저 위의 Shizuku 연결</b>이 필요해요. 열린 창을 옮기는 일은 안드로이드가 Shizuku 같은 권한 앱에만 허락해요.</p>';
+    else if (!info.overlay) h += '<div class="btns"><button type="button" class="btn primary" data-b="overlay">다른 앱 위에 표시 허용</button></div><p class="small">허용 화면에서 덜누름 덱스를 켜고 돌아오세요.</p>';
+    else h += '<div class="btns"><button type="button" class="btn' + (info.windowBars ? "" : " primary") + '" data-b="' + (info.windowBars ? "off" : "on") + '">' + (info.windowBars ? "끄기" : "켜기") + "</button></div>";
+    if (canCmd) h += '<p style="margin-top:12px"><b>안드로이드 자체 창 막대 (안드로이드 14 이상, 시도)</b> — 기기가 지원하면 다시 시작 후 모든 창에 안드로이드 막대가 생겨요. 생기면 위 덜누름 막대는 꺼도 돼요.</p><div class="btns"><button type="button" class="btn" data-b="sys">' + (info.sysCaption ? "자체 막대 끄기" : "자체 막대 켜기 시도") + "</button></div>";
+    return h + "</div>";
+  }
+  function tvCard() {
+    var tvd = (info.displays || []).filter(function (d) { return d.tv; })[0];
+    var mon = (info.settings || {}).force_desktop_mode_on_external_displays === 1;
+    return '<div class="card" id="tvCard"><div class="row"><h3>TV에 무선 연결 (무선 덱스)</h3>' + (tvd ? '<span class="state ok">연결됨 · ' + tvd.w + "×" + tvd.h + "</span>" : '<span class="state no">연결 안 됨</span>') + "</div>" +
+      "<p>갤럭시 무선 덱스처럼 케이블 없이 스마트 TV에 덱스 화면을 띄워요. TV와 태블릿이 <b>같은 와이파이</b>에 있어야 하고, 태블릿이 <b>무선 디스플레이(Miracast)</b>를 지원해야 해요.</p>" +
+      "<ol><li>TV에서 화면 미러링 켜기 — 삼성: 소스 → <b>화면 미러링</b> · LG: <b>Screen Share</b> · 그 밖: Miracast / 무선 디스플레이</li>" +
+      "<li>아래 <b>[TV 찾기]</b> → 목록에서 TV 고르기 (안 보이면 오른쪽 위 ⋮ → <b>무선 디스플레이 사용</b> 켜기)</li>" +
+      "<li>TV에 따로 덱스 바탕화면이 뜨게 하려면 위 <b>② 외부 모니터 데스크톱</b>을 켜고 한 번 다시 시작" + (mon ? " ✓ 켜져 있음" : "") + "</li>" +
+      "<li>블루투스 키보드 · 마우스를 연결하면 PC처럼 쓸 수 있어요</li></ol>" +
+      '<div class="btns"><button type="button" class="btn primary" data-b="cast">' + (tvd ? "연결 끊기 · 다른 TV" : "TV 찾기") + "</button></div>" +
+      '<p class="small">크롬캐스트 · 구글 TV는 화면 그대로 보내기(미러링)만 돼요. 무선 연결은 화면이 조금 늦게 따라올 수 있어요.</p></div>';
+  }
   function wallCard() {
     var sw = [["w1", "남색"], ["w2", "노을"], ["w3", "숲"], ["w4", "회색"]];
     var hasPhoto = A ? A.hasWallPhoto() : !!wall.v;
@@ -292,6 +319,7 @@
     if (e === "wall:ok") { setWall({ kind: "photo", v: Date.now() }); toast("바탕화면을 바꿨어요"); return; }
     if (e === "wall:fail") { toast("사진을 불러오지 못했어요"); return; }
     if (e === "wall:cancel") return;
+    if (e === "cast:none") { toast("이 태블릿에서 무선 디스플레이 화면을 찾지 못했어요 · 빠른 설정의 '스크린 캐스트/전송'을 써 보세요"); return; }
     if (e === "key:meta") toggleDrawer();
     else if (e === "home") { closeAll(); $("setup").hidden = true; }
     else if (e === "apps") loadAll();
@@ -367,11 +395,21 @@
     var o = others()[0];
     toast(o ? (info.monitor ? "태블릿 화면이 따로 있어요 · 앱 메뉴에서 '태블릿 화면에서 열기'" : "모니터 " + o.w + "×" + o.h + " 연결됨 · 앱 메뉴에서 '모니터에서 열기'") : "연결된 모니터 없음");
   });
+  $("tvBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    var r = $("tvBtn").getBoundingClientRect();
+    var tv = (info.displays || []).some(function (d) { return d.tv; });
+    menu(r.left - 160, r.top - 190, tv ? "TV 연결됨 (무선 덱스)" : "TV에 무선 연결 (무선 덱스)", [
+      { t: tv ? "연결 끊기 · 다른 TV" : "TV 찾아 연결하기", ic: "📺", fn: function () { if (A) A.castSettings(); } },
+      { t: "연결 방법 보기", ic: "?", fn: function () { openSetup("tvCard"); } }
+    ]);
+  });
   $("setupClose").addEventListener("click", function () { $("setup").hidden = true; });
 
   /* ───────── 덱스 설정 ───────── */
-  function openSetup() {
+  function openSetup(scrollTo) {
     closeAll(); info = A ? J(A.info(), info) : info; renderSetup(); $("setup").hidden = false;
+    if (typeof scrollTo === "string") setTimeout(function () { var c = $(scrollTo); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60);
     if (info.shizuku && info.shizuku.granted) call("densityInfo").then(function (d) { if (d) { dens = d; renderSetup(); } });
   }
   function densBase() { return (dens && dens.physical) || info.dpiBase || (dens && dens.current) || info.dpi || 320; }
@@ -405,6 +443,8 @@
     html.push('<div class="card"><div class="row"><h3>Shizuku 연결</h3>' + (sh.granted ? st(true) : '<span class="state no">' + (sh.running ? "허락 필요" : sh.installed ? "꺼져 있음" : "설치 안 됨") + "</span>") + "</div>" +
       "<p>Shizuku는 무료 공개 앱입니다. 무선 디버깅으로 한 번 켜 두면 덜누름 덱스가 숨은 창 설정을 켜고, <b>열린 창의 위치 · 크기를 바꾸고</b>(작업 표시줄에서 열린 앱 누르기), 최근 앱 · 알림을 열 수 있어요. 이 태블릿처럼 창에 조절 막대가 안 나오는 기기에서는 꼭 필요해요. 루팅은 필요 없어요.</p>" +
       (sh.granted ? "" : '<div class="btns"><button type="button" class="btn primary" data-s="shizuku">' + (sh.running ? "덜누름 덱스 허락하기" : sh.installed ? "Shizuku 열기" : "Shizuku 설치하기") + "</button></div>") + "</div>");
+    html.push(barCard(canCmd));
+    html.push(tvCard());
     html.push(wallCard());
     html.push(resCard(canCmd));
     html.push('<div class="card"><div class="row"><h3>① 앱을 창으로 띄우기 (자유 창)</h3>' + st(ff, ffSet && !ff || pendingRestart.ff) + "</div>" +
@@ -429,6 +469,19 @@
     $("setupBody").innerHTML = html.join("");
   }
   $("setupBody").addEventListener("click", async function (e) {
+    var bb = e.target.closest("[data-b]");
+    if (bb && A) {
+      var bk = bb.getAttribute("data-b");
+      if (bk === "overlay") A.requestOverlay();
+      else if (bk === "on" || bk === "off") { A.windowBars(bk === "on"); toast(bk === "on" ? "창 조절 막대를 켰어요 · 창을 하나 띄워 보세요" : "창 조절 막대를 껐어요"); }
+      else if (bk === "cast") A.castSettings();
+      else if (bk === "sys") {
+        var on = !info.sysCaption, r = await call("systemCaption", on);
+        toast(r && r.ok ? (on ? "켰어요 · 다시 시작하면 적용돼요 (기기가 지원할 때)" : "껐어요 · 다시 시작하면 적용돼요") : "바꾸지 못했어요");
+        if (on && r && r.ok) { pendingRestart.ff = true; save("pendingRestart", pendingRestart); }
+      }
+      info = J(A.info(), info); renderSetup(); return;
+    }
     var wb = e.target.closest("[data-wall]");
     if (wb) { var wk = wb.getAttribute("data-wall"); if (wk === "pick") pickPhoto(); else setWall({ kind: wk }); return; }
     var fb = e.target.closest("[data-fit]"); if (fb) { setWall({ fit: fb.getAttribute("data-fit") === "1" }); return; }
@@ -494,6 +547,7 @@
                 var cal = apps.filter(function (a) { return a.pkg !== (st0 && st0.pkg); })[0];
                 if (o && cal) openApp(cal, "max", "other");
                 log("SHOT-WINDOW");
+                if (A && A.barTest && lastLaunch.bounds) { A.barTest(lastLaunch.bounds); }
                 var t = await call("tasks"); log("TASKS " + JSON.stringify(t));
                 setTimeout(function () { log("DONE"); }, 3000);
               }, 4000);
