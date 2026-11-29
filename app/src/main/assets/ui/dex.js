@@ -153,7 +153,7 @@
     mode = mode || (info.freeform ? "window" : "full");
     var r = A ? J(A.launch(a.pkg, a.cls, mode, where || "here", barPx()), {}) : { ok: true };
     log("LAUNCH " + a.pkg + " " + JSON.stringify(r));
-    lastLaunch = r || {};
+    if (mode === "window" && (!where || where === "here")) lastLaunch = r || {};
     if (r && r.ok === false) toast("열지 못했어요: " + a.label);
     else if (mode !== "full" && r && !r.freeform && !load("ffWarned", false)) {
       toast("창 모드가 꺼져 있어 전체 화면으로 열었어요 · 덱스 설정에서 켤 수 있어요");
