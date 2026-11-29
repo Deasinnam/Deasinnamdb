@@ -763,7 +763,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void openDevOptions() {
             main.post(() -> {
-                if (global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1) open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                if (MainActivity.this.global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1) open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
                 else open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)); // 빌드 번호를 일곱 번 눌러 개발자 옵션 켜기
             });
         }
