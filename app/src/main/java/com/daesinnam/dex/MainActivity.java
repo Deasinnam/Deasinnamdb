@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
         super.onResume();
         immersive();
         push("resume");
-        WindowBarService.sync(this);
+        if (!selftest) WindowBarService.sync(this);
     }
 
     @Override
