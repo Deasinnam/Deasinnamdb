@@ -41,12 +41,12 @@ sleep 2
 BAR=$(timeout 15 adb logcat -d -s DEX_SELFTEST:I | grep -o 'BAR-SHOWN.*' | tail -1)
 if [ -n "$BAR" ]; then
   shot bar
-  set -- $BAR; BX=$2; BY=$3; BW=$4; BH=$5; GX=$7; GY=$8; GS=$9
+  set -- $BAR; shift 2; BX=$2; BY=$3; BW=$4; BH=$5; GX=$7; GY=$8; GS=$9
   adb shell input swipe $((BX + BW / 3)) $((BY + BH / 2)) $((BX + BW / 3 + 160)) $((BY + BH / 2 + 120)) 700; sleep 2
   adb shell input swipe $((GX + 160 + GS / 2)) $((GY + 120 + GS / 2)) $((GX + 160 + GS / 2 - 200)) $((GY + 120 + GS / 2 - 300)) 700; sleep 2
   shot bar-moved
 fi
-timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* > logcat-dex.txt
+timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
 timeout 20 adb logcat -d -b crash > crash.txt 2>/dev/null
 timeout 20 adb shell dumpsys activity activities > activities.txt 2>/dev/null
 timeout 20 adb shell dumpsys display > displays.txt 2>/dev/null

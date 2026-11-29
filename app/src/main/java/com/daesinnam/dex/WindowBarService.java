@@ -284,7 +284,7 @@ public class WindowBarService extends Service {
         gripLp.y = t.b - gripSize();
         attach(bar, barLp);
         attach(grip, gripLp);
-        if (testRect != null) Log.i("DEX_SELFTEST", "BAR-SHOWN " + barLp.x + " " + barLp.y + " " + barLp.width + " " + barLp.height + " grip " + gripLp.x + " " + gripLp.y + " " + gripSize());
+        if (testRect != null) Log.i("DEX_SELFTEST", "BAR-SHOWN attached=" + bar.isAttachedToWindow() + " overlay=" + Settings.canDrawOverlays(this) + " " + barLp.x + " " + barLp.y + " " + barLp.width + " " + barLp.height + " grip " + gripLp.x + " " + gripLp.y + " " + gripSize());
     }
 
     private void hide() {
@@ -298,6 +298,7 @@ public class WindowBarService extends Service {
             if (v.isAttachedToWindow()) wm.updateViewLayout(v, lp); else wm.addView(v, lp);
         } catch (Exception e) {
             Log.w(TAG, "attach", e);
+            if (testRect != null) Log.i("DEX_SELFTEST", "BAR-ATTACH-FAIL " + e);
         }
     }
 
