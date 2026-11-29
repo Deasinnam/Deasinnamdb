@@ -1,4 +1,4 @@
-name: Build 덜누름 테이블오더 APK
+name: Build 덜누름 테이블 APK
 
 on:
   push:
@@ -81,7 +81,7 @@ jobs:
         run: |
           gh release delete tableorder-ci --yes --cleanup-tag || true
           gh release create tableorder-ci $(ls tableorder-screen-*.png selftest-result.txt 2>/dev/null) --target "$GITHUB_SHA" --prerelease \
-            --title "덜누름 테이블오더 자동 점검 기록" --notes "빌드 ${{ github.run_number }}"
+            --title "덜누름 테이블 자동 점검 기록" --notes "빌드 ${{ github.run_number }}"
 
       - name: Releases에 APK 올리기
         if: github.ref == 'refs/heads/deolnureum-tableorder'
@@ -90,7 +90,7 @@ jobs:
         run: |
           gh release delete tableorder-latest --yes --cleanup-tag || true
           gh release create tableorder-latest DeolnureumTableOrder.apk --target "$GITHUB_SHA" \
-            --title "덜누름 테이블오더 (최신 빌드)" --notes "안 쓰는 태블릿은 테이블 주문기, 폴드는 카운터. 빌드 ${{ github.run_number }} ($VARIANT)"
+            --title "덜누름 테이블 (최신 빌드)" --notes "안 쓰는 태블릿은 테이블 주문기, 폴드는 카운터. 빌드 ${{ github.run_number }} ($VARIANT)"
 
       # 버전별 보관: 사이트의 "내려받기 → 버전 고르기"가 tableorder-v<버전> 릴리스를 씁니다.
       # 이미 있는 버전이면 건드리지 않습니다(사용자에게 나간 파일을 바꾸지 않음). 새 버전은 build.gradle의 versionName을 올리세요.
@@ -105,5 +105,5 @@ jobs:
           else
             cp DeolnureumTableOrder.apk "DeolnureumTableOrder-$VER.apk"
             gh release create "tableorder-v$VER" "DeolnureumTableOrder-$VER.apk" --target "$GITHUB_SHA" --latest=false \
-              --title "덜누름 테이블오더 $VER" --notes "$(date -u +%Y-%m-%d -d '+9 hours') · 빌드 ${{ github.run_number }}"
+              --title "덜누름 테이블 $VER" --notes "$(date -u +%Y-%m-%d -d '+9 hours') · 빌드 ${{ github.run_number }}"
           fi

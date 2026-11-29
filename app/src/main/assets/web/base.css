@@ -1,4 +1,4 @@
-/* 덜누름 테이블오더 — 공통 모양 (밝은 종이색 바탕 + 주황 강조) */
+/* 덜누름 테이블 — 공통 모양 (밝은 종이색 바탕 + 주황 강조) */
 :root{
   --bg:#F6F5F1; --card:#FFFFFF; --ink:#1D1B18; --sub:#6F6A62; --line:#E6E2DA; --soft:#EFECE5;
   --accent:#E8590C; --accent-ink:#FFFFFF; --accent-soft:#FDE9DD;

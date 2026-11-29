@@ -49,7 +49,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 /**
- * 덜누름 테이블오더 — 한 앱, 두 가지 쓰임.
+ * 덜누름 테이블 — 한 앱, 두 가지 쓰임.
  *  · 카운터(사장님 폴드, 덱스): 주문 서버를 켜고 주문 처리 화면(admin.html)을 띄움
  *  · 테이블 주문기(안 쓰는 태블릿 · 구형 폰): 와이파이에서 카운터를 찾아 주문 화면(table.html)을 띄움
  * 처음 켜면 어느 쪽으로 쓸지 고릅니다(start.html). 화면은 모두 웹(assets/web)으로 만들어 큰 화면 · 작은 화면에 맞춰 바뀝니다.

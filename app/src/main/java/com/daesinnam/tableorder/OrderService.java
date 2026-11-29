@@ -28,7 +28,7 @@ import java.security.SecureRandom;
 /**
  * 카운터 기기(사장님 폴드)에서 주문 서버를 켜 두는 서비스.
  * 화면이 꺼지거나 다른 앱을 써도 테이블 주문을 받고, 새 주문이 오면 알림과 소리로 알려 줍니다.
- * 와이파이에서 "덜누름 테이블오더 카운터"로 보이게 알려(NSD) 테이블 주문기가 자동으로 찾습니다.
+ * 와이파이에서 "덜누름 테이블 카운터"로 보이게 알려(NSD) 테이블 주문기가 자동으로 찾습니다.
  */
 public class OrderService extends Service implements OrderServer.Listener {
     static final String NSD_TYPE = "_deoltable._tcp.";
@@ -135,7 +135,7 @@ public class OrderService extends Service implements OrderServer.Listener {
     @Override
     public IBinder onBind(Intent intent) { return null; }
 
-    /** 와이파이에 "덜누름 테이블오더 · 가게 이름"으로 알리기 */
+    /** 와이파이에 "덜누름 테이블 · 가게 이름"으로 알리기 */
     private void register() {
         try {
             nsd = (NsdManager) getSystemService(NSD_SERVICE);

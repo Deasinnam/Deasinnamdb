@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>카운터 · 덜누름 테이블오더</title>
+<title>카운터 · 덜누름 테이블</title>
 <link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="base.css">
 <script src="lib/qrcode.js"></script>
@@ -788,7 +788,7 @@ function addDevice(){
     var before=null,timer=null;
     loadDevs(function(ds){before=ds.map(function(d){return d.id})});
     var ip=T&&T.ip?T.ip():location.hostname;
-    modal('<h2>주방 · 계산대 기기 추가</h2><p class="muted">추가할 폰에서 덜누름 테이블오더 › <b>주방 · 보조 계산대로 쓰기</b>를 누르고 이 코드를 넣어 주세요.</p>'+
+    modal('<h2>주방 · 계산대 기기 추가</h2><p class="muted">추가할 폰에서 덜누름 테이블 › <b>주방 · 보조 계산대로 쓰기</b>를 누르고 이 코드를 넣어 주세요.</p>'+
       '<div class="pcode">'+j.code.slice(0,3)+' '+j.code.slice(3)+'</div><p class="muted" style="text-align:center;margin:0" id="pLeft"></p>'+
       '<p class="muted" style="text-align:center;font-size:13px">카운터 주소: <b>'+esc(ip)+'</b> · 코드는 한 번만 쓸 수 있어요</p>'+
       '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn pri" style="flex:1" id="mNo">닫기</button></div>');
@@ -816,7 +816,7 @@ function drawSettings(){
   if(ROLE!=="main"){drawSubSettings();return}
   var s=D.settings||{},ip=T&&T.ip?T.ip():location.hostname,ver=T&&T.version?T.version():"";
   var h='<div class="set">'+
-  '<div class="card"><h3>테이블 기기 연결</h3><div class="muted">태블릿 · 구형 폰에 덜누름 테이블오더를 깔고 <b>테이블 주문기로 쓰기</b>를 누르면 이 카운터가 저절로 나타납니다. 안 나타나면 아래 주소를 넣으세요.</div>'+
+  '<div class="card"><h3>테이블 기기 연결</h3><div class="muted">태블릿 · 구형 폰에 덜누름 테이블를 깔고 <b>테이블 주문기로 쓰기</b>를 누르면 이 카운터가 저절로 나타납니다. 안 나타나면 아래 주소를 넣으세요.</div>'+
   '<div class="addr">'+esc(ip||"와이파이 연결 필요")+'</div><ol class="how"><li>모든 기기를 같은 매장 와이파이에 연결</li><li>이 폴드에서 카운터 화면을 켜 둔 채로(화면이 꺼져도 주문은 받습니다)</li><li>테이블 기기마다 테이블 번호를 고르고 시작</li></ol></div>'+
   '<div class="card"><h3>손님 화면 스킨</h3><div class="muted" style="margin-bottom:14px">누르면 모든 테이블 화면에 바로 적용됩니다. 메뉴 · 주문은 그대로 남습니다.</div><div class="skins" id="skins"></div></div>'+
   '<div class="card"><h3>AI와 연동하기</h3><div class="muted" style="margin-bottom:12px">ChatGPT · Gemini · Claude 중 원하는 곳의 API 열쇠를 연결해요. ChatGPT · Gemini는 「✨ AI 사진」으로 메뉴 사진을, Claude는 「✨ 설명 쓰기」로 메뉴 설명과 사진 설명을 만들어 줘요.</div>'+
@@ -833,13 +833,13 @@ function drawSettings(){
   '<div class="card"><h3>QR 결제 (카카오페이 · 네이버페이 · 제로페이 · 계좌)</h3><div class="muted" style="margin-bottom:6px">손님이 테이블 화면의 「결제하기」를 누르면 여기 등록한 QR과 결제 금액이 크게 나와요. 손님이 휴대폰으로 찍어 보내고 「보냈어요」를 누르면, 테이블 현황에 확인 요청이 떠요. 입금 알림을 확인한 뒤 「결제 완료」를 눌러 주세요.</div>'+
   '<div id="pays"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="payAdd">+ 결제 수단 추가</button></div>'+
   '<div class="rowt" style="margin-top:10px"><div class="tx"><b>「카운터에서 결제」 단추도 보이기</b><div class="muted" style="font-size:13px">카드 · 현금 손님을 위해</div></div><button class="toggle'+(s.payCounter!==false?" on":"")+'" id="payCounter"></button></div>'+
-  '<p class="muted" style="font-size:12px;margin:10px 0 0">덜누름 테이블오더는 돈을 대신 받거나 결제를 확인하지 않아요. 돈은 사장님 카카오페이 · 네이버페이 · 계좌로 바로 가고, 입금 확인은 그 앱 알림으로 해 주세요.</p></div>'+
-  '<div class="card"><h3>주방 · 계산대 기기</h3><div class="muted" style="margin-bottom:6px">메인 카운터 말고도 주방 요리대 폰, 두 번째 계산대 폰에서 같은 주문을 실시간으로 볼 수 있어요(보기 전용 · 처리와 수정은 메인에서만). 그 기기에서 덜누름 테이블오더를 열고 <b>주방 · 보조 계산대로 쓰기</b>를 누른 뒤, 여기서 「기기 추가」로 나오는 코드를 넣으면 됩니다.</div>'+
+  '<p class="muted" style="font-size:12px;margin:10px 0 0">덜누름 테이블는 돈을 대신 받거나 결제를 확인하지 않아요. 돈은 사장님 카카오페이 · 네이버페이 · 계좌로 바로 가고, 입금 확인은 그 앱 알림으로 해 주세요.</p></div>'+
+  '<div class="card"><h3>주방 · 계산대 기기</h3><div class="muted" style="margin-bottom:6px">메인 카운터 말고도 주방 요리대 폰, 두 번째 계산대 폰에서 같은 주문을 실시간으로 볼 수 있어요(보기 전용 · 처리와 수정은 메인에서만). 그 기기에서 덜누름 테이블를 열고 <b>주방 · 보조 계산대로 쓰기</b>를 누른 뒤, 여기서 「기기 추가」로 나오는 코드를 넣으면 됩니다.</div>'+
   '<div class="devs" id="devs"><div class="muted" style="padding:12px 0">불러오는 중…</div></div><button class="btn pri" id="sAddDev" style="margin-top:14px">+ 기기 추가</button>'+
   '<details style="margin-top:16px"><summary class="muted" style="cursor:pointer">PC 브라우저로 열기 (메인과 같은 권한)</summary><div class="code" style="margin-top:8px">http://'+esc(ip)+':8787/admin.html#key='+esc(KEY)+'</div></details></div>'+
   ownerCard()+
   '<div class="card"><h3>정리</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn bad" id="sReset">오늘 주문 · 호출 모두 지우기</button>'+(T&&T.stopCounter?'<button class="btn ghost" id="sStop">카운터 끄기 (주문 그만 받기)</button>':'')+'</div>'+
-  '<p class="muted" style="margin-top:14px">덜누름 테이블오더 '+esc(ver)+' · 주문은 이 매장 와이파이 안에서만 오가며, 이 기기에만 저장됩니다.</p></div></div>';
+  '<p class="muted" style="margin-top:14px">덜누름 테이블 '+esc(ver)+' · 주문은 이 매장 와이파이 안에서만 오가며, 이 기기에만 저장됩니다.</p></div></div>';
   $("vSettings").innerHTML=h;
   drawSkins(s.skin||"premium");
   drawBells(s);loadDevs();drawPays(s);ownerWire();
