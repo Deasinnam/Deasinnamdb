@@ -651,12 +651,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void densityInfo(String id) { async(id, () -> readDensity()); }
         @JavascriptInterface public void pickWallpaper() {
             main.post(() -> {
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
-                try { startActivityForResult(i, REQ_WALL); }
-                catch (Exception e) {
-                    try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), REQ_WALL); }
-                    catch (Exception e2) { push("wall:fail"); }
+                // 1) 안드로이드 사진 선택기 (갤러리 사진이 바로 보임, 권한 필요 없음)
+                // 2) 갤러리 앱  3) 파일 고르기  순서로 시도
+                Intent[] tries = {
+                        new Intent("android.provider.action.PICK_IMAGES").setType("image/*"),
+                        new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI).setType("image/*"),
+                        new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
+                        new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")};
+                for (Intent i : tries) {
+                    if (i.resolveActivity(getPackageManager()) == null) continue;
+                    try { startActivityForResult(i, REQ_WALL); return; } catch (Exception ignored) { }
                 }
+                push("wall:fail");
             });
         }
         @JavascriptInterface public boolean hasWallPhoto() { return wallFile().length() > 0; }
