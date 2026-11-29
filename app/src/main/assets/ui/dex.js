@@ -550,7 +550,11 @@
                 var cal = apps.filter(function (a) { return a.pkg !== (st0 && st0.pkg); })[0];
                 if (o && cal) openApp(cal, "max", "other");
                 log("SHOT-WINDOW");
-                if (A && A.barTest && lastLaunch.bounds) { A.barTest(lastLaunch.bounds); }
+                if (A && A.barTest && lastLaunch.bounds) {
+                  // 왼쪽 위는 에뮬레이터 가짜 모니터 창이 덮으므로 오른쪽으로 옮겨 그려 봄
+                  var bb = lastLaunch.bounds.split(" ").map(Number), sh = Math.max(0, Math.min(330, screen.width * devicePixelRatio - bb[2] - 10));
+                  A.barTest([bb[0] + sh, bb[1], bb[2] + sh, bb[3]].join(" "));
+                }
                 var t = await call("tasks"); log("TASKS " + JSON.stringify(t));
                 setTimeout(function () { log("DONE"); }, 3000);
               }, 4000);
