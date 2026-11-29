@@ -55,7 +55,8 @@ adb shell settings put secure accessibility_enabled 1
 sleep 3
 CLK=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER com.google.android.deskclock | tail -1 | tr -d '\r')
 adb shell am start --windowingMode 5 -n "$CLK" >/dev/null 2>&1; sleep 3; shot a11y-window
-adb shell am start --windowingMode 1 -n "$CLK" >/dev/null 2>&1; sleep 3; shot a11y-full
+adb shell am force-stop com.google.android.deskclock; sleep 1
+adb shell am start --windowingMode 1 -n "$CLK" >/dev/null 2>&1; sleep 4; shot a11y-full
 timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
 timeout 20 adb logcat -d -b crash > crash.txt 2>/dev/null
 timeout 20 adb shell dumpsys activity activities > activities.txt 2>/dev/null

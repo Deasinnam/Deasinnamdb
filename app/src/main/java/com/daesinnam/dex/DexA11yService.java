@@ -76,7 +76,17 @@ public class DexA11yService extends AccessibilityService {
                 if (pkg == null) continue;
                 Rect r = new Rect();
                 w.getBoundsInScreen(r);
-                if (r.width() <= 0 || r.height() <= 0) continue;
+                int min = Math.round(160 * getResources().getDisplayMetrics().density);
+                if (r.width() < min || r.height() < min) continue; // 말풍선 · 팝업 같은 작은 창은 빼기
+                // 같은 앱의 창 중 가장 큰 것(본 창)
+                for (AccessibilityWindowInfo o : ws) {
+                    if (o == w || o.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                    AccessibilityNodeInfo or = o.getRoot();
+                    if (or == null || or.getPackageName() == null || !pkg.contentEquals(or.getPackageName())) continue;
+                    Rect rr = new Rect();
+                    o.getBoundsInScreen(rr);
+                    if ((long) rr.width() * rr.height() > (long) r.width() * r.height()) r = rr;
+                }
                 boolean full = r.width() >= real.x - 4 && r.height() >= real.y * 0.85;
                 if (WindowBar.isHome(this, pkg)) {
                     if (full) break; // 맨 앞이 바탕화면
