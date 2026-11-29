@@ -537,7 +537,10 @@
           closeAll(); openSetup(); log("SHOT-SETUP");
           setTimeout(function () {
             $("setup").hidden = true;
-            var st0 = apps.filter(function (a) { return a.pkg === "com.android.settings"; })[0] || apps[0];
+            // 설정 앱은 보안상 다른 앱 위 그림(창 막대)을 가리므로 시계 · 연락처로 점검
+            var pick = ["com.google.android.deskclock", "com.android.deskclock", "com.google.android.contacts", "com.android.contacts", "com.google.android.calendar", "com.android.settings"];
+            var st0 = null; for (var pi = 0; pi < pick.length && !st0; pi++) st0 = apps.filter(function (a) { return a.pkg === pick[pi]; })[0];
+            st0 = st0 || apps[0];
             var b = document.querySelector('#icons button'); if (b) { var r = b.getBoundingClientRect(); appMenu(b.getAttribute("data-k"), "desk", r.right, r.top, null); log("SHOT-MENU"); }
             setTimeout(function () {
               $("menu").hidden = true;

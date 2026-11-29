@@ -59,8 +59,9 @@ echo "===== 점검 ====="
 grep -q "DONE" logcat-dex.txt && log "PASS 화면 흐름 끝까지 (바탕화면 → 서랍 → 설정 → 메뉴 → 앱 열기)" || log "FAIL 화면 흐름이 끝나지 않음"
 grep -o 'READY .*' logcat-dex.txt | cut -c1-300 | sed 's/^/INFO /' | tee -a selftest-result.txt
 grep -q '"freeform":true' logcat-dex.txt && log "PASS 덱스가 자유 창 켜짐을 알아봄" || log "FAIL 자유 창 켜짐을 알아보지 못함"
-grep -o 'LAUNCH com.android.settings .*' logcat-dex.txt | head -1 | cut -c1-200 | sed 's/^/INFO /' | tee -a selftest-result.txt
-if grep -B2 -A40 "com.android.settings" activities.txt | grep -q "mWindowingMode=freeform\|windowingMode=freeform\|freeform"; then log "PASS 설정 앱이 창(자유 창)으로 열림"; else log "FAIL 설정 앱이 창으로 열리지 않음"; fi
+WPKG=$(grep -o 'LAUNCH [^ ]* {"mode":"window"' logcat-dex.txt | head -1 | awk '{print $2}')
+grep -o "LAUNCH $WPKG .*" logcat-dex.txt | head -1 | cut -c1-200 | sed 's/^/INFO /' | tee -a selftest-result.txt
+if [ -n "$WPKG" ] && grep -B2 -A40 "$WPKG" activities.txt | grep -q "mWindowingMode=freeform\|windowingMode=freeform\|freeform"; then log "PASS $WPKG 앱이 창(자유 창)으로 열림"; else log "FAIL 앱이 창으로 열리지 않음"; fi
 NDISP=$(grep -c "mDisplayId=" displays.txt)
 if grep -q "DisplayHomeActivity" activities.txt; then log "PASS 모니터(보조 화면)에 덱스 화면이 따로 뜸"; else log "WARN 모니터에 덱스 화면을 확인하지 못함 (에뮬레이터 가짜 모니터 한계일 수 있음)"; fi
 grep -q "BAR-SHOWN" logcat-dex.txt && log "PASS 창 조절 막대가 창 위에 그려짐" || log "FAIL 창 조절 막대가 안 그려짐"
