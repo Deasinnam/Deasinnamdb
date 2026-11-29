@@ -130,6 +130,7 @@ public class MainActivity extends Activity {
         lastDpi = getResources().getConfiguration().densityDpi;
         prefs = getSharedPreferences("dex", MODE_PRIVATE);
         selftest = getIntent().getBooleanExtra("dex.selftest", false);
+        getSharedPreferences("dex", MODE_PRIVATE).edit().putBoolean("selftestLog", selftest).apply();
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         web = new WebView(this);
         WebSettings ws = web.getSettings();
@@ -426,6 +427,7 @@ public class MainActivity extends Activity {
                 .put("defaultHome", isDefaultHome())
                 .put("overlay", Settings.canDrawOverlays(this))
                 .put("windowBars", prefs.getBoolean(WindowBarService.PREF_ON, true))
+                .put("a11y", DexA11yService.instance != null)
                 .put("sysCaption", prefs.getBoolean("sysCaption", false))
                 .put("selftest", selftest)
                 .put("dpi", getResources().getDisplayMetrics().densityDpi)
@@ -682,6 +684,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void barTest(String rect) {
             if (!selftest) return;
             startService(new Intent(MainActivity.this, WindowBarService.class).putExtra("test_rect", rect));
+        }
+        @JavascriptInterface public void openA11y() {
+            main.post(() -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
         @JavascriptInterface public boolean overlayOk() { return Settings.canDrawOverlays(MainActivity.this); }
         @JavascriptInterface public void requestOverlay() {

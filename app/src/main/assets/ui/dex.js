@@ -113,13 +113,12 @@
   }
   function renderHint() {
     var h = $("hint");
-    var noShz = info.freeform && !(info.shizuku && info.shizuku.granted);
-    var need = !info.freeform || noShz || (info.freeform && !info.overlay) || (!info.monitor && !info.defaultHome);
-    if (!need || load("hintOff", false) || info.monitor) { h.hidden = true; return; }
+    var noBar = !info.a11y;
+    var need = noBar || !info.freeform || (!info.monitor && !info.defaultHome);
+    if (!need || (load("hintOff", false) && !noBar) || info.monitor) { h.hidden = true; return; }
     h.hidden = false;
     h.innerHTML = "<b>덱스를 켜 볼까요?</b><br>" + (!info.freeform ? "이 태블릿은 아직 앱을 <b>창</b>으로 띄울 수 없어요. " : "") +
-      (noShz ? "열린 창을 <b>옮기고 크기를 바꾸려면</b> Shizuku 연결 → 창 조절 막대 켜기가 필요해요. " : "") +
-      (info.freeform && !noShz && !info.overlay ? "창 조절 막대를 쓰려면 <b>다른 앱 위에 표시</b>를 허용해 주세요. " : "") +
+      (noBar ? "앱 위에 <b>닫기 · 최소화 · 창 조절 막대</b>를 띄우려면 접근성에서 '덜누름 덱스 창 막대'를 켜 주세요. " : "") +
       (!info.defaultHome ? "덜누름 덱스를 <b>홈 앱</b>으로 고르면 홈 단추를 눌렀을 때 바로 이 화면이 나와요. " : "") +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn primary" data-act="setup">덱스 설정 열기</button><button type="button" class="btn" data-act="hintOff">다음에</button></div>';
   }
@@ -268,14 +267,21 @@
   }
   function pickPhoto() { if (A) { toast("바탕화면으로 쓸 사진을 골라 주세요"); A.pickWallpaper(); } }
   function barCard(canCmd) {
-    var ok = canCmd && info.overlay && info.windowBars;
-    var h = '<div class="card" id="barCard"><div class="row"><h3>창 옮기기 · 크기 조절 막대</h3>' + st(ok) + "</div>" +
-      "<p>이 태블릿은 창을 띄워도 위에 옮기기 · 크기 조절 막대가 안 나와요. 켜 두면 맨 앞 창 위에 덜누름 덱스가 막대를 그려요.</p>" +
-      "<ul><li>막대를 <b>끌면</b> 창이 옮겨져요</li><li>오른쪽 아래 <b>파란 손잡이</b>를 끌면 크기가 바뀌어요</li><li>◧ ◨ 왼쪽 · 오른쪽 절반, □ 최대로, ✕ 닫기</li></ul>";
-    if (!canCmd) h += '<p class="small"><b>먼저 위의 Shizuku 연결</b>이 필요해요. 열린 창을 옮기는 일은 안드로이드가 Shizuku 같은 권한 앱에만 허락해요.</p>';
-    else if (!info.overlay) h += '<div class="btns"><button type="button" class="btn primary" data-b="overlay">다른 앱 위에 표시 허용</button></div><p class="small">허용 화면에서 덜누름 덱스를 켜고 돌아오세요.</p>';
-    else h += '<div class="btns"><button type="button" class="btn' + (info.windowBars ? "" : " primary") + '" data-b="' + (info.windowBars ? "off" : "on") + '">' + (info.windowBars ? "끄기" : "켜기") + "</button></div>";
-    if (canCmd) h += '<p style="margin-top:12px"><b>안드로이드 자체 창 막대 (안드로이드 14 이상, 시도)</b> — 기기가 지원하면 다시 시작 후 모든 창에 안드로이드 막대가 생겨요. 생기면 위 덜누름 막대는 꺼도 돼요.</p><div class="btns"><button type="button" class="btn" data-b="sys">' + (info.sysCaption ? "자체 막대 끄기" : "자체 막대 켜기 시도") + "</button></div>";
+    var on = info.windowBars !== false;
+    var ok = on && (info.a11y || (canCmd && info.overlay));
+    var h = '<div class="card" id="barCard"><div class="row"><h3>앱 창 막대 (닫기 · 최소화 · 창 조절)</h3>' + st(ok) + "</div>" +
+      "<p>앱을 열면 화면 맨 위(창이면 창 바로 위)에 막대가 생겨요: <b>— 최소화 · ◧ 나란히 보기 · ▢ 창으로 / □ 전체 화면 · ✕ 닫기</b>.</p>";
+    if (!info.a11y) {
+      h += "<ol><li>아래 <b>[접근성 설정 열기]</b></li><li><b>설치된 앱</b>(또는 다운로드한 앱) → <b>덜누름 덱스 창 막대</b> → 켜기</li><li>돌아와서 앱을 하나 열어 보기</li></ol>" +
+        '<div class="btns"><button type="button" class="btn primary" data-b="a11y">접근성 설정 열기</button></div>' +
+        '<p class="small">창 위치와 앱 이름만 확인해요. 화면 내용 · 입력한 글자는 읽지 않고, 인터넷 권한이 없어 어디로도 보내지 않아요.</p>';
+    } else {
+      h += '<div class="btns"><button type="button" class="btn' + (on ? "" : " primary") + '" data-b="' + (on ? "off" : "on") + '">' + (on ? "막대 끄기" : "막대 켜기") + "</button></div>";
+    }
+    h += '<p style="margin-top:12px"><b>Shizuku까지 연결하면</b> 막대를 끌어 창 옮기기 · 오른쪽 아래 손잡이로 크기 바꾸기 · ◧ ◨ 절반 · ✕ 바로 닫기도 돼요.' +
+      (canCmd ? " ✓ 연결됨" : "") + "</p>";
+    if (!info.a11y && canCmd && !info.overlay) h += '<div class="btns"><button type="button" class="btn" data-b="overlay">접근성 없이: 다른 앱 위에 표시 허용</button></div>';
+    if (canCmd) h += '<p style="margin-top:12px"><b>안드로이드 자체 창 막대 (안드로이드 14 이상, 시도)</b> — 기기가 지원하면 다시 시작 후 창마다 안드로이드 막대가 생겨요.</p><div class="btns"><button type="button" class="btn" data-b="sys">' + (info.sysCaption ? "자체 막대 끄기" : "자체 막대 켜기 시도") + "</button></div>";
     return h + "</div>";
   }
   function tvCard() {
@@ -443,10 +449,10 @@
     var ff = !!info.freeform, ffSet = s.enable_freeform_support === 1;
     var mon = s.force_desktop_mode_on_external_displays === 1;
     var html = [];
+    html.push(barCard(canCmd));
     html.push('<div class="card"><div class="row"><h3>Shizuku 연결</h3>' + (sh.granted ? st(true) : '<span class="state no">' + (sh.running ? "허락 필요" : sh.installed ? "꺼져 있음" : "설치 안 됨") + "</span>") + "</div>" +
       "<p>Shizuku는 무료 공개 앱입니다. 무선 디버깅으로 한 번 켜 두면 덜누름 덱스가 숨은 창 설정을 켜고, <b>열린 창의 위치 · 크기를 바꾸고</b>(작업 표시줄에서 열린 앱 누르기), 최근 앱 · 알림을 열 수 있어요. 이 태블릿처럼 창에 조절 막대가 안 나오는 기기에서는 꼭 필요해요. 루팅은 필요 없어요.</p>" +
       (sh.granted ? "" : '<div class="btns"><button type="button" class="btn primary" data-s="shizuku">' + (sh.running ? "덜누름 덱스 허락하기" : sh.installed ? "Shizuku 열기" : "Shizuku 설치하기") + "</button></div>") + "</div>");
-    html.push(barCard(canCmd));
     html.push(tvCard());
     html.push(wallCard());
     html.push(resCard(canCmd));
@@ -476,6 +482,7 @@
     if (bb && A) {
       var bk = bb.getAttribute("data-b");
       if (bk === "overlay") A.requestOverlay();
+      else if (bk === "a11y") A.openA11y();
       else if (bk === "on" || bk === "off") { A.windowBars(bk === "on"); toast(bk === "on" ? "창 조절 막대를 켰어요 · 창을 하나 띄워 보세요" : "창 조절 막대를 껐어요"); }
       else if (bk === "cast") A.castSettings();
       else if (bk === "sys") {

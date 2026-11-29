@@ -82,6 +82,17 @@
 
         <!-- 창 조절 막대 -->
         <service android:name=".WindowBarService" android:exported="false" />
+        <!-- 창 막대 (접근성): Shizuku 없이도 앱 위에 창 막대를 그리고 최소화 · 나란히 보기 · 최근 앱을 엽니다 -->
+        <service
+            android:name=".DexA11yService"
+            android:exported="true"
+            android:label="@string/a11y_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/dex_a11y" />
+        </service>
 
         <!-- Shizuku 연결 -->
         <provider
