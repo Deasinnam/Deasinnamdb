@@ -200,7 +200,7 @@
       if (!a || rec.length >= 8) return;
       rec.push('<li><button type="button" data-k="' + esc(k) + '" data-src="recent"><img src="' + D.icon(a) + '" alt=""><span><b>' + esc(a.label) + "</b><small>최근에 연 앱</small></span></button></li>");
     });
-    $("startRecent").innerHTML = rec.join("") || '<li class="none">앱이나 파일을 열면 여기에 보여요</li>';
+    $("startRecent").innerHTML = rec.join("") || '<li class="none">앱이나 파일을 열면 여기에 추천해 드려요</li>';
   }
   $("search").addEventListener("input", function () {
     var q = this.value.trim();
@@ -892,16 +892,19 @@
       [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
         .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
+      '<p style="margin-top:12px"><b>작업 표시줄 정렬</b></p><div class="btns"><button type="button" class="btn' + (load("barAlign", "center") !== "left" ? " primary" : "") + '" data-w="align-center">가운데 (윈도우 11)</button><button type="button" class="btn' + (load("barAlign", "center") === "left" ? " primary" : "") + '" data-w="align-left">왼쪽 (윈도우 10)</button></div>' +
       '<p class="small dim" style="margin-top:10px">안드로이드가 막아 둬서 못 하는 것: 작업 표시줄의 창 미리보기 그림(다른 앱 화면을 찍을 수 없음), 터치패드 세 손가락 제스처, 노트북 덮개 감지 — 대신 이름 · 상태 미리보기, 단축키, \'키보드 떼면 잠금\'을 넣었어요.</p></div>';
   };
   $("setupBody").addEventListener("click", function (e) {
     var b = e.target.closest("[data-w]"); if (!b || !A) return;
     var w = b.getAttribute("data-w");
     if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    if (w === "align-center" || w === "align-left") { save("barAlign", w.slice(6)); document.body.classList.toggle("bar-left", w === "align-left"); D.renderSetup(); return; }
     A.openPanel(w === "a11y" ? "a11y" : w);
   });
 
   /* ───────── 시작 ───────── */
+  document.body.classList.toggle("bar-left", load("barAlign", "center") === "left");
   refreshVis();
   WIN.renderDesk();
   markBar();
