@@ -135,7 +135,7 @@ public class WindowBarService extends Service {
                     top.pkg = pkg; top.full = true; top.r = new Rect(0, 0, real.x, real.y);
                 }
                 WindowBar.Target f0 = top;
-                main.post(() -> { polling = false; if (f0 == null) bar.hide(); else bar.show(f0); });
+                main.post(() -> { polling = false; if (testing) return; if (f0 == null) bar.hide(); else bar.show(f0); });
                 return;
             }
             try {
@@ -160,7 +160,7 @@ public class WindowBarService extends Service {
                 Log.w(TAG, "poll", e);
             }
             WindowBar.Target f = top;
-            main.post(() -> { polling = false; if (f == null) bar.hide(); else bar.show(f); });
+            main.post(() -> { polling = false; if (testing) return; if (f == null) bar.hide(); else bar.show(f); });
         });
     }
 }
