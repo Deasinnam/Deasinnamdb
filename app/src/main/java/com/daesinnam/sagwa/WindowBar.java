@@ -60,7 +60,7 @@ final class WindowBar {
     private LinearLayout bar;
     private TextView title, minB, leftB, rightB, maxB, closeB, dots;
     private boolean expanded;   // iPad처럼: 평소엔 ••• 만, 누르면 펼침
-    private final Runnable collapse = () -> { if (expanded) { expanded = false; Target c = cur; cur = null; if (c != null) show(c); } };
+    private final Runnable collapse = () -> { if (this.expanded) { this.expanded = false; Target c = this.cur; this.cur = null; if (c != null) show(c); } };
     private View grip;
     private WindowManager.LayoutParams barLp, gripLp;
     private Target cur;
