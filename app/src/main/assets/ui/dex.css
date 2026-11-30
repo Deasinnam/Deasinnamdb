@@ -377,3 +377,4 @@ body.bar-left .bar-center .bar-apps { flex: 1; max-width: none; }
 body.bar-left .bar-center .sep { display: block; }
 body.bar-left #bar .bar-right { margin-left: auto; }
 body.bar-left .panel.start { left: 10px; }
+.hint { position: absolute; } .hint-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: none; border-radius: 8px; background: transparent; color: var(--dim); font-size: 14px; } .hint-x:hover { background: rgba(255,255,255,.1); color: var(--ink); }

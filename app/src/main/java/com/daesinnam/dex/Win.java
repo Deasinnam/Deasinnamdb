@@ -402,6 +402,10 @@ final class Win {
             case "battery": return new Intent(Intent.ACTION_POWER_USAGE_SUMMARY);
             case "files": return allFilesIntent(c);
             case "a11y": return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            case "hardkbd": {
+                Intent i = new Intent("android.settings.HARD_KEYBOARD_SETTINGS");
+                return i.resolveActivity(c.getPackageManager()) != null ? i : new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
+            }
             default: return new Intent(Settings.ACTION_SETTINGS);
         }
     }

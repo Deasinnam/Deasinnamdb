@@ -283,6 +283,7 @@ final class WindowBar {
         cur = t;
         boolean move = canMove();
         title.setText(label(t.pkg));
+        leftB.setVisibility(View.VISIBLE);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF0181C30);
         bg.setStroke(dp(1), 0x33FFFFFF);
@@ -291,6 +292,7 @@ final class WindowBar {
             bg.setCornerRadii(new float[]{0, 0, 0, 0, dp(12), dp(12), dp(12), dp(12)});
             rightB.setVisibility(View.GONE);
             leftB.setText("◧"); leftB.setContentDescription("다른 앱과 나란히 (분할 화면)");
+            if (a11y == null && !Shizu.granted()) leftB.setVisibility(View.GONE);
             maxB.setText("▢"); maxB.setContentDescription("창으로");
             closeB.setContentDescription(move ? "닫기" : "닫기 (최근 앱에서 위로 밀기)");
             int h = Math.max(dp(30), a11y != null ? statusTop() : dp(30));
@@ -411,6 +413,7 @@ final class WindowBar {
             }
             case "split": {
                 if (a11y != null && a11y.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { later(); return; }
+                if (a11y == null && Shizu.granted()) { worker.submit(() -> Shizu.run("input keyevent KEYCODE_APP_SWITCH", 1500)); return; }
                 toast("나란히 보기는 접근성의 '덜누름 덱스 창 막대'를 켜야 돼요");
                 return;
             }
@@ -433,7 +436,10 @@ final class WindowBar {
                     a11y.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS);
                     toast("최근 앱에서 " + label(t.pkg) + "을(를) 위로 밀면 닫혀요");
                 } else {
-                    toast("닫기는 Shizuku 또는 접근성 연결이 필요해요");
+                    // 접근성 · Shizuku 없이는 다른 앱을 끌 수 없어서: 내리고 안내
+                    hide();
+                    openDex();
+                    toast("내렸어요 · 완전히 닫으려면 최근 앱에서 위로 밀어 주세요");
                 }
             }
         }

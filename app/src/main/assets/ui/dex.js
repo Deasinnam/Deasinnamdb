@@ -122,14 +122,15 @@
   }
   function renderHint() {
     var h = $("hint");
-    var noBar = !info.a11y;
+    var noBar = !info.a11y && !info.overlay;
     var need = noBar || !info.freeform || (!info.monitor && !info.defaultHome);
-    if (!need || (load("hintOff", false) && !noBar) || info.monitor) { h.hidden = true; return; }
+    if (!need || load("hintOff", false) || info.monitor) { h.hidden = true; return; }
     h.hidden = false;
-    h.innerHTML = "<b>덱스를 켜 볼까요?</b><br>" + (!info.freeform ? "이 태블릿은 아직 앱을 <b>창</b>으로 띄울 수 없어요. " : "") +
-      (noBar ? "앱 위에 <b>닫기 · 최소화 · 창 조절 막대</b>를 띄우려면 접근성에서 '덜누름 덱스 창 막대'를 켜 주세요. " : "") +
+    h.innerHTML = '<button type="button" class="hint-x" data-act="hintOff" aria-label="닫기">✕</button><b>덱스를 켜 볼까요?</b><br>' + (!info.freeform ? "이 태블릿은 아직 앱을 <b>창</b>으로 띄울 수 없어요. " : "") +
+      (noBar ? "전체 화면 앱 위에 <b>최소화 · 창으로 · 닫기 막대</b>를 띄우려면 <b>다른 앱 위에 표시</b>를 허용해 주세요. " : "") +
       (!info.defaultHome ? "덜누름 덱스를 <b>홈 앱</b>으로 고르면 홈 단추를 눌렀을 때 바로 이 화면이 나와요. " : "") +
-      '<div class="btns" style="margin-top:10px"><button type="button" class="btn primary" data-act="setup">덱스 설정 열기</button><button type="button" class="btn" data-act="hintOff">다음에</button></div>';
+      '<div class="btns" style="margin-top:10px">' + (noBar ? '<button type="button" class="btn primary" data-act="overlay">창 막대 켜기</button>' : "") +
+      '<button type="button" class="btn' + (noBar ? "" : " primary") + '" data-act="setup">덱스 설정 열기</button><button type="button" class="btn" data-act="hintOff">다음에</button></div>';
   }
   function clock() {
     var d = new Date();
@@ -279,19 +280,22 @@
   function pickPhoto() { if (A) { toast("바탕화면으로 쓸 사진을 골라 주세요"); A.pickWallpaper(); } }
   function barCard(canCmd) {
     var on = info.windowBars !== false;
-    var ok = on && (info.a11y || (canCmd && info.overlay));
+    var ok = on && (info.a11y || info.overlay);
     var h = '<div class="card" id="barCard"><div class="row"><h3>앱 창 막대 (닫기 · 최소화 · 창 조절)</h3>' + st(ok) + "</div>" +
       "<p>앱을 열면 화면 맨 위(창이면 창 바로 위)에 막대가 생겨요: <b>— 최소화 · ◧ 나란히 보기 · ▢ 창으로 / □ 전체 화면 · ✕ 닫기</b>.</p>";
     if (!info.a11y) {
-      h += "<ol><li>아래 <b>[접근성 설정 열기]</b></li><li><b>설치된 앱</b>(또는 다운로드한 앱) → <b>덜누름 덱스 창 막대</b> → 켜기</li><li>돌아와서 앱을 하나 열어 보기</li></ol>" +
-        '<div class="btns"><button type="button" class="btn primary" data-b="a11y">접근성 설정 열기</button></div>' +
+      h += "<p><b>① 가장 쉬운 방법: 다른 앱 위에 표시</b> " + (info.overlay ? '<span class="state ok">허용됨</span>' : "") + "<br>덱스에서 연 앱 위에 막대가 떠요. 맨 앞 앱 이름까지 정확히 보려면 <b>사용 정보 접근</b>도 허용하세요. 이 방법에선 ✕가 '내리기'로 동작해요(완전히 닫기는 최근 앱에서).</p>" +
+        '<div class="btns">' + (info.overlay ? "" : '<button type="button" class="btn primary" data-b="overlay">다른 앱 위에 표시 허용</button>') +
+        (info.usage ? '<span class="state ok">사용 정보 허용됨</span>' : '<button type="button" class="btn" data-b="usage">사용 정보 접근 허용</button>') + "</div>" +
+        "<p style=\"margin-top:12px\"><b>② 모든 기능: 접근성</b> — 바로 닫기 · 나란히 보기 · 키보드 단축키까지</p><ol><li><b>[접근성 설정 열기]</b> → 설치된 앱 → <b>덜누름 덱스 창 막대</b> → 켜기</li><li>'제한된 설정'이라며 회색으로 막혀 있으면: <b>[앱 정보 열기]</b> → 오른쪽 위 ⋮ → <b>제한된 설정 허용</b> → 다시 1번</li></ol>" +
+        '<div class="btns"><button type="button" class="btn" data-b="a11y">접근성 설정 열기</button><button type="button" class="btn" data-b="appinfo">앱 정보 열기</button></div>' +
         '<p class="small">창 위치와 앱 이름만 확인해요. 화면 내용 · 입력한 글자는 읽지 않고, 인터넷 권한이 없어 어디로도 보내지 않아요.</p>';
+      if (info.overlay) h += '<div class="btns"><button type="button" class="btn' + (on ? "" : " primary") + '" data-b="' + (on ? "off" : "on") + '">' + (on ? "막대 끄기" : "막대 켜기") + "</button></div>";
     } else {
       h += '<div class="btns"><button type="button" class="btn' + (on ? "" : " primary") + '" data-b="' + (on ? "off" : "on") + '">' + (on ? "막대 끄기" : "막대 켜기") + "</button></div>";
     }
     h += '<p style="margin-top:12px"><b>Shizuku까지 연결하면</b> 막대를 끌어 창 옮기기 · 오른쪽 아래 손잡이로 크기 바꾸기 · ◧ ◨ 절반 · ✕ 바로 닫기도 돼요.' +
       (canCmd ? " ✓ 연결됨" : "") + "</p>";
-    if (!info.a11y && canCmd && !info.overlay) h += '<div class="btns"><button type="button" class="btn" data-b="overlay">접근성 없이: 다른 앱 위에 표시 허용</button></div>';
     if (canCmd) h += '<p style="margin-top:12px"><b>안드로이드 자체 창 막대 (안드로이드 14 이상, 시도)</b> — 기기가 지원하면 다시 시작 후 창마다 안드로이드 막대가 생겨요.</p><div class="btns"><button type="button" class="btn" data-b="sys">' + (info.sysCaption ? "자체 막대 끄기" : "자체 막대 켜기 시도") + "</button></div>";
     return h + "</div>";
   }
@@ -328,7 +332,7 @@
     $("menu").hidden = true;
     $("drawer").hidden = !open;
     $("drawerBtn").classList.toggle("on", open);
-    if (open) { $("search").value = ""; renderDrawer(); setTimeout(function () { $("search").focus(); }, 50); }
+    if (open) { $("search").value = ""; renderDrawer(); if (kbd) setTimeout(function () { $("search").focus(); }, 50); }
     if (window.WIN && WIN.onStart) WIN.onStart(open);
   }
   Dex.back = function () {
@@ -338,6 +342,7 @@
     closeAll();
   };
   Dex.event = function (e) {
+    if (e === "kbd") { applyKbd(); return; }
     if (window.WIN && WIN.event && WIN.event(e)) return;
     if (e === "wall:ok") { setWall({ kind: "photo", v: Date.now() }); toast("바탕화면을 바꿨어요"); return; }
     if (e === "wall:fail") { toast("사진을 불러오지 못했어요"); return; }
@@ -384,6 +389,7 @@
       var a0 = act.getAttribute("data-act");
       if (a0 === "setup") openSetup();
       else if (a0 === "hintOff") { save("hintOff", true); renderHint(); }
+      else if (a0 === "overlay" && A) { A.requestOverlay(); toast("목록에서 덜누름 덱스를 켜고 돌아오세요"); }
       return;
     }
     var b = target(e);
@@ -431,7 +437,10 @@
 
   /* ───────── 덱스 설정 ───────── */
   function openSetup(scrollTo) {
-    closeAll(); info = A ? J(A.info(), info) : info; renderSetup(); $("setup").hidden = false;
+    closeAll();
+    $("setup").hidden = false;
+    try { info = A ? J(A.info(), info) : info; renderSetup(); }
+    catch (err) { log("SETUP-ERR " + err); $("setupBody").innerHTML = '<div class="card"><p>설정을 다 그리지 못했어요: ' + esc(String(err)) + "</p></div>"; }
     if (typeof scrollTo === "string") setTimeout(function () { var c = $(scrollTo); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60);
     if (info.shizuku && info.shizuku.granted) call("densityInfo").then(function (d) { if (d) { dens = d; renderSetup(); } });
   }
@@ -489,7 +498,7 @@
     html.push('<div class="card"><div class="row"><h3>연결된 화면</h3></div><div class="displays">' + (info.displays || []).map(function (d) {
       return '<span class="disp">' + (d.main ? "태블릿" : "화면 #" + d.id) + " · " + d.w + "×" + d.h + (d.here ? " · <b>지금 여기</b>" : "") + "</span>";
     }).join("") + "</div><p class=\"small\">덜누름 덱스 " + esc(info.version || "") + " · 인터넷 권한 없음 · 설정은 이 기기 안에만 저장</p></div>");
-    if (window.WIN && WIN.setupCard) html.splice(1, 0, WIN.setupCard());
+    if (window.WIN && WIN.setupCard) { try { html.splice(1, 0, WIN.setupCard()); } catch (err) { log("WINCARD-ERR " + err); } }
     $("setupBody").innerHTML = html.join("");
   }
   $("setupBody").addEventListener("click", async function (e) {
@@ -498,6 +507,10 @@
       var bk = bb.getAttribute("data-b");
       if (bk === "overlay") A.requestOverlay();
       else if (bk === "a11y") A.openA11y();
+      else if (bk === "usage") A.requestUsage();
+      else if (bk === "appinfo") A.appDetails();
+      else if (bk === "imeoff" || bk === "imeon") { var ri = await call("imeHard", bk === "imeon"); if (ri && ri.ok) toast(bk === "imeon" ? "키보드를 연결해도 화면 자판이 떠요" : "키보드를 연결하면 화면 자판이 안 떠요 (모든 앱)"); else A.openPanel("hardkbd"); }
+      else if (bk === "hardkbd") A.openPanel("hardkbd");
       else if (bk === "on" || bk === "off") { A.windowBars(bk === "on"); toast(bk === "on" ? "창 조절 막대를 켰어요 · 창을 하나 띄워 보세요" : "창 조절 막대를 껐어요"); }
       else if (bk === "cast") A.castSettings();
       else if (bk === "sys") {
@@ -550,10 +563,21 @@
     cancelPress: function () { clearTimeout(pressT); longFired = false; }
   };
 
+  /* ───────── 실물 키보드가 있으면 화면 자판을 띄우지 않음 (inputmode=none) ───────── */
+  var kbd = false;
+  function applyKbd() {
+    kbd = !!(A && A.hardKeyboard ? A.hardKeyboard() : info.kbd);
+    document.querySelectorAll("input").forEach(function (i) { if (kbd) i.setAttribute("inputmode", "none"); else i.removeAttribute("inputmode"); });
+  }
+  new MutationObserver(function () { if (kbd) document.querySelectorAll("input:not([inputmode])").forEach(function (i) { i.setAttribute("inputmode", "none"); }); })
+    .observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("error", function (e) { log("JS-ERR " + e.message + " @" + e.lineno); });
+
   /* ───────── 시작 ───────── */
   // 다시 시작해서 설정이 실제로 켜졌으면 "다시 시작 필요" 표시를 지움
   applyZoom();
   loadAll();
+  applyKbd();
   if (info.freeform) { pendingRestart.ff = false; }
   if ((info.settings || {}).force_desktop_mode_on_external_displays === 1 && others().length && info.monitor) pendingRestart.mon = false;
   save("pendingRestart", pendingRestart);
