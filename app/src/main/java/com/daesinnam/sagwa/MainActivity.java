@@ -122,6 +122,18 @@ public class MainActivity extends Activity {
         if (lastDpi != 0 && c.densityDpi != lastDpi) { lastDpi = c.densityDpi; recreate(); return; }
         lastDpi = c.densityDpi;
         push("displays");
+        push("kbd");
+    }
+
+    /** 실물 키보드(블루투스 · USB · 키보드 덮개)가 연결돼 있나 */
+    boolean hasHardKeyboard() {
+        android.content.res.Configuration c = getResources().getConfiguration();
+        if (c.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY && c.hardKeyboardHidden == android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO) return true;
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) return true;
+        }
+        return false;
     }
 
     @Override
@@ -192,6 +204,7 @@ public class MainActivity extends Activity {
         super.onResume();
         immersive();
         push("resume");
+        if (prefs != null) prefs.edit().putBoolean("dexFront", true).apply();
         if (!selftest) WindowBarService.sync(this);
     }
 
@@ -431,7 +444,10 @@ public class MainActivity extends Activity {
                 .put("freeformFeature", getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT))
                 .put("devOptions", global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
                 .put("defaultHome", isDefaultHome())
+                .put("kbd", hasHardKeyboard())
+                .put("imeHard", Settings.Secure.getInt(getContentResolver(), "show_ime_with_hard_keyboard", 0) == 1)
                 .put("overlay", Settings.canDrawOverlays(this))
+                .put("usage", WindowBarService.usageOk(this))
                 .put("windowBars", prefs.getBoolean(WindowBarService.PREF_ON, true))
                 .put("a11y", DexA11yService.instance != null)
                 .put("sysCaption", prefs.getBoolean("sysCaption", false))
@@ -649,6 +665,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String apps() { try { return MainActivity.this.apps().toString(); } catch (Exception e) { return "[]"; } }
         @JavascriptInterface public String status() { try { return MainActivity.this.status().toString(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public String launch(String pkg, String cls, String mode, String where, double tb) {
+            prefs.edit().putString("lastLaunch", pkg).putBoolean("dexFront", false).apply();
+            main.post(() -> WindowBarService.sync(MainActivity.this));
             if (Math.abs(tb - lastTbCss) > 0.5) { lastTbCss = tb; main.post(MainActivity.this::saveWork); }
             try { return MainActivity.this.launch(pkg, cls, mode, where, tb).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
         }
@@ -697,6 +715,15 @@ public class MainActivity extends Activity {
                     .put("list", new JSONArray(DexA11yService.visible)).toString(); } catch (JSONException e) { return "{}"; }
         }
         @JavascriptInterface public boolean global(String what) { return Win.global(what); }
+        @JavascriptInterface public boolean hardKeyboard() { return hasHardKeyboard(); }
+        /** 키보드를 연결했을 때 화면 자판도 같이 띄울지 (모든 앱, Shizuku) */
+        @JavascriptInterface public void imeHard(String id, boolean show) {
+            async(id, () -> {
+                if (!Shizu.granted()) return new JSONObject().put("ok", false).put("need", "shizuku");
+                String out = Shizu.run("settings put secure show_ime_with_hard_keyboard " + (show ? 1 : 0) + "; echo done", 2500);
+                return new JSONObject().put("ok", out != null && out.contains("done"));
+            });
+        }
         /** 덜누름 사과를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */
         @JavascriptInterface public void toFront() {
             main.post(() -> { try { startActivity(new Intent(MainActivity.this, MainActivity.this.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) { } });
@@ -724,6 +751,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openA11y() {
             main.post(() -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
+        @JavascriptInterface public boolean usageOk() { return WindowBarService.usageOk(MainActivity.this); }
+        @JavascriptInterface public void requestUsage() { main.post(() -> open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + getPackageName())))); }
+        @JavascriptInterface public void appDetails() { main.post(() -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))); }
         @JavascriptInterface public boolean overlayOk() { return Settings.canDrawOverlays(MainActivity.this); }
         @JavascriptInterface public void requestOverlay() {
             main.post(() -> open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));

@@ -781,8 +781,14 @@
       case "multi":
         var ff = !!info.freeform, ffSet = s.enable_freeform_support === 1;
         h = grp("멀티태스킹 단추 (•••)", [row("앱 위 멀티태스킹 단추", stat(info.a11y && info.windowBars !== false), "앱 위 가운데 ••• → 전체 화면 · Split View · 창 · 홈 · 닫기. 키보드 단축키도 이걸로 받아요"),
-          info.a11y ? row("단추 보이기", sw(info.windowBars !== false, "windowBars")) : act("접근성 설정 열기 → '덜누름 사과 멀티태스킹' 켜기", "a11y")],
-          "막히면: 설정 → 앱 → 덜누름 사과 → ⋮ → 제한된 설정 허용. 창 위치 · 앱 이름만 확인하고 화면 내용은 읽지 않아요.") +
+          info.a11y || info.overlay ? row("단추 보이기", sw(info.windowBars !== false, "windowBars")) : "",
+          info.a11y ? "" : row("간단히: 다른 앱 위에 표시", stat(info.overlay, "허용됨", "허용 안 됨"), "접근성 없이도 홈에서 연 앱 위에 ••• (홈 · 창으로 · 내리기)"),
+          info.a11y || info.overlay ? "" : act("다른 앱 위에 표시 허용", "overlay"),
+          info.a11y ? "" : row("사용 정보 접근 (선택)", stat(info.usage, "허용됨", "허용 안 됨"), "맨 앞 앱 이름을 정확히 알기"),
+          info.a11y || info.usage ? "" : act("사용 정보 접근 허용", "usage"),
+          info.a11y ? "" : act("모든 기능: 접근성 설정 열기 → '덜누름 사과 멀티태스킹' 켜기", "a11y"),
+          info.a11y ? "" : act("'제한된 설정'으로 막히면: 앱 정보 열기 → ⋮ → 제한된 설정 허용", "appinfo")],
+          "창 위치 · 앱 이름만 확인하고 화면 내용은 읽지 않아요. 접근성이 없으면 ✕는 '내리기'로 동작해요.") +
           grp("스테이지 매니저 (창으로 쓰기)", [row("앱을 창으로 띄우기 (자유 창)", ff ? stat(true) : stat(false, "", ffSet || SETTING_RESTART.ff ? "다시 시작 필요" : "꺼짐")),
             can ? act(ffSet ? "자유 창 다시 켜기" : "자유 창 켜기", "ff-on") : act("개발자 옵션 열기", "dev"),
             row("스테이지 매니저", sw(stage(), "stage"), "켜면 홈에서 연 앱이 창으로 열려요")],
@@ -794,6 +800,9 @@
         break;
       case "keys":
         h = grp("", [row("키보드 단축키 사용", sw(A ? A.getPref("shortcuts", true) : true, "shortcuts"), info.a11y ? "" : "접근성의 '덜누름 사과 멀티태스킹'을 켜야 동작해요")]) +
+          grp("화면 자판", [row("실물 키보드", stat(kbd, "연결됨", "없음")),
+            (info.shizuku || {}).granted ? row("키보드 연결 시 화면 자판 숨기기 (모든 앱)", sw(!info.imeHard, "imeHide")) : act("키보드 설정 열기 → 물리 키보드 → 화면 키보드 표시 끄기", "hardkbd")],
+            "덜누름 사과 안의 검색창은 키보드가 연결돼 있으면 화면 자판을 띄우지 않아요.") +
           '<div class="sg-h">⌘ = 키보드의 윈도우(⊞) · 메타 키</div><div class="sg"><table class="keys">' +
           [["⌘ + 스페이스", "Spotlight 검색"], ["⌘ + H", "홈 화면"], ["⌘ + Tab", "앱 전환기"], ["⌘ + Q", "앱 닫기"], ["⌘ + ← →", "Split View 왼쪽 · 오른쪽"], ["⌘ + ↑", "창 크게"], ["⌘ + ↓", "홈으로"],
            ["⌘ + Shift + A", "앱 보관함"], ["⌘ + Shift + C", "제어 센터"], ["⌘ + Shift + N", "알림 센터"], ["⌘ + Shift + 3 / 4", "화면 캡처"], ["⌘ + L", "화면 잠금"], ["⌘ + ,", "설정"]]
@@ -829,6 +838,7 @@
       if (id === "newToHome" || id === "dockRecent") { save(id, on); renderDock(); }
       else if (id === "stage") { if (on && !info.freeform) { toast("먼저 자유 창을 켜 주세요"); return; } save("stage", on); }
       else if (id === "windowBars" && A) A.windowBars(on);
+      else if (id === "imeHide") { var ri = await call("imeHard", !on); toast(ri && ri.ok ? (on ? "키보드를 연결하면 화면 자판이 안 떠요" : "화면 자판도 같이 떠요") : "바꾸지 못했어요"); }
       else if ((id === "shortcuts" || id === "lockOnKbd") && A) A.setPref(id, on);
       info = A ? J(A.info(), info) : info; renderSettings(); return;
     }
@@ -844,6 +854,9 @@
     else if (a === "a11y") A.openA11y();
     else if (a === "dev") A.openDevOptions();
     else if (a === "overlay") A.requestOverlay();
+    else if (a === "usage") A.requestUsage();
+    else if (a === "appinfo") A.appDetails();
+    else if (a === "hardkbd") A.openPanel("hardkbd");
     else if (a === "shizuku") A.requestShizuku();
     else if (a === "cast") A.castSettings();
     else if (a === "reboot") { alertBox({ title: "다시 시작할까요?", buttons: [{ t: "다시 시작", red: true }, { t: "취소", cancel: true }] }).then(function (r) { if (r) A.reboot(); }); return; }
@@ -883,6 +896,7 @@
     refreshBadges();
   }
   Dex.event = function (e) {
+    if (e === "kbd") { applyKbd(); if (!$("settings").hidden) renderSettings(); return; }
     if (e === "wall:ok") { setWall({ kind: "photo", v: Date.now() }); toast("배경화면을 바꿨어요"); if (!$("settings").hidden) renderSettings(); return; }
     if (e === "wall:fail") { toast("사진을 불러오지 못했어요"); return; }
     if (e === "cast:none") { toast("이 태블릿에서 무선 디스플레이를 찾지 못했어요"); return; }
@@ -927,6 +941,15 @@
 
   document.addEventListener("dragstart", function (e) { e.preventDefault(); });
 
+  /* 실물 키보드가 연결돼 있으면 화면 자판을 띄우지 않음 */
+  var kbd = false;
+  function applyKbd() {
+    kbd = !!(A && A.hardKeyboard ? A.hardKeyboard() : info.kbd);
+    document.querySelectorAll("input").forEach(function (i) { if (kbd) i.setAttribute("inputmode", "none"); else i.removeAttribute("inputmode"); });
+  }
+  new MutationObserver(function () { if (kbd) document.querySelectorAll("input:not([inputmode])").forEach(function (i) { i.setAttribute("inputmode", "none"); }); })
+    .observe(document.body, { childList: true, subtree: true });
+
   /* 마우스를 쓰면 올렸을 때 커지는 효과 켜기 (손가락으로 누를 땐 끔) */
   document.addEventListener("pointermove", function (e) { document.body.classList.toggle("mouse", e.pointerType === "mouse"); }, { passive: true });
   /* 독 확대 (맥처럼 가까운 아이콘일수록 크게) */
@@ -948,6 +971,7 @@
   applyZoom();
   loadAll();
   applyWall();
+  applyKbd();
   initLayout();
   render();
   setInterval(function () { document.querySelectorAll(".w-bat").forEach(function (w) { w.innerHTML = widgetHtml({ kind: "bat" }) + '<span class="minus" data-rm="w">−</span>'; }); }, 60000);

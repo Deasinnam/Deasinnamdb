@@ -32,8 +32,36 @@ public class WindowBarService extends Service {
 
     static boolean enabled(Context c) { return c.getSharedPreferences("dex", MODE_PRIVATE).getBoolean(PREF_ON, true); }
 
+    /** 접근성이 꺼져 있어도 '다른 앱 위에 표시'만 허용되면 막대를 띄움 (Shizuku가 있으면 창 위치까지 정확히) */
     static boolean canRun(Context c) {
-        return enabled(c) && DexA11yService.instance == null && Settings.canDrawOverlays(c) && Shizu.granted();
+        return enabled(c) && DexA11yService.instance == null && Settings.canDrawOverlays(c);
+    }
+
+    /** 사용 정보 접근이 허용됐으면 맨 앞 앱을 알 수 있음 (선택) */
+    static boolean usageOk(Context c) {
+        try {
+            android.app.AppOpsManager ao = c.getSystemService(android.app.AppOpsManager.class);
+            int m = ao.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), c.getPackageName());
+            return m == android.app.AppOpsManager.MODE_ALLOWED;
+        } catch (Throwable t) { return false; }
+    }
+
+    private long usageFrom;
+    private String usageCur;
+    /** 지난번 이후 새로 생긴 '앱이 앞으로 옴' 기록만 읽음 (가볍게) */
+    private String usageTop() {
+        try {
+            android.app.usage.UsageStatsManager um = getSystemService(android.app.usage.UsageStatsManager.class);
+            long now = System.currentTimeMillis();
+            if (usageFrom == 0) usageFrom = now - 3 * 3600_000L;
+            android.app.usage.UsageEvents ev = um.queryEvents(usageFrom, now);
+            android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                if (e.getEventType() == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) { usageCur = e.getPackageName(); usageFrom = e.getTimeStamp() + 1; }
+            }
+            return usageCur;
+        } catch (Throwable t) { return null; }
     }
 
     static void sync(Context c) {
@@ -96,6 +124,20 @@ public class WindowBarService extends Service {
         polling = true;
         worker.submit(() -> {
             WindowBar.Target top = null;
+            if (!Shizu.granted()) {
+                // 가벼운 방식: 맨 앞 앱 = 사용 정보(허용 시) 또는 덱스에서 마지막으로 연 앱
+                android.content.SharedPreferences pr = getSharedPreferences("dex", MODE_PRIVATE);
+                String pkg = usageOk(this) ? usageTop() : (pr.getBoolean("dexFront", true) ? null : pr.getString("lastLaunch", null));
+                if (pkg != null && !WindowBar.isHome(this, pkg) && !pkg.equals("com.android.systemui")) {
+                    Point real = new Point();
+                    getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(real);
+                    top = new WindowBar.Target();
+                    top.pkg = pkg; top.full = true; top.r = new Rect(0, 0, real.x, real.y);
+                }
+                WindowBar.Target f0 = top;
+                main.post(() -> { polling = false; if (f0 == null) bar.hide(); else bar.show(f0); });
+                return;
+            }
             try {
                 List<TaskParser.T> all = TaskParser.stackList(Shizu.run("am stack list", 1500));
                 if (all.isEmpty()) all = TaskParser.dumpsys(Shizu.run("dumpsys activity activities", 2500));
