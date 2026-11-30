@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>덜누름 사과</title>
+<link rel="stylesheet" href="ios.css">
+</head>
+<body>
+<div id="wall" aria-hidden="true"></div>
+
+<!-- 홈 화면: 페이지 넘기기 (마지막은 앱 보관함) -->
+<main id="home" aria-label="홈 화면">
+  <div id="pages" class="pages"></div>
+</main>
+<div id="dots" class="dots" aria-hidden="true"></div>
+
+<!-- 독 -->
+<nav id="dock" class="dock" aria-label="독"></nav>
+
+<!-- 편집 중: 위쪽 단추 -->
+<div id="editBar" class="edit-bar" hidden>
+  <button type="button" class="glass-btn" id="addWidgetBtn">＋ 위젯</button>
+  <button type="button" class="glass-btn done" id="doneBtn">완료</button>
+</div>
+
+<!-- 폴더 열기 -->
+<div id="folder" class="overlay folder" hidden>
+  <div class="folder-box">
+    <input id="folderName" class="folder-name" aria-label="폴더 이름" readonly>
+    <ul id="folderGrid" class="folder-grid"></ul>
+  </div>
+</div>
+
+<!-- Spotlight 검색 -->
+<div id="spot" class="overlay spot" hidden>
+  <div class="spot-box">
+    <div class="spot-field"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="spotIn" type="search" placeholder="검색" autocomplete="off" aria-label="Spotlight 검색"></div>
+    <div id="spotRes" class="spot-res"></div>
+  </div>
+</div>
+
+<!-- 앱 보관함 카테고리 전체 -->
+<div id="libCat" class="overlay libcat" hidden></div>
+
+<!-- 제어 센터 · 알림 센터 -->
+<div id="cc" class="overlay cc" hidden><div class="cc-grid" id="ccGrid"></div></div>
+<div id="nc" class="overlay nc" hidden></div>
+
+<!-- 길게 누르기 메뉴 · 확인 창 · 설정 -->
+<div id="ctx" class="overlay ctx" hidden><div class="ctx-box" id="ctxBox"></div></div>
+<div id="alert" class="overlay alert" hidden></div>
+<section id="settings" class="overlay settings" hidden aria-label="설정">
+  <div class="set-win">
+    <aside class="set-side" id="setSide"></aside>
+    <div class="set-main"><header class="set-head"><b id="setTitle">설정</b><button type="button" class="set-x" id="setClose" aria-label="닫기">완료</button></header><div class="set-body" id="setBody"></div></div>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="ios.js"></script>
+</body>
+</html>
