@@ -369,6 +369,7 @@
     if (!inPop || e.target.closest("button[data-k]")) { if (!inPop) $("folderPop").hidden = true; }
     var inP = e.target.closest("#qs, #nc, #qsBtn, #notiBtn, #clock, #menu, #ask");
     if (!inP) { $("qs").hidden = true; $("nc").hidden = true; }
+    if (!e.target.closest("#tray, #trayBtn")) { $("tray").hidden = true; $("trayBtn").classList.remove("on"); }
   }, true);
   function openFolder(id, r) {
     var f = folderById(id);
@@ -793,11 +794,12 @@
     if (it && A) { A.notiOpen(it.getAttribute("data-key")); WIN.closeAll(); }
   });
   function notiBadge() {
-    var n = A ? J(A.notis(), {}) : {}, c = (n.items || []).length, b = $("notiBtn");
+    var n = A ? J(A.notis(), {}) : {}, c = (n.items || []).length, b = $("clock");
     var s = b.querySelector(".badge");
-    if (!s) { s = document.createElement("span"); s.className = "badge"; s.style.cssText = "position:absolute;top:6px;right:4px;min-width:16px;height:16px;border-radius:8px;background:#5468ff;color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px"; b.style.position = "relative"; b.appendChild(s); }
+    if (!s) { s = document.createElement("span"); s.className = "badge"; s.style.cssText = "min-width:18px;height:18px;border-radius:9px;background:#4cc2ff;color:#000;font-size:11px;font-weight:600;line-height:18px;text-align:center;padding:0 5px"; b.appendChild(s); }
     s.textContent = c > 99 ? "99+" : String(c);
     s.hidden = !c;
+    b.querySelector(".bell").style.display = c ? "none" : "";
   }
 
   /* ───────── 작업 보기 · 여러 데스크톱 ───────── */
@@ -862,10 +864,23 @@
   rebind("notiBtn", function () { togglePanel("nc"); });
   rebind("recentsBtn", openTV);
   $("clock").addEventListener("click", function (e) { e.stopPropagation(); togglePanel("nc"); });
+  $("searchBtn").addEventListener("click", function (e) { e.stopPropagation(); D.toggleDrawer(true); });
+  $("moreRecBtn").addEventListener("click", function (e) { e.stopPropagation(); $("startHome").hidden = true; $("startAll").hidden = false; D.renderDrawer(); });
+  $("trayBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    var t = $("tray"), open = t.hidden;
+    WIN.closeAll();
+    if (!open) return;
+    t.hidden = false;
+    var r = this.getBoundingClientRect();
+    t.style.left = Math.max(6, r.left / z() + 20 - t.offsetWidth / 2) + "px";
+    this.classList.add("on");
+  });
+  $("tray").addEventListener("click", function () { $("tray").hidden = true; $("trayBtn").classList.remove("on"); });
   $("cornerBtn").addEventListener("click", function (e) { e.stopPropagation(); showDesktop(false); });
   $("vdBtn").addEventListener("click", function (e) { e.stopPropagation(); openTV(); });
 
-  WIN.closeAll = function () { hideAll(["qs", "nc", "folderPop", "peek", "tv"]); };
+  WIN.closeAll = function () { hideAll(["qs", "nc", "folderPop", "peek", "tv", "tray"]); var tb = $("trayBtn"); if (tb) tb.classList.remove("on"); };
   WIN.back = function () {
     var order = ["ask", "folderPop", "qs", "nc", "tv", "fx"];
     for (var i = 0; i < order.length; i++) if (!$(order[i]).hidden) { $(order[i]).hidden = true; return true; }

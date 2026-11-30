@@ -4,7 +4,7 @@
   "use strict";
   var A = window.Android || null;
   var $ = function (id) { return document.getElementById(id); };
-  var BAR0 = 52;                                 // 작업 표시줄 높이(CSS 픽셀) — 창 자리 계산에 씀
+  var BAR0 = 48;                                 // 작업 표시줄 높이(CSS 픽셀) — 창 자리 계산에 씀
   var SELFTEST = /selftest=1/.test(location.search);
   function log(s) { if (A) A.log(s); else console.log(s); }
   function J(s, d) { try { return JSON.parse(s); } catch (e) { return d; } }
@@ -37,7 +37,14 @@
   var zoom = +load("zoom2", 0.8) || 0.8;
   var dens = null;                                // 화면 해상도 정보 (Shizuku)
   function barPx() { return Math.round(BAR0 * zoom); }
-  function applyZoom() { document.documentElement.style.zoom = zoom === 1 ? "" : String(zoom); }
+  // CSS zoom을 쓰면 vw · vh가 화면과 어긋나서, 실제 화면 크기를 --vw · --vh로 직접 넣음
+  function applyZoom() {
+    var r = document.documentElement;
+    r.style.zoom = zoom === 1 ? "" : String(zoom);
+    r.style.setProperty("--vw", (innerWidth / zoom / 100) + "px");
+    r.style.setProperty("--vh", (innerHeight / zoom / 100) + "px");
+  }
+  window.addEventListener("resize", function () { applyZoom(); });
 
   function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 2800); }
 
