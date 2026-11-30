@@ -714,6 +714,32 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean global(String what) { return Win.global(what); }
         @JavascriptInterface public boolean hardKeyboard() { return hasHardKeyboard(); }
+        /** 화면(태블릿 · 무선 TV · 모니터) 해상도 읽기: 실제 크기 · 바꾼 크기 · 밀도 */
+        @JavascriptInterface public void displayRes(String id, int displayId) {
+            async(id, () -> {
+                JSONObject o = new JSONObject().put("display", displayId);
+                if (!Shizu.granted()) return o.put("need", "shizuku");
+                String out = Shizu.run("wm size -d " + displayId + "; wm density -d " + displayId, 3000);
+                if (out == null) return o.put("ok", false);
+                java.util.regex.Matcher m;
+                if ((m = java.util.regex.Pattern.compile("Physical size: (\\d+)x(\\d+)").matcher(out)).find()) o.put("pw", Integer.parseInt(m.group(1))).put("ph", Integer.parseInt(m.group(2)));
+                if ((m = java.util.regex.Pattern.compile("Override size: (\\d+)x(\\d+)").matcher(out)).find()) o.put("ow", Integer.parseInt(m.group(1))).put("oh", Integer.parseInt(m.group(2)));
+                if ((m = java.util.regex.Pattern.compile("Physical density: (\\d+)").matcher(out)).find()) o.put("pd", Integer.parseInt(m.group(1)));
+                if ((m = java.util.regex.Pattern.compile("Override density: (\\d+)").matcher(out)).find()) o.put("od", Integer.parseInt(m.group(1)));
+                return o.put("ok", true);
+            });
+        }
+        /** 화면 해상도 바꾸기 (w=0 이면 원래대로). 무선 송출 화면을 TV에 맞추는 데 씀 */
+        @JavascriptInterface public void setDisplayRes(String id, int displayId, int w, int h, int dpi) {
+            async(id, () -> {
+                if (!Shizu.granted()) return new JSONObject().put("ok", false).put("need", "shizuku");
+                if (w != 0 && (w < 640 || h < 360 || w > 7680 || h > 4320)) return new JSONObject().put("ok", false).put("error", "범위 밖");
+                String cmd = (w == 0 ? "wm size reset -d " + displayId : "wm size " + w + "x" + h + " -d " + displayId)
+                        + "; " + (dpi <= 0 ? "wm density reset -d " + displayId : "wm density " + dpi + " -d " + displayId) + "; echo done";
+                String out = Shizu.run(cmd, 4000);
+                return new JSONObject().put("ok", out != null && out.contains("done") && !out.toLowerCase(Locale.ROOT).contains("exception")).put("out", out == null ? "" : out);
+            });
+        }
         /** 키보드를 연결했을 때 화면 자판도 같이 띄울지 (모든 앱, Shizuku) */
         @JavascriptInterface public void imeHard(String id, boolean show) {
             async(id, () -> {

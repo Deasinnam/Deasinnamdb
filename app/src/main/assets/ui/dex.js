@@ -309,7 +309,61 @@
       "<li>TV에 따로 덱스 바탕화면이 뜨게 하려면 위 <b>② 외부 모니터 데스크톱</b>을 켜고 한 번 다시 시작" + (mon ? " ✓ 켜져 있음" : "") + "</li>" +
       "<li>블루투스 키보드 · 마우스를 연결하면 PC처럼 쓸 수 있어요</li></ol>" +
       '<div class="btns"><button type="button" class="btn primary" data-b="cast">' + (tvd ? "연결 끊기 · 다른 TV" : "TV 찾기") + "</button></div>" +
-      '<p class="small">크롬캐스트 · 구글 TV는 화면 그대로 보내기(미러링)만 돼요. 무선 연결은 화면이 조금 늦게 따라올 수 있어요.</p></div>';
+      '<p class="small">크롬캐스트 · 구글 TV는 화면 그대로 보내기(미러링)만 돼요. 무선 연결은 화면이 조금 늦게 따라올 수 있어요.</p>' + resSection() + "</div>";
+  }
+
+  /* ───────── 송출 해상도: 무선 TV(따로 데스크톱) 또는 태블릿 화면(미러링)을 TV에 맞추기 ───────── */
+  var RES_P = [["720p", 1280, 720], ["1080p", 1920, 1080], ["1440p", 2560, 1440], ["4K", 3840, 2160]];
+  var resInfo = {}, resTarget = null;
+  function resTargets() {
+    var out = [];
+    (info.displays || []).forEach(function (d) { if (!d.main) out.push({ id: d.id, name: d.tv ? "무선 TV 화면" : "외부 화면 #" + d.id, tv: d.tv }); });
+    out.push({ id: 0, name: "태블릿 화면 (미러링으로 보낼 때)", main: true });
+    return out;
+  }
+  function resDpi(h) { return Math.max(120, Math.round(h / 1080 * 200 / 4) * 4); } // 1080p → 200 dpi, 4K → 400 dpi
+  function resSection() {
+    var can = !!(info.shizuku && info.shizuku.granted), ts = resTargets();
+    if (resTarget == null || !ts.some(function (t) { return t.id === resTarget; })) resTarget = ts[0].id;
+    var t = ts.filter(function (x) { return x.id === resTarget; })[0], ri = resInfo[t.id] || {}, saved = load("tvRes", null);
+    var cw = ri.ow || ri.pw, ch = ri.oh || ri.ph;
+    var h = '<div class="res"><p style="margin-top:14px"><b>송출 해상도</b> — 무선으로 보내는 화면을 TV 해상도 · 비율에 맞춰요</p>';
+    if (!can) return h + '<p class="small">해상도 바꾸기는 <b>Shizuku 연결</b>이 필요해요 (위 Shizuku 카드). 삼성 Smart View로 미러링할 땐 Smart View 설정의 <b>화면 비율</b> 항목을 \'연결된 기기에서 전체 화면\'으로 바꾸면 TV를 꽉 채울 수 있어요.</p></div>';
+    h += '<div class="btns">' + ts.map(function (x) { return '<button type="button" class="btn' + (x.id === t.id ? " primary" : "") + '" data-res-t="' + x.id + '">' + esc(x.name) + "</button>"; }).join("") + "</div>";
+    h += '<p class="small">지금: ' + (cw ? cw + "×" + ch + (ri.ow ? " (바꾼 값 · 원래 " + ri.pw + "×" + ri.ph + ")" : " (원래 값)") : "읽는 중…") + (ri.od || ri.pd ? " · " + (ri.od || ri.pd) + " dpi" : "") + "</p>";
+    if (t.main) {
+      // wm size는 기기의 기본 방향 기준: 기본이 세로인 기기는 가로 · 세로를 바꿔서
+      var land = (ri.pw || 0) >= (ri.ph || 0), L = Math.max(ri.pw || 0, ri.ph || 0), S = Math.round(L * 9 / 16 / 2) * 2;
+      var r16 = land ? L + "x" + S : S + "x" + L, r1080 = land ? "1920x1080" : "1080x1920";
+      h += '<div class="btns"><button type="button" class="btn" data-res="' + r16 + '">TV 비율 16:9로 맞추기' + (L ? " (" + L + "×" + S + ")" : "") + '</button><button type="button" class="btn" data-res="' + r1080 + '">1080p</button><button type="button" class="btn" data-res="0">원래대로</button></div>' +
+        '<p class="small">미러링은 태블릿 화면을 그대로 보내서, 태블릿(16:10)과 TV(16:9) 비율이 달라 양옆 · 위아래에 검은 띠가 생겨요. 16:9로 맞추면 TV를 꽉 채우고, 태블릿 쪽에 얇은 띠가 생겨요. 송출을 끝내면 [원래대로]를 눌러 주세요.</p>';
+    } else {
+      h += '<div class="btns">' + RES_P.map(function (r) { var on = cw === r[1] && ch === r[2]; return '<button type="button" class="btn' + (on ? " primary" : "") + '" data-res="' + r[1] + "x" + r[2] + '">' + r[0] + " · " + r[1] + "×" + r[2] + "</button>"; }).join("") +
+        '<button type="button" class="btn" data-res="0">원래대로</button></div>' +
+        '<p class="small">TV가 받는 해상도보다 높이면 글자가 작고 선명하지 않을 수 있어요. 글자 크기(dpi)는 해상도에 맞춰 함께 바꿔요.</p>' +
+        '<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-res-keep' + (saved ? " checked" : "") + '> TV를 연결할 때마다 ' + (saved ? saved.w + "×" + saved.h : "마지막에 고른 해상도") + "로 자동 맞추기</label>";
+    }
+    h += '<div class="btns" style="margin-top:6px"><input id="resW" type="number" placeholder="가로" style="width:90px" class="resin"><span>×</span><input id="resH" type="number" placeholder="세로" style="width:90px" class="resin"><button type="button" class="btn" data-res="custom">직접 입력 적용</button></div>';
+    if (!resInfo[t.id]) loadRes(t.id);
+    return h + "</div>";
+  }
+  function loadRes(id) {
+    call("displayRes", id).then(function (r) { if (r) { resInfo[id] = r; if (!$("setup").hidden) renderSetup(); } });
+  }
+  async function applyRes(id, w, h, quiet) {
+    var r = await call("setDisplayRes", id, w, h, w ? resDpi(Math.min(w, h)) : 0);
+    if (!quiet) toast(r && r.ok ? (w ? w + "×" + h + "로 바꿨어요" : "원래 해상도로 돌렸어요") : "바꾸지 못했어요" + (r && r.need ? " · Shizuku가 필요해요" : ""));
+    delete resInfo[id];
+    return r && r.ok;
+  }
+  // TV가 새로 연결되면 저장해 둔 해상도로 자동 맞추기
+  var resApplied = {};
+  function autoRes() {
+    var saved = load("tvRes", null);
+    if (!saved || !(info.shizuku && info.shizuku.granted)) return;
+    (info.displays || []).forEach(function (d) {
+      if (d.tv && !resApplied[d.id]) { resApplied[d.id] = 1; applyRes(d.id, saved.w, saved.h, true).then(function (ok) { if (ok) toast("TV를 " + saved.w + "×" + saved.h + "로 맞췄어요"); }); }
+    });
   }
   function wallCard() {
     var sw = [["w1", "남색"], ["w2", "노을"], ["w3", "숲"], ["w4", "회색"]];
@@ -352,6 +406,7 @@
     else if (e === "home") { closeAll(); $("setup").hidden = true; }
     else if (e === "apps") loadAll();
     else if (e === "displays" || e === "resume" || e === "setup") {
+      if (e === "displays") setTimeout(function () { info = A ? J(A.info(), info) : info; autoRes(); }, 1500);
       var keepSetup = !$("setup").hidden;
       info = A ? J(A.info(), info) : info;
       renderMonitor(); renderHint(); status();
@@ -430,7 +485,7 @@
     var tv = (info.displays || []).some(function (d) { return d.tv; });
     menu(r.left - 160, r.top - 190, tv ? "TV 연결됨 (무선 덱스)" : "TV에 무선 연결 (무선 덱스)", [
       { t: tv ? "연결 끊기 · 다른 TV" : "TV 찾아 연결하기", ic: "📺", fn: function () { if (A) A.castSettings(); } },
-      { t: "연결 방법 보기", ic: "?", fn: function () { openSetup("tvCard"); } }
+      { t: "송출 해상도 · 연결 방법", ic: "⚙", fn: function () { openSetup("tvCard"); } }
     ]);
   });
   $("setupClose").addEventListener("click", function () { $("setup").hidden = true; });
@@ -502,6 +557,18 @@
     $("setupBody").innerHTML = html.join("");
   }
   $("setupBody").addEventListener("click", async function (e) {
+    var rt = e.target.closest("[data-res-t]");
+    if (rt) { resTarget = +rt.getAttribute("data-res-t"); renderSetup(); return; }
+    var rk = e.target.closest("[data-res-keep]");
+    if (rk) { if (rk.checked) { var ri0 = resInfo[resTarget] || {}; save("tvRes", ri0.ow ? { w: ri0.ow, h: ri0.oh } : { w: 1920, h: 1080 }); } else save("tvRes", null); return; }
+    var rb0 = e.target.closest("[data-res]");
+    if (rb0 && rb0.closest(".res")) {
+      var v = rb0.getAttribute("data-res"), w = 0, h = 0;
+      if (v === "custom") { w = +($("resW").value || 0); h = +($("resH").value || 0); if (!w || !h) { toast("가로 · 세로를 넣어 주세요"); return; } }
+      else if (v !== "0") { var wh = v.split("x"); w = +wh[0]; h = +wh[1]; }
+      if (await applyRes(resTarget, w, h) && w && load("tvRes", null) && resTarget !== 0) save("tvRes", { w: w, h: h });
+      renderSetup(); return;
+    }
     var bb = e.target.closest("[data-b]");
     if (bb && A) {
       var bk = bb.getAttribute("data-b");

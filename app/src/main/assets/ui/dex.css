@@ -379,3 +379,4 @@ body.bar-left #bar .bar-right { margin-left: auto; }
 body.bar-left .panel.start { left: 10px; }
 .hint { position: absolute; } .hint-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: none; border-radius: 8px; background: transparent; color: var(--dim); font-size: 14px; } .hint-x:hover { background: rgba(255,255,255,.1); color: var(--ink); }
 .hint { padding-right: 40px; }
+.resin { height: 36px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.3); color: var(--ink); padding: 0 10px; font-family: inherit; } .res .btns { flex-wrap: wrap; align-items: center; }
