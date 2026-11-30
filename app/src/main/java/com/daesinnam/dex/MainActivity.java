@@ -496,6 +496,15 @@ public class MainActivity extends Activity {
             try { startActivity(i); r.put("fallback", true); }
             catch (RuntimeException e2) { return r.put("ok", false).put("error", String.valueOf(e2.getMessage())); }
         }
+        // 이미 떠 있던 앱은 새 자리(bounds)를 무시하므로, Shizuku가 있으면 직접 옮겨 줌
+        if (mode.startsWith("frac:") && Shizu.granted() && freeformOn()) {
+            Rect want = boundsFor(mode, target, taskbarCss);
+            worker.submit(() -> {
+                try { Thread.sleep(900); } catch (InterruptedException ignored) { }
+                int task = WindowBar.taskOf(pkg);
+                if (task >= 0) Shizu.run("am task resize " + task + " " + want.left + " " + want.top + " " + want.right + " " + want.bottom, 2500);
+            });
+        }
         return r.put("ok", true);
     }
 
@@ -518,6 +527,15 @@ public class MainActivity extends Activity {
     }
 
     private Rect area(String mode, int w, int h, DisplayMetrics dm) {
+        // 화면 분할: "frac:x0,y0,x1,y1" (작업 영역 비율 0~1)
+        if (mode.startsWith("frac:")) {
+            try {
+                String[] f = mode.substring(5).split(",");
+                int gap = Math.round(3 * dm.density);
+                return new Rect(Math.round(Float.parseFloat(f[0]) * w) + (Float.parseFloat(f[0]) > 0 ? gap : 0), Math.round(Float.parseFloat(f[1]) * h) + (Float.parseFloat(f[1]) > 0 ? gap : 0),
+                        Math.round(Float.parseFloat(f[2]) * w) - (Float.parseFloat(f[2]) < 1 ? gap : 0), Math.round(Float.parseFloat(f[3]) * h) - (Float.parseFloat(f[3]) < 1 ? gap : 0));
+            } catch (Exception e) { return new Rect(0, 0, w, h); }
+        }
         switch (mode) {
             case "left": return new Rect(0, 0, w / 2, h);
             case "right": return new Rect(w / 2, 0, w, h);
