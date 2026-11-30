@@ -20,7 +20,9 @@ adb shell wm size 2000x1200; adb shell wm density 240
 adb shell settings put system user_rotation 1 2>/dev/null; adb shell settings put system accelerometer_rotation 0
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null; sleep 2
 
-adb install -r -g "$APK" || { log "FAIL install"; exit 1; }
+# 다시 시작 직후엔 패키지 서비스가 늦게 뜨는 일이 있어 몇 번 다시 시도
+ok=0; for i in 1 2 3 4; do adb install -r -g "$APK" && { ok=1; break; }; sleep 15; done
+[ $ok = 1 ] || { log "FAIL install"; exit 1; }
 adb shell appops set com.daesinnam.sagwa SYSTEM_ALERT_WINDOW allow
 # 홈 앱으로 지정 (모니터의 보조 홈도 우리 앱이 맡도록)
 adb shell cmd package set-home-activity $PKG/.MainActivity >/dev/null 2>&1 || true
