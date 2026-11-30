@@ -664,7 +664,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String status() { try { return MainActivity.this.status().toString(); } catch (Exception e) { return "{}"; } }
         @JavascriptInterface public String launch(String pkg, String cls, String mode, String where, double tb) {
             prefs.edit().putString("lastLaunch", pkg).putBoolean("dexFront", false).apply();
-            main.post(() -> WindowBarService.sync(MainActivity.this));
+            if (!selftest) main.post(() -> WindowBarService.sync(MainActivity.this));
             if (Math.abs(tb - lastTbCss) > 0.5) { lastTbCss = tb; main.post(MainActivity.this::saveWork); }
             try { return MainActivity.this.launch(pkg, cls, mode, where, tb).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
         }

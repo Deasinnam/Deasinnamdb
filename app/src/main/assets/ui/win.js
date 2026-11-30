@@ -295,6 +295,7 @@
   };
   WIN.deskItems = function () {
     return [
+      { t: "바탕화면에 앱 추가…", ic: "＋", fn: pickToDesk },
       { t: "새 폴더", ic: "📁", fn: function () { items.push({ t: "f", id: "f" + Date.now(), name: "새 폴더", items: [] }); saveItems(); WIN.renderDesk(); } },
       { t: "이름순으로 정렬", ic: "⇅", fn: function () {
         items.sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b), "ko"); });
@@ -306,6 +307,35 @@
       "-"
     ];
   };
+  /** 바탕화면에 올릴 앱 고르기 (여러 개) */
+  function pickToDesk() {
+    var have = allDeskKeys(), list = D.apps.slice().sort(function (a, b) { return a.label.localeCompare(b.label, "ko"); });
+    var el = $("ask");
+    el.innerHTML = '<div class="box" role="dialog" style="width:min(560px,94%)"><b>바탕화면에 올릴 앱</b><input id="pickQ" placeholder="찾기" style="margin-bottom:10px"><div id="pickL" style="max-height:52vh;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px"></div>' +
+      '<div class="btns"><button type="button" class="btn" data-a="no">취소</button><button type="button" class="btn primary" data-a="ok">바탕화면에 올리기</button></div></div>';
+    var chosen = {};
+    function draw() {
+      var q = $("pickQ").value.trim().toLowerCase();
+      $("pickL").innerHTML = list.filter(function (a) { return !q || a.label.toLowerCase().indexOf(q) >= 0; }).map(function (a) {
+        var k = D.key(a), on = chosen[k] || have.indexOf(k) >= 0;
+        return '<button type="button" data-pk="' + esc(k) + '" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border:none;border-radius:10px;background:' + (on ? "rgba(123,140,255,.35)" : "transparent") + ';font-size:12px"' + (have.indexOf(k) >= 0 ? " disabled" : "") + '><img src="' + D.icon(a) + '" alt="" style="width:40px;height:40px">' + esc(a.label) + (have.indexOf(k) >= 0 ? '<small class="dim">이미 있음</small>' : "") + "</button>";
+      }).join("");
+    }
+    el.hidden = false; draw();
+    $("pickQ").oninput = draw;
+    el.onkeydown = function (e) { e.stopPropagation(); if (e.key === "Escape") el.hidden = true; };
+    el.onclick = function (e) {
+      var pb = e.target.closest("[data-pk]");
+      if (pb) { var k = pb.getAttribute("data-pk"); chosen[k] = !chosen[k]; draw(); return; }
+      var b = e.target.closest("[data-a]");
+      if (!b && e.target !== el) return;
+      el.hidden = true;
+      if (b && b.getAttribute("data-a") === "ok") {
+        Object.keys(chosen).forEach(function (k) { if (chosen[k]) items.push({ t: "a", k: k }); });
+        setPinsDesk(); saveItems(); WIN.renderDesk();
+      }
+    };
+  }
   function nameOf(it) { if (it.t === "f") return it.name; var a = D.byKey[it.k]; return a ? a.label : ""; }
 
   // 끌어서 옮기기 · 겹치면 폴더
@@ -358,6 +388,61 @@
     for (var i = 0; i < items.length; i++) if (i !== except && items[i].c === c && items[i].r === r) return i;
     return -1;
   }
+
+  /* 시작 메뉴 · 앱 목록에서 앱을 끌어 바탕화면(원하는 칸) · 폴더 · 작업 표시줄에 놓기 */
+  var pull = null;
+  $("drawer").addEventListener("pointerdown", function (e) {
+    var b = e.target.closest("button[data-k]");
+    if (!b || e.button > 0) return;
+    pull = { k: b.getAttribute("data-k"), sx: e.clientX, sy: e.clientY, id: e.pointerId, on: false, t0: Date.now(), touch: e.pointerType !== "mouse" };
+  });
+  document.addEventListener("pointermove", function (e) {
+    var p = pull;
+    if (!p || e.pointerId !== p.id) return;
+    if (!p.on) {
+      if (Math.abs(e.clientX - p.sx) + Math.abs(e.clientY - p.sy) < 12) return;
+      if (p.touch && Date.now() - p.t0 < 300) { pull = null; return; }   // 손가락: 잠깐 누른 뒤 끌기 (그냥 밀면 목록 넘기기)
+      var a = D.byKey[p.k]; if (!a) { pull = null; return; }
+      p.on = true;
+      D.cancelPress();
+      p.g = document.createElement("img");
+      p.g.src = D.icon(a);
+      p.g.style.cssText = "position:fixed;z-index:80;width:52px;height:52px;pointer-events:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45));transform:scale(1.1)";
+      document.body.appendChild(p.g);
+      $("drawer").hidden = true; $("drawerBtn").classList.remove("on");
+      D.toast("원하는 칸에 놓으세요 · 작업 표시줄에 놓으면 고정");
+    }
+    p.g.style.left = (e.clientX / z() - 26) + "px";
+    p.g.style.top = (e.clientY / z() - 26) + "px";
+  });
+  document.addEventListener("pointerup", function (e) {
+    var p = pull;
+    if (!p || e.pointerId !== p.id) return;
+    pull = null;
+    if (!p.on) return;
+    p.g.remove();
+    eatClick = Date.now();
+    dropApp(p.k, e.clientX, e.clientY);
+  });
+  document.addEventListener("pointercancel", function () { if (pull && pull.g) pull.g.remove(); pull = null; });
+  function dropApp(k, x, y) {
+    var under = document.elementFromPoint(x, y);
+    if (under && under.closest("#bar")) {
+      if (D.pins.bar.indexOf(k) < 0) { D.pins.bar.push(k); save("pinsBar", D.pins.bar); D.renderBar(); D.toast("작업 표시줄에 고정했어요"); }
+      return;
+    }
+    var r = $("icons").getBoundingClientRect();
+    var c = Math.max(0, Math.min(cols() - 1, Math.floor((x - r.left) / z() / CW))), rr = Math.max(0, Math.min(rows() - 1, Math.floor((y - r.top) / z() / CH)));
+    // 이미 바탕화면에 있으면 자리만 옮김
+    items = items.filter(function (it) { return !(it.t === "a" && it.k === k); });
+    items.forEach(function (it) { if (it.t === "f") it.items = it.items.filter(function (x2) { return x2 !== k; }); });
+    var o = at(c, rr, -1);
+    if (o >= 0 && items[o].t === "f") items[o].items.push(k);
+    else if (o >= 0 && items[o].t === "a") { var other = items[o]; items[o] = { t: "f", id: "f" + Date.now(), name: "새 폴더", items: [other.k, k], c: other.c, r: other.r }; D.toast("폴더를 만들었어요"); }
+    else items.push({ t: "a", k: k, c: c, r: rr });
+    setPinsDesk(); saveItems(); WIN.renderDesk();
+  }
+  WIN.dropApp = dropApp;
 
   // 폴더 열기
   var openFolderId = null;
