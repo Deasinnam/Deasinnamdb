@@ -181,7 +181,7 @@
     vis.list.forEach(function (p) { run[p] = 1; });
     function d(k, i, isRec) {
       var a = byKey[k]; if (!a) return "";
-      return appHtml(a, ' data-dock="' + (isRec ? "r" : i) + '"').replace("</button>", (run[a.pkg] ? '<span class="run"></span>' : "") + '<span class="minus" data-rm="dock">−</span></button>');
+      return appHtml(a, ' data-dock="' + (isRec ? "r" : i) + '"').replace("</button>", (run[a.pkg] ? '<span class="run"></span>' : "") + '<span class="tip">' + esc(a.label) + '</span><span class="minus" data-rm="dock">−</span></button>');
     }
     var lib = apps.slice(0, 4).map(function (a) { return '<img src="' + icon(a) + '" alt="">'; }).join("");
     $("dock").innerHTML = dock.map(function (k, i) { return d(k, i, false); }).join("") +
@@ -582,13 +582,21 @@
     if (!e.target.closest(".lib-list")) $("libCat").hidden = true;
   });
   $("home").addEventListener("wheel", function (e) {
-    if (topOverlay() || e.target.closest(".lib")) return;
-    var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (topOverlay()) return;
+    var lib = e.target.closest(".lib"), horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    // 앱 보관함: 위아래 휠은 목록 넘기기, 맨 위에서 위로 굴리거나 옆으로 밀면 앞 페이지로
+    if (lib && !horiz && !(e.deltaY < 0 && lib.scrollTop <= 0)) return;
+    var d = horiz ? e.deltaX : e.deltaY;
     if (Math.abs(d) < 30 || wheelLock) return;
     wheelLock = true; setTimeout(function () { wheelLock = false; }, 450);
     goPage(page + (d > 0 ? 1 : -1));
   }, { passive: true });
   var wheelLock = false;
+  $("dots").addEventListener("click", function (e) {
+    var i = Array.prototype.indexOf.call(this.children, e.target);
+    if (i >= 0) goPage(i);
+    else { var r = this.getBoundingClientRect(); goPage(e.clientX < r.left + r.width / 2 ? page - 1 : page + 1); }
+  });
 
   /* ───────── Spotlight ───────── */
   var SET_ITEMS = [["배경화면", "wall"], ["홈 화면 및 앱 보관함", "home"], ["디스플레이 및 해상도", "display"], ["멀티태스킹 및 제스처", "multi"], ["키보드 단축키", "keys"], ["개인정보 보호 및 권한", "perm"], ["디스플레이 연결 · TV", "conn"], ["일반", "general"]];
@@ -918,6 +926,24 @@
   }
 
   document.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+  /* 마우스를 쓰면 올렸을 때 커지는 효과 켜기 (손가락으로 누를 땐 끔) */
+  document.addEventListener("pointermove", function (e) { document.body.classList.toggle("mouse", e.pointerType === "mouse"); }, { passive: true });
+  /* 독 확대 (맥처럼 가까운 아이콘일수록 크게) */
+  var dockEl = $("dock");
+  dockEl.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse" || document.body.classList.contains("edit")) return;
+    dockEl.classList.add("mag");
+    var x = e.clientX;
+    dockEl.querySelectorAll(".app .ic").forEach(function (ic) {
+      var r = ic.getBoundingClientRect(), c = r.left + r.width / 2, d = (x - c) / (110 * zoom);
+      ic.parentNode.style.setProperty("--s", (1 + 0.55 * Math.exp(-d * d)).toFixed(3));
+    });
+  });
+  dockEl.addEventListener("pointerleave", function () {
+    dockEl.classList.remove("mag");
+    dockEl.querySelectorAll(".app").forEach(function (a) { a.style.removeProperty("--s"); });
+  });
   /* ───────── 시작 ───────── */
   applyZoom();
   loadAll();

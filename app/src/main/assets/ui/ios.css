@@ -239,3 +239,22 @@ kbd { font-family: var(--sans); background: #eeeef0; border-radius: 6px; padding
 /* 알림 말풍선 */
 .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(30,30,32,.85); backdrop-filter: blur(20px); color: #fff; padding: 11px 20px; border-radius: 22px; font-size: 14.5px; z-index: 70; max-width: 90%; animation: ncIn .25s; }
 img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
+
+/* 마우스를 올리면 커지는 효과 (독은 맥처럼 주변까지 부드럽게, 홈 아이콘은 살짝 떠오름) */
+.dock { align-items: flex-end; padding-bottom: 13px; overflow: visible; }
+.dock .sep { align-self: center; }
+.dock .app .ic { width: calc(66px * var(--s, 1)); height: calc(66px * var(--s, 1)); transition: width .14s cubic-bezier(.2,.8,.3,1), height .14s cubic-bezier(.2,.8,.3,1); }
+.dock.mag .app .ic { transition-duration: .07s; }
+.dock .app .tip { position: absolute; bottom: calc(66px * var(--s, 1) + 14px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: rgba(40,40,44,.82); backdrop-filter: blur(16px); color: #fff; font-size: 13px; padding: 4px 10px; border-radius: 7px; pointer-events: none; opacity: 0; transition: opacity .12s; }
+body.mouse .dock .app:hover .tip { opacity: 1; }
+.app .ic { transition: transform .18s cubic-bezier(.2,.8,.3,1.2), box-shadow .18s; }
+body.mouse .page .app:hover .ic, body.mouse .lib .app:hover .ic, body.mouse .folder-grid .app:hover .ic, body.mouse .spot .app:hover .ic { transform: scale(1.1); box-shadow: 0 10px 24px rgba(0,0,0,.28); }
+body.mouse .lib-tile .mini:hover { transform: scale(1.06); transition: transform .18s; }
+body.edit .app:hover .ic { transform: none !important; }
+.dots { cursor: default; }
+.dots i { transition: background .2s, transform .2s; }
+body.mouse .dots i:hover { transform: scale(1.4); }
+/* 앱 보관함은 세로로 넘기는 목록이라, 가로로 미는 손가락은 페이지 넘기기에 쓰도록 */
+.page.lib, .page.lib * { touch-action: pan-y; }
+.dots { left: 50%; right: auto; transform: translateX(-50%); padding: 8px 14px; border-radius: 14px; }
+body.mouse .dots:hover { background: rgba(255,255,255,.18); backdrop-filter: blur(10px); }
