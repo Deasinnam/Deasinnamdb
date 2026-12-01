@@ -718,6 +718,50 @@ public class MainActivity extends Activity {
                 else open(new Intent(Intent.ACTION_VIEW, Uri.parse(Shizu.DOWNLOAD)));
             });
         }
+        // ───── Shizuku 연결 도우미: 단계별 상태 · 바로 가기 ─────
+        @JavascriptInterface public String shizukuSteps() {
+            try {
+                boolean wifi = false;
+                try {
+                    android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                    wifi = nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+                } catch (Exception ignored) { }
+                int adbWifi = -1;
+                try { adbWifi = Settings.Global.getInt(getContentResolver(), "adb_wifi_enabled"); } catch (Exception ignored) { }
+                return new JSONObject()
+                        .put("sdk", Build.VERSION.SDK_INT)
+                        .put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER))
+                        .put("installed", Shizu.installed(MainActivity.this))
+                        .put("dev", global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
+                        .put("wifi", wifi)
+                        .put("adbWifi", adbWifi)       // 1 켜짐 · 0 꺼짐 · -1 모름
+                        .put("running", Shizu.running())
+                        .put("granted", Shizu.granted()).toString();
+            } catch (JSONException e) { return "{}"; }
+        }
+        /** 단계별 바로 가기: store · about · dev · wifi · app · notif · grant */
+        @JavascriptInterface public void shizukuOpen(String what) {
+            main.post(() -> {
+                Intent i;
+                switch (what) {
+                    case "store":
+                        i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Shizu.PKG));
+                        if (i.resolveActivity(getPackageManager()) == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse(Shizu.DOWNLOAD));
+                        break;
+                    case "about": i = new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS); break;
+                    case "dev": i = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS); break;
+                    case "wifi": i = new Intent(Settings.ACTION_WIFI_SETTINGS); break;
+                    case "notif": i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, Shizu.PKG); break;
+                    case "app": i = getPackageManager().getLaunchIntentForPackage(Shizu.PKG); break;
+                    case "grant": if (Shizu.running()) Shizu.request(REQ_SHIZUKU); return;
+                    default: return;
+                }
+                if (i == null) return;
+                try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { open(new Intent(Settings.ACTION_SETTINGS)); }
+            });
+        }
         // ───── 창 조절 막대 (다른 앱 위에 그리기 + Shizuku) ─────
         @JavascriptInterface public void barTest(String rect) {
             if (!selftest) return;

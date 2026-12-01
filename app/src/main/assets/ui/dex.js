@@ -521,6 +521,38 @@
   }
   function st(ok, wait) { return '<span class="state ' + (ok ? "ok" : wait ? "wait" : "no") + '">' + (ok ? "켜짐" : wait ? "다시 시작 필요" : "꺼짐") + "</span>"; }
   var pendingRestart = load("pendingRestart", {});
+  /* ───────── Shizuku 연결 도우미: 지금 어디까지 됐는지 보고, 다음 할 일만 크게 ───────── */
+  function shizukuGuide() {
+    var z = A && A.shizukuSteps ? J(A.shizukuSteps(), {}) : {};
+    var tab = z.samsung ? "태블릿 정보" : "휴대전화(태블릿) 정보";
+    if (z.sdk && z.sdk < 30) return '<div class="zguide"><p><b>이 기기(안드로이드 10 이하)는 무선 디버깅이 없어서 PC가 한 번 필요해요.</b><br>' +
+      'Shizuku 앱의 \'컴퓨터로 시작\' 안내대로 USB로 PC에 연결해 명령 한 줄을 넣으면 돼요. 그 뒤로는 다시 켤 때마다 같은 일을 해야 해요.</p></div>';
+    var steps = [
+      { done: !!z.installed, t: "Shizuku 설치", d: "Play 스토어에서 무료 앱 'Shizuku'를 설치해요.", b: [["store", "Shizuku 설치하기"]] },
+      { done: !!z.dev, t: "개발자 옵션 켜기", d: "설정 → <b>" + tab + "</b> → <b>소프트웨어 정보</b> → <b>빌드번호</b>를 7번 빠르게 눌러요. 잠금 번호를 물으면 넣어요. '개발자 모드를 켰습니다'가 나오면 돼요.", b: [["about", tab + " 열기"]] },
+      { done: !!z.wifi, t: "와이파이 연결", d: "무선 디버깅은 <b>와이파이에 연결</b>돼 있어야 켜져요. 집 · 회사 와이파이면 돼요.", b: [["wifi", "와이파이 설정"]] },
+      { done: !!z.running, t: "Shizuku와 짝 맺기 (처음 한 번)", d:
+        "<ol class='zsub'><li>[Shizuku 열기] → <b>무선 디버깅으로 시작</b> 칸의 <b>[페어링]</b>을 눌러요. 알림 허용을 물으면 <b>허용</b>해요.</li>" +
+        "<li>[개발자 옵션 열기] → 아래쪽 <b>무선 디버깅</b>을 켜고(글자를 누르면 안쪽 화면) → <b>페어링 코드로 기기 페어링</b>을 눌러요.</li>" +
+        "<li>숫자 6자리가 보이면, 화면 위에서 알림을 끌어 내려 Shizuku 알림의 <b>[페어링 코드 입력]</b>에 그 숫자를 넣어요.</li>" +
+        "<li>'페어링 성공'이 뜨면 Shizuku로 돌아가 <b>[시작]</b>을 눌러요. '실행 중'이 보이면 끝이에요.</li></ol>",
+        b: [["app", "Shizuku 열기"], ["dev", "개발자 옵션 열기"], ["notif", "Shizuku 알림 켜기"]] },
+      { done: !!z.granted, t: "덜누름 덱스 허락", d: "아래 단추를 누르고 뜨는 창에서 <b>[항상 허용]</b>을 골라요.", b: [["grant", "허락하기"]] }
+    ];
+    var cur = -1;
+    for (var i = 0; i < steps.length; i++) if (!steps[i].done) { cur = i; break; }
+    var h = '<div class="zguide"><p style="margin:10px 0 6px"><b>처음이라면 이 순서대로 따라 하세요</b> <span class="small">(각 단계를 마치고 돌아오면 자동으로 체크돼요)</span></p>';
+    steps.forEach(function (st, i) {
+      var on = i === cur;
+      h += '<div class="zstep' + (st.done ? " done" : "") + (on ? " now" : "") + '"><span class="znum">' + (st.done ? "✓" : i + 1) + '</span><div class="zbody"><b>' + st.t + "</b>" +
+        (on ? '<div class="small zdesc">' + st.d + '</div><div class="btns">' + st.b.map(function (x, k) {
+          return '<button type="button" class="btn' + (k === 0 ? " primary" : "") + '" data-z="' + x[0] + '">' + x[1] + "</button>";
+        }).join("") + "</div>" : "") + "</div></div>";
+    });
+    h += '<p class="small" style="margin-top:8px">태블릿을 껐다 켜면 Shizuku도 꺼져요. 그때는 와이파이에 연결한 뒤 Shizuku에서 <b>[시작]</b>만 다시 누르면 돼요 (짝 맺기는 다시 안 해도 돼요). ' +
+      '무선 디버깅이 자꾸 꺼지면 와이파이를 다시 연결해 보세요.</p></div>';
+    return h;
+  }
   function renderSetup() {
     var s = info.settings || {}, sh = info.shizuku || {}, canCmd = !!sh.granted;
     $("setupSub").textContent = (info.model || "") + " · 안드로이드 " + (info.android || "") + " · " + (info.monitor ? "모니터 화면 #" + info.display : "태블릿 화면");
@@ -530,7 +562,8 @@
     html.push(barCard(canCmd));
     html.push('<div class="card"><div class="row"><h3>Shizuku 연결</h3>' + (sh.granted ? st(true) : '<span class="state no">' + (sh.running ? "허락 필요" : sh.installed ? "꺼져 있음" : "설치 안 됨") + "</span>") + "</div>" +
       "<p>Shizuku는 무료 공개 앱입니다. 무선 디버깅으로 한 번 켜 두면 덜누름 덱스가 숨은 창 설정을 켜고, <b>열린 창의 위치 · 크기를 바꾸고</b>(작업 표시줄에서 열린 앱 누르기), 최근 앱 · 알림을 열 수 있어요. 이 태블릿처럼 창에 조절 막대가 안 나오는 기기에서는 꼭 필요해요. 루팅은 필요 없어요.</p>" +
-      (sh.granted ? "" : '<div class="btns"><button type="button" class="btn primary" data-s="shizuku">' + (sh.running ? "덜누름 덱스 허락하기" : sh.installed ? "Shizuku 열기" : "Shizuku 설치하기") + "</button></div>") + "</div>");
+      (sh.granted ? "" : '<div class="btns"><button type="button" class="btn primary" data-s="shizuku">' + (sh.running ? "덜누름 덱스 허락하기" : sh.installed ? "Shizuku 열기" : "Shizuku 설치하기") + "</button></div>") +
+      (sh.granted ? "" : shizukuGuide()) + "</div>");
     html.push(tvCard());
     html.push(wallCard());
     html.push(resCard(canCmd));
@@ -600,6 +633,8 @@
       if (d) { dens = d; toast(d.ok ? "해상도를 " + d.current + " dpi로 바꿨어요" : "해상도를 바꾸지 못했어요"); }
       renderSetup(); return;
     }
+    var zb = e.target.closest("[data-z]");
+    if (zb && A) { A.shizukuOpen(zb.getAttribute("data-z")); return; }
     var b = e.target.closest("[data-s]"); if (!b || !A) return;
     var s = b.getAttribute("data-s");
     if (s === "shizuku") A.requestShizuku();

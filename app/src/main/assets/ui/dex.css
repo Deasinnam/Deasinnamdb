@@ -399,3 +399,15 @@ body.bar-left .panel.start { left: 10px; }
 .sp-apps button:hover { background: rgba(255,255,255,.08); } .sp-apps button.used { background: rgba(123,140,255,.3); }
 .sp-apps img { width: 38px; height: 38px; }
 .btn[disabled] { opacity: .4; }
+
+/* Shizuku 연결 도우미 */
+.zguide { border-top: 1px solid rgba(127,127,127,.25); margin-top: 12px; padding-top: 4px; }
+.zstep { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; opacity: .6; }
+.zstep.now, .zstep.done { opacity: 1; }
+.zstep .znum { flex: none; width: 24px; height: 24px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: rgba(127,127,127,.2); }
+.zstep.done .znum { background: #1f9d55; color: #fff; }
+.zstep.now .znum { background: var(--accent, #3b6fe0); color: #fff; }
+.zstep .zbody { flex: 1; min-width: 0; }
+.zstep .zdesc { margin: 4px 0 2px; line-height: 1.6; }
+.zsub { margin: 4px 0; padding-left: 18px; }
+.zsub li { margin: 3px 0; }
