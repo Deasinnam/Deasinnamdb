@@ -733,7 +733,7 @@ public class MainActivity extends Activity {
                         .put("sdk", Build.VERSION.SDK_INT)
                         .put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER))
                         .put("installed", Shizu.installed(MainActivity.this))
-                        .put("dev", global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
+                        .put("dev", MainActivity.this.global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
                         .put("wifi", wifi)
                         .put("adbWifi", adbWifi)       // 1 켜짐 · 0 꺼짐 · -1 모름
                         .put("running", Shizu.running())
