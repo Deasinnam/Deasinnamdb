@@ -802,6 +802,16 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("ok", out != null && out.contains("done")).put("out", out == null ? "" : out);
             });
         }
+        /** 알림 접근도 '제한된 설정'에 막힐 때 — Shizuku로 바로 켜기 */
+        @JavascriptInterface public void notiViaShizuku(String id) {
+            async(id, () -> {
+                if (!Shizu.granted()) return new JSONObject().put("ok", false).put("need", "shizuku");
+                String pkg = getPackageName();
+                String out = Shizu.run("appops set " + pkg + " ACCESS_RESTRICTED_SETTINGS allow 2>/dev/null; cmd notification allow_listener "
+                        + pkg + "/" + DexNotiService.class.getName() + "; echo done", 4000);
+                return new JSONObject().put("ok", out != null && out.contains("done") && !out.toLowerCase(Locale.ROOT).contains("exception")).put("out", out == null ? "" : out);
+            });
+        }
         @JavascriptInterface public void openA11y() {
             main.post(() -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }

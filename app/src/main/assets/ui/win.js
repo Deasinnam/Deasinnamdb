@@ -1076,6 +1076,7 @@
       (!i.a11y && shz() ? '<tr><td></td><td><span class="small dim">접근성 화면에서 \'앱의 액세스가 거부됨\'이 뜨면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="a11yShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(f.access, "모든 파일 접근", "파일 탐색기 (윈도우 키+E)", "files") +
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
+      (!n.access && shz() ? '<tr><td></td><td><span class="small dim">\'제한된 설정으로 제어됨\'이라 못 켜면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="notiShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
       '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
       [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
@@ -1100,6 +1101,13 @@
     var b = e.target.closest("[data-w]"); if (!b || !A) return;
     var w = b.getAttribute("data-w");
     if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    if (w === "notiShz") {
+      D.call("notiViaShizuku").then(function (r) {
+        D.toast(r && r.ok ? "알림 접근을 켰어요" : "켜지 못했어요 · Shizuku가 켜져 있는지 확인해 주세요");
+        setTimeout(function () { D.renderSetup(); }, 1500);
+      });
+      return;
+    }
     if (w === "a11yShz") {
       D.call("a11yViaShizuku").then(function (r) {
         D.toast(r && r.ok ? "접근성을 켰어요" : "켜지 못했어요 · Shizuku가 켜져 있는지 확인해 주세요");
