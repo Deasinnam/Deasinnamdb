@@ -1077,12 +1077,15 @@
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
       '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
-      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
+      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
         .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
       '<p style="margin-top:12px"><b>Alt 키로 한/영 바꾸기</b> ' + (i.altHan !== false ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') +
         '<br><span class="small dim">Alt만 눌렀다 떼면 한글 ↔ 영어가 바뀌어요 (Alt+Tab · Alt+F4는 그대로). 접근성이 켜져 있어야 하고, 키보드 옆의 한/영 단추를 대신 눌러 줘요' + (shz() ? "." : " — 그 단추를 꺼 두었다면 Shizuku가 필요해요.") + "</span></p>" +
       '<div class="btns"><button type="button" class="btn" data-w="alt">' + (i.altHan !== false ? "Alt 한/영 끄기" : "Alt 한/영 켜기") + "</button></div>" +
+      '<p style="margin-top:12px"><b>카카오톡에서 Enter로 보내기</b> ' + (i.enterSend !== false ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') +
+        '<br><span class="small dim">Enter를 누르면 메시지가 바로 가고, 줄을 바꾸려면 Shift+Enter를 누르세요. 접근성이 켜져 있어야 해요.</span></p>' +
+      '<div class="btns"><button type="button" class="btn" data-w="enter">' + (i.enterSend !== false ? "Enter로 보내기 끄기" : "Enter로 보내기 켜기") + "</button></div>" +
       '<p style="margin-top:12px"><b>키보드를 붙이면 화면 자판 숨기기</b> ' + (i.kbd ? '<span class="state ok">키보드 연결됨</span>' : '<span class="state no">키보드 없음</span>') +
         '<br><span class="small dim">포고핀 키보드 덮개 · 블루투스 · USB 키보드가 붙어 있으면 모든 앱에서 화면 자판을 띄우지 않아요. 아래에서 \'화면 자판도 보이기\'를 켤 때만 떠요.</span></p>' +
       '<div class="btns">' + (i.imeShow ? '<span class="state no">화면 자판도 보임</span><button type="button" class="btn primary" data-b="imeoff">화면 자판 숨기기</button>'
@@ -1096,6 +1099,7 @@
     var b = e.target.closest("[data-w]"); if (!b || !A) return;
     var w = b.getAttribute("data-w");
     if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    if (w === "enter") { var en = !A.getPref("enterSend", true); A.setPref("enterSend", en); if (en && !info().a11y) needA11y(); D.renderSetup(); return; }
     if (w === "alt") { var on = !A.getPref("altHan", true); A.setPref("altHan", on); if (on && !info().a11y) needA11y(); D.renderSetup(); return; }
     if (w === "align-center" || w === "align-left") { save("barAlign", w.slice(6)); document.body.classList.toggle("bar-left", w === "align-left"); D.renderSetup(); return; }
     A.openPanel(w === "a11y" ? "a11y" : w);

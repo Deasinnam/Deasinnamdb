@@ -132,6 +132,7 @@ public class DexA11yService extends AccessibilityService {
     private boolean metaDown, metaAlone;
     private boolean altDown, altAlone;
     private long altAt;
+    private boolean enterEaten;
 
     /** 덜누름 덱스 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
     void dexCmd(String cmd) {
@@ -156,6 +157,20 @@ public class DexA11yService extends AccessibilityService {
             return false;
         }
         if (altDown && down) altAlone = false;
+        // 카카오톡: Enter = 보내기, Shift+Enter = 줄 바꿈
+        if (k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            if (down && e.getRepeatCount() == 0) {
+                enterEaten = false;
+                if (!e.isShiftPressed() && !e.isCtrlPressed() && !e.isAltPressed() && !e.isMetaPressed()
+                        && getSharedPreferences("dex", MODE_PRIVATE).getBoolean(Kbd.PREF_ENTER, true)) {
+                    AccessibilityNodeInfo btn = Kbd.chatSendButton(this);
+                    if (btn != null) { enterEaten = true; main.post(() -> Kbd.send(btn)); }
+                }
+                return enterEaten;
+            }
+            if (!down) { boolean eaten = enterEaten; enterEaten = false; return eaten; }
+            return enterEaten;
+        }
         if (!getSharedPreferences("dex", MODE_PRIVATE).getBoolean("shortcuts", true)) return false;
         if (k == KeyEvent.KEYCODE_META_LEFT || k == KeyEvent.KEYCODE_META_RIGHT) {
             if (down) { if (!metaDown) { metaDown = true; metaAlone = true; } }

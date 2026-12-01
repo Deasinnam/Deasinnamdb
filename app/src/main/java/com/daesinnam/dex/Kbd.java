@@ -31,6 +31,10 @@ final class Kbd {
     static final String PREF_SHOW = "imeShow";
     /** Alt 키로 한/영 바꾸기 (기본: 켜짐) */
     static final String PREF_ALT = "altHan";
+    /** 메신저에서 Enter로 보내기 (기본: 켜짐) */
+    static final String PREF_ENTER = "enterSend";
+    /** Enter로 보내기를 적용할 메신저 */
+    private static final java.util.Set<String> CHAT = new java.util.HashSet<>(java.util.Arrays.asList("com.kakao.talk"));
     private static final String KEY = "show_ime_with_hard_keyboard";
     private static final String PERM = "android.permission.WRITE_SECURE_SETTINGS";
 
@@ -148,5 +152,42 @@ final class Kbd {
         Path p = new Path();
         p.moveTo(r.exactCenterX(), r.exactCenterY());
         return s.dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 40)).build(), null, null);
+    }
+
+    // ───────── 메신저 Enter 보내기 ─────────
+
+    /** 지금 글을 쓰는 곳이 카카오톡 입력창이고 글자가 있으면 그 화면의 '전송' 단추. 아니면 null(= Enter는 원래대로) */
+    static AccessibilityNodeInfo chatSendButton(AccessibilityService s) {
+        try {
+            AccessibilityNodeInfo f = s.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (f == null || f.getPackageName() == null || !CHAT.contains(f.getPackageName().toString()) || !f.isEditable()) return null;
+            CharSequence t = f.getText();
+            if (t == null || t.toString().trim().isEmpty()) return null;
+            if (Build.VERSION.SDK_INT >= 26 && f.getHintText() != null && t.toString().contentEquals(f.getHintText())) return null; // 빈 칸의 안내 글
+            AccessibilityNodeInfo root = f.getWindow() != null ? f.getWindow().getRoot() : s.getRootInActiveWindow();
+            if (root == null) return null;
+            AccessibilityNodeInfo byDesc = null;
+            ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<>();
+            q.add(root);
+            int n = 0;
+            while (!q.isEmpty() && n++ < 1500) {
+                AccessibilityNodeInfo x = q.poll();
+                if (x == null) continue;
+                String id = x.getViewIdResourceName() == null ? "" : x.getViewIdResourceName().toLowerCase(Locale.ROOT);
+                String d = x.getContentDescription() == null ? "" : x.getContentDescription().toString().trim();
+                if (x.isVisibleToUser() && x.isEnabled()) {
+                    if (id.endsWith("id/send") || id.endsWith("send_button") || id.endsWith("btn_send") || id.endsWith("send_btn")) return x;
+                    if (byDesc == null && (d.equals("전송") || d.equals("보내기") || d.equals("Send") || d.equals("메시지 전송"))) byDesc = x;
+                }
+                for (int i = 0; i < x.getChildCount(); i++) q.add(x.getChild(i));
+            }
+            return byDesc;
+        } catch (Throwable t) { Log.w(TAG, "chat send " + t); return null; }
+    }
+
+    static void send(AccessibilityNodeInfo btn) {
+        for (AccessibilityNodeInfo x = btn; x != null; x = x.getParent()) {
+            if (x.isClickable()) { x.performAction(AccessibilityNodeInfo.ACTION_CLICK); return; }
+        }
     }
 }

@@ -440,6 +440,7 @@ public class MainActivity extends Activity {
                 .put("imeHard", Kbd.imeShownNow(this))
                 .put("imeShow", prefs.getBoolean(Kbd.PREF_SHOW, false))
                 .put("altHan", prefs.getBoolean(Kbd.PREF_ALT, true))
+                .put("enterSend", prefs.getBoolean(Kbd.PREF_ENTER, true))
                 .put("secureOk", Kbd.canWriteSecure(this))
                 .put("overlay", Settings.canDrawOverlays(this))
                 .put("usage", WindowBarService.usageOk(this))
