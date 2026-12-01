@@ -1077,13 +1077,18 @@
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
       '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
-      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
+      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
         .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
-      '<p style="margin-top:12px"><b>실물 키보드를 연결하면 화면 자판 숨기기</b> ' + (i.kbd ? '<span class="state ok">키보드 연결됨</span>' : '<span class="state no">키보드 없음</span>') +
-        '<br><span class="small dim">덜누름 덱스 안의 검색창은 키보드가 연결돼 있으면 화면 자판을 띄우지 않아요. 다른 앱까지 모두 숨기려면 아래를 켜세요' + (shz() ? "." : " — 키보드 설정 → <b>물리 키보드</b> → <b>화면 키보드 표시</b> 끄기.") + "</span></p>" +
-      '<div class="btns">' + (shz() ? (i.imeHard ? '<button type="button" class="btn primary" data-b="imeoff">모든 앱에서 화면 자판 숨기기</button>' : '<span class="state ok">모든 앱에서 숨김</span><button type="button" class="btn" data-b="imeon">다시 보이기</button>')
-        : '<button type="button" class="btn" data-b="hardkbd">키보드 설정 열기</button>') + "</div>" +
+      '<p style="margin-top:12px"><b>Alt 키로 한/영 바꾸기</b> ' + (i.altHan !== false ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') +
+        '<br><span class="small dim">Alt만 눌렀다 떼면 한글 ↔ 영어가 바뀌어요 (Alt+Tab · Alt+F4는 그대로). 접근성이 켜져 있어야 하고, 키보드 옆의 한/영 단추를 대신 눌러 줘요' + (shz() ? "." : " — 그 단추를 꺼 두었다면 Shizuku가 필요해요.") + "</span></p>" +
+      '<div class="btns"><button type="button" class="btn" data-w="alt">' + (i.altHan !== false ? "Alt 한/영 끄기" : "Alt 한/영 켜기") + "</button></div>" +
+      '<p style="margin-top:12px"><b>키보드를 붙이면 화면 자판 숨기기</b> ' + (i.kbd ? '<span class="state ok">키보드 연결됨</span>' : '<span class="state no">키보드 없음</span>') +
+        '<br><span class="small dim">포고핀 키보드 덮개 · 블루투스 · USB 키보드가 붙어 있으면 모든 앱에서 화면 자판을 띄우지 않아요. 아래에서 \'화면 자판도 보이기\'를 켤 때만 떠요.</span></p>' +
+      '<div class="btns">' + (i.imeShow ? '<span class="state no">화면 자판도 보임</span><button type="button" class="btn primary" data-b="imeoff">화면 자판 숨기기</button>'
+        : (i.imeHard ? '<span class="state no">아직 화면 자판이 떠요</span>' + (shz() ? '<button type="button" class="btn primary" data-b="imeoff">지금 숨기기</button>' : '<button type="button" class="btn" data-b="hardkbd">키보드 설정 열기</button>')
+          : '<span class="state ok">숨김</span>') + '<button type="button" class="btn" data-b="imeon">화면 자판도 보이기</button>') + "</div>" +
+      (i.imeHard && !i.imeShow && !shz() && !i.secureOk ? '<p class="small dim">처음 한 번은 Shizuku를 켜거나, 키보드 설정 → <b>물리 키보드</b> → <b>화면 키보드 표시</b>를 직접 꺼 주세요. Shizuku로 한 번 맞추면 그 뒤로는 Shizuku 없이도 자동으로 숨겨요.</p>' : "") +
       '<p style="margin-top:12px"><b>작업 표시줄 정렬</b></p><div class="btns"><button type="button" class="btn' + (load("barAlign", "center") !== "left" ? " primary" : "") + '" data-w="align-center">가운데 (윈도우 11)</button><button type="button" class="btn' + (load("barAlign", "center") === "left" ? " primary" : "") + '" data-w="align-left">왼쪽 (윈도우 10)</button></div>' +
       '<p class="small dim" style="margin-top:10px">안드로이드가 막아 둬서 못 하는 것: 작업 표시줄의 창 미리보기 그림(다른 앱 화면을 찍을 수 없음), 터치패드 세 손가락 제스처, 노트북 덮개 감지 — 대신 이름 · 상태 미리보기, 단축키, \'키보드 떼면 잠금\'을 넣었어요.</p></div>';
   };
@@ -1091,6 +1096,7 @@
     var b = e.target.closest("[data-w]"); if (!b || !A) return;
     var w = b.getAttribute("data-w");
     if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    if (w === "alt") { var on = !A.getPref("altHan", true); A.setPref("altHan", on); if (on && !info().a11y) needA11y(); D.renderSetup(); return; }
     if (w === "align-center" || w === "align-left") { save("barAlign", w.slice(6)); document.body.classList.toggle("bar-left", w === "align-left"); D.renderSetup(); return; }
     A.openPanel(w === "a11y" ? "a11y" : w);
   });

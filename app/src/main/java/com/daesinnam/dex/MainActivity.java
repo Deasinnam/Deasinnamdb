@@ -123,18 +123,11 @@ public class MainActivity extends Activity {
         lastDpi = c.densityDpi;
         push("displays");
         push("kbd");
+        if (!selftest) worker.submit(() -> Kbd.apply(this));
     }
 
     /** 실물 키보드(블루투스 · USB · 키보드 덮개)가 연결돼 있나 */
-    boolean hasHardKeyboard() {
-        android.content.res.Configuration c = getResources().getConfiguration();
-        if (c.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY && c.hardKeyboardHidden == android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO) return true;
-        for (int id : android.view.InputDevice.getDeviceIds()) {
-            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
-            if (d != null && !d.isVirtual() && d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) return true;
-        }
-        return false;
-    }
+    boolean hasHardKeyboard() { return Kbd.hasKeyboard(this); }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -206,6 +199,7 @@ public class MainActivity extends Activity {
         push("resume");
         if (prefs != null) prefs.edit().putBoolean("dexFront", true).apply();
         if (!selftest) WindowBarService.sync(this);
+        if (!selftest) worker.submit(() -> Kbd.apply(this)); // 키보드 덮개가 붙어 있으면 화면 자판 숨기기
     }
 
     @Override
@@ -443,7 +437,10 @@ public class MainActivity extends Activity {
                 .put("devOptions", global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
                 .put("defaultHome", isDefaultHome())
                 .put("kbd", hasHardKeyboard())
-                .put("imeHard", Settings.Secure.getInt(getContentResolver(), "show_ime_with_hard_keyboard", 0) == 1)
+                .put("imeHard", Kbd.imeShownNow(this))
+                .put("imeShow", prefs.getBoolean(Kbd.PREF_SHOW, false))
+                .put("altHan", prefs.getBoolean(Kbd.PREF_ALT, true))
+                .put("secureOk", Kbd.canWriteSecure(this))
                 .put("overlay", Settings.canDrawOverlays(this))
                 .put("usage", WindowBarService.usageOk(this))
                 .put("windowBars", prefs.getBoolean(WindowBarService.PREF_ON, true))
@@ -760,10 +757,10 @@ public class MainActivity extends Activity {
         }
         /** 키보드를 연결했을 때 화면 자판도 같이 띄울지 (모든 앱, Shizuku) */
         @JavascriptInterface public void imeHard(String id, boolean show) {
+            prefs.edit().putBoolean(Kbd.PREF_SHOW, show).apply();
             async(id, () -> {
-                if (!Shizu.granted()) return new JSONObject().put("ok", false).put("need", "shizuku");
-                String out = Shizu.run("settings put secure show_ime_with_hard_keyboard " + (show ? 1 : 0) + "; echo done", 2500);
-                return new JSONObject().put("ok", out != null && out.contains("done"));
+                String r = Kbd.apply(MainActivity.this);
+                return new JSONObject().put("ok", "ok".equals(r)).put("need", "ok".equals(r) ? "" : "shizuku");
             });
         }
         /** 덜누름 덱스를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */

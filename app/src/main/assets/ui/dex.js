@@ -576,7 +576,7 @@
       else if (bk === "a11y") A.openA11y();
       else if (bk === "usage") A.requestUsage();
       else if (bk === "appinfo") A.appDetails();
-      else if (bk === "imeoff" || bk === "imeon") { var ri = await call("imeHard", bk === "imeon"); if (ri && ri.ok) toast(bk === "imeon" ? "키보드를 연결해도 화면 자판이 떠요" : "키보드를 연결하면 화면 자판이 안 떠요 (모든 앱)"); else A.openPanel("hardkbd"); }
+      else if (bk === "imeoff" || bk === "imeon") { var ri = await call("imeHard", bk === "imeon"); if (ri && ri.ok) toast(bk === "imeon" ? "키보드를 붙여도 화면 자판이 떠요" : "키보드를 붙이면 화면 자판이 안 떠요 (모든 앱)"); else { toast(bk === "imeon" ? "설정은 바꿨어요 · 키보드 설정에서 화면 키보드 표시를 켜 주세요" : "설정은 바꿨어요 · 키보드 설정에서 화면 키보드 표시를 꺼 주세요"); A.openPanel("hardkbd"); } info = J(A.info(), info); renderSetup(); }
       else if (bk === "hardkbd") A.openPanel("hardkbd");
       else if (bk === "on" || bk === "off") { A.windowBars(bk === "on"); toast(bk === "on" ? "창 조절 막대를 켰어요 · 창을 하나 띄워 보세요" : "창 조절 막대를 껐어요"); }
       else if (bk === "cast") A.castSettings();
@@ -624,7 +624,7 @@
   window.DX = {
     A: A, $: $, J: J, esc: esc, icon: icon, key: key, load: load, save: save, call: call, toast: toast, menu: menu, log: log,
     openApp: openApp, appMenu: appMenu, renderDesk: renderDesk, renderBar: renderBar, renderDrawer: renderDrawer, toggleDrawer: toggleDrawer,
-    closeAll: closeAll, openSetup: openSetup, renderSetup: renderSetup, setWall: setWall, pickPhoto: pickPhoto, pollTasks: pollTasks, others: others,
+    closeAll: closeAll, openSetup: openSetup, renderSetup: function () { if (A) info = J(A.info(), info); renderSetup(); }, setWall: setWall, pickPhoto: pickPhoto, pollTasks: pollTasks, others: others,
     get info() { return info; }, get apps() { return apps; }, get byKey() { return byKey; }, get pins() { return pins; }, get running() { return running; },
     get zoom() { return zoom; }, get wall() { return wall; },
     cancelPress: function () { clearTimeout(pressT); longFired = false; }

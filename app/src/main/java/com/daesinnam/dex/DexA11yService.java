@@ -49,6 +49,7 @@ public class DexA11yService extends AccessibilityService {
         main.post(find);
         InputManager im = getSystemService(InputManager.class);
         if (im != null) { im.registerInputDeviceListener(kbdListener, main); hadKeyboard = hasKeyboard(); }
+        if (hadKeyboard) Kbd.applyAsync(this);
     }
 
     @Override
@@ -129,6 +130,8 @@ public class DexA11yService extends AccessibilityService {
 
     // ───────── 키보드 단축키 ─────────
     private boolean metaDown, metaAlone;
+    private boolean altDown, altAlone;
+    private long altAt;
 
     /** 덜누름 덱스 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
     void dexCmd(String cmd) {
@@ -140,9 +143,20 @@ public class DexA11yService extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
-        if (!getSharedPreferences("dex", MODE_PRIVATE).getBoolean("shortcuts", true)) return false;
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        // Alt만 눌렀다 떼면 한/영 전환 (Alt+Tab · Alt+F4 같은 조합은 그대로). Alt 자체는 앱에도 그대로 전달
+        if (k == KeyEvent.KEYCODE_ALT_LEFT || k == KeyEvent.KEYCODE_ALT_RIGHT) {
+            if (down) { if (!altDown) { altDown = true; altAlone = true; altAt = e.getEventTime(); } }
+            else {
+                boolean fire = altAlone && e.getEventTime() - altAt < 800 && getSharedPreferences("dex", MODE_PRIVATE).getBoolean(Kbd.PREF_ALT, true);
+                altDown = false; altAlone = false;
+                if (fire) main.post(() -> Kbd.toggleLang(this));
+            }
+            return false;
+        }
+        if (altDown && down) altAlone = false;
+        if (!getSharedPreferences("dex", MODE_PRIVATE).getBoolean("shortcuts", true)) return false;
         if (k == KeyEvent.KEYCODE_META_LEFT || k == KeyEvent.KEYCODE_META_RIGHT) {
             if (down) { if (!metaDown) { metaDown = true; metaAlone = true; } }
             else { metaDown = false; if (metaAlone) dexCmd("start"); metaAlone = false; }
@@ -195,16 +209,10 @@ public class DexA11yService extends AccessibilityService {
 
     // ───────── 키보드를 떼면 화면 잠그기 (노트북 덮개 대신) ─────────
     private boolean hadKeyboard;
-    private boolean hasKeyboard() {
-        for (int id : InputDevice.getDeviceIds()) {
-            InputDevice d = InputDevice.getDevice(id);
-            if (d != null && !d.isVirtual() && d.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC && (d.getSources() & InputDevice.SOURCE_KEYBOARD) != 0) return true;
-        }
-        return false;
-    }
+    private boolean hasKeyboard() { return Kbd.hasKeyboard(this); }
     private final InputManager.InputDeviceListener kbdListener = new InputManager.InputDeviceListener() {
-        @Override public void onInputDeviceAdded(int id) { hadKeyboard = hasKeyboard(); }
-        @Override public void onInputDeviceChanged(int id) { }
+        @Override public void onInputDeviceAdded(int id) { hadKeyboard = hasKeyboard(); if (hadKeyboard) Kbd.applyAsync(DexA11yService.this); }
+        @Override public void onInputDeviceChanged(int id) { if (hasKeyboard()) Kbd.applyAsync(DexA11yService.this); }
         @Override public void onInputDeviceRemoved(int id) {
             boolean now = hasKeyboard();
             if (hadKeyboard && !now && getSharedPreferences("dex", MODE_PRIVATE).getBoolean("lockOnKbd", false)) Win.global("lock");
