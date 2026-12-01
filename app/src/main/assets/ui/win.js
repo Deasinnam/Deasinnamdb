@@ -1073,6 +1073,7 @@
     return '<div class="card" id="winCard"><div class="row"><h3>윈도우 노트북처럼 쓰기</h3></div>' +
       '<table class="keys">' +
       row(i.a11y, "접근성: 덜누름 덱스 창 막대", "키보드 단축키 · 앱 창 막대 · 화면 잠금 · 전원 메뉴", "a11y") +
+      (!i.a11y && shz() ? '<tr><td></td><td><span class="small dim">접근성 화면에서 \'앱의 액세스가 거부됨\'이 뜨면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="a11yShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(f.access, "모든 파일 접근", "파일 탐색기 (윈도우 키+E)", "files") +
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
@@ -1099,6 +1100,13 @@
     var b = e.target.closest("[data-w]"); if (!b || !A) return;
     var w = b.getAttribute("data-w");
     if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    if (w === "a11yShz") {
+      D.call("a11yViaShizuku").then(function (r) {
+        D.toast(r && r.ok ? "접근성을 켰어요" : "켜지 못했어요 · Shizuku가 켜져 있는지 확인해 주세요");
+        setTimeout(function () { D.renderSetup(); }, 1500);
+      });
+      return;
+    }
     if (w === "enter") { var en = !A.getPref("enterSend", true); A.setPref("enterSend", en); if (en && !info().a11y) needA11y(); D.renderSetup(); return; }
     if (w === "alt") { var on = !A.getPref("altHan", true); A.setPref("altHan", on); if (on && !info().a11y) needA11y(); D.renderSetup(); return; }
     if (w === "align-center" || w === "align-left") { save("barAlign", w.slice(6)); document.body.classList.toggle("bar-left", w === "align-left"); D.renderSetup(); return; }

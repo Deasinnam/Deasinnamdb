@@ -788,6 +788,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean setRotate(boolean on) { return Win.setRotate(MainActivity.this, on); }
         @JavascriptInterface public boolean torch() { return Win.toggleTorch(MainActivity.this); }
         @JavascriptInterface public void openPanel(String kind) { main.post(() -> open(Win.panel(MainActivity.this, kind))); }
+        /** 갤럭시 '제한된 설정'으로 접근성을 못 켤 때 — Shizuku로 바로 켜기 */
+        @JavascriptInterface public void a11yViaShizuku(String id) {
+            async(id, () -> {
+                if (!Shizu.granted()) return new JSONObject().put("ok", false).put("need", "shizuku");
+                String pkg = getPackageName(), svc = pkg + "/" + DexA11yService.class.getName();
+                String cmd = "appops set " + pkg + " ACCESS_RESTRICTED_SETTINGS allow 2>/dev/null; "
+                        + "cur=$(settings get secure enabled_accessibility_services); "
+                        + "case \"$cur\" in *" + svc + "*) ;; null|'') settings put secure enabled_accessibility_services " + svc + " ;; "
+                        + "*) settings put secure enabled_accessibility_services \"$cur:" + svc + "\" ;; esac; "
+                        + "settings put secure accessibility_enabled 1; echo done";
+                String out = Shizu.run(cmd, 4000);
+                return new JSONObject().put("ok", out != null && out.contains("done")).put("out", out == null ? "" : out);
+            });
+        }
         @JavascriptInterface public void openA11y() {
             main.post(() -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
