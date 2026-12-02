@@ -1,0 +1,18 @@
+name: 이음오피스 원본 받기 (점검용)
+on:
+  push:
+    branches: [work-ieum-probe]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: AppImage 받아 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.13.4 -R pblsketch/ieumoffice --pattern '*.AppImage' --dir up
+          ls -la up
+          gh release delete work-probe -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create work-probe up/*.AppImage -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "점검용 원본" --notes "이음오피스 v0.13.4 AppImage (점검용, 곧 지움)"
