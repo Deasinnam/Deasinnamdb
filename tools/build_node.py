@@ -13,6 +13,7 @@
 import hashlib
 import pathlib
 import shutil
+import subprocess
 import sys
 import zipfile
 
@@ -109,7 +110,15 @@ def main() -> None:
                 z.writestr("resources/modules/sheets/main/index.js", sheets_main_with_new_blank(res / "modules/sheets/main/index.js"))
                 n += 1
             print(f"  {m}: {n}개 파일")
-        add_tree(z, res / "modules" / "diagram" / "drawio", "resources/modules/diagram/drawio")
+        # 이음오피스 0.13.4부터 draw.io 묶음은 drawio.asar 한 파일로 옵니다(데스크톱의 Electron fs만 읽을 수 있음).
+        # 앱 안 Node는 asar를 못 읽으므로 풀어서 예전처럼 drawio 폴더로 넣습니다 (메인 코드는 asar가 없으면 폴더를 씀).
+        drawio = res / "modules" / "diagram" / "drawio"
+        asar = res / "modules" / "diagram" / "drawio.asar"
+        if not drawio.is_dir() and asar.is_file():
+            subprocess.run(["npx", "-y", "@electron/asar@3.2.17", "extract", str(asar), str(drawio)], check=True)
+        if not (drawio / "index.html").is_file():
+            sys.exit(f"다이어그램 draw.io 묶음을 찾지 못했습니다: {drawio} (drawio.asar도 없음)")
+        add_tree(z, drawio, "resources/modules/diagram/drawio")
         add_tree(z, res / "modules" / "diagram" / "bridge", "resources/modules/diagram/bridge")
         add_tree(z, res / "template-fonts", "resources/template-fonts")
     shutil.move(tmp, OUT_ZIP)
