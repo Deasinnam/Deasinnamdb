@@ -64,6 +64,21 @@ def module_patches(m: str):
     return []
 
 
+def diag(dst: pathlib.Path, tokens) -> None:
+    """원본이 바뀌어 고칠 곳을 못 찾았을 때, 비슷한 곳을 몇 군데 보여 줌"""
+    for tok in tokens:
+        shown = 0
+        for f in list(dst.rglob("*.js")) + list(dst.rglob("*.html")):
+            text = f.read_text(encoding="utf-8", errors="surrogateescape")
+            i = text.find(tok)
+            while i >= 0 and shown < 6:
+                print(f"    [{tok}] {f.name}: …{text[max(0, i - 120):i + 160]!r}…")
+                shown += 1
+                i = text.find(tok, i + 1)
+        if shown == 0:
+            print(f"    [{tok}] 없음")
+
+
 def patch_bundles(m: str, dst: pathlib.Path) -> None:
     if m not in NODE_MODULES:
         return
@@ -79,6 +94,7 @@ def patch_bundles(m: str, dst: pathlib.Path) -> None:
             js.write_text(changed, encoding="utf-8")
     for old, n in hits.items():
         if n == 0:
+            diag(dst, [old.split("(")[0].split("=")[0].strip()[:30], "genoffice-slide-media", "epub-asset", "DRAWIO"])
             sys.exit(f"{m}: 고칠 코드를 찾지 못했습니다 (원본이 바뀌었나요?): {old[:60]}")
 
 
@@ -107,10 +123,13 @@ def rebrand(m: str, dst: pathlib.Path) -> None:
         changed, n1 = re.subn(r'(const PRODUCT_NAME[\w$]*\s*=\s*)(["\'`])IeumOffice\2', lambda mm: f'{mm.group(1)}{mm.group(2)}{BRAND_EN}{mm.group(2)}', changed)
         changed, n2 = re.subn(r'(["\'`])IeumOffice( (?:Docs|Sheets|Slides|EPUB|Mindmap|Diagram))?\1', lambda mm: f'{mm.group(1)}{BRAND_EN}{mm.group(2) or ""}{mm.group(1)}', changed)
         hits["__product"] = hits.get("__product", 0) + n1 + n2
+        changed, n3 = re.subn(r'(\bko\s*:\s*)(["\'`])이음오피스\2', lambda mm: f'{mm.group(1)}{mm.group(2)}{BRAND}{mm.group(2)}', changed)
+        hits["__ko"] = hits.get("__ko", 0) + n3
         if changed != text:
             f.write_text(changed, encoding="utf-8", errors="surrogateescape")
     for old, _, required in REBRAND:
-        if required and hits[old] == 0 and not (old.startswith("const PRODUCT_NAME") and hits.get("__product")):
+        if required and hits[old] == 0 and not (old.startswith("const PRODUCT_NAME") and hits.get("__product")) and not (old.startswith("ko:") and hits.get("__ko")):
+            diag(dst, ["IeumOffice", "이음오피스"])
             sys.exit(f"{m}: 이름을 바꿀 곳을 찾지 못했습니다 (원본이 바뀌었나요?): {old}")
 
 
