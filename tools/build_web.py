@@ -16,9 +16,9 @@ import re
 import shutil
 import sys
 
-MODULES = ["pdf", "hwp", "markdown", "html", "docs", "sheets", "slides", "epub", "mindmap", "diagram"]
+MODULES = ["pdf", "hwp", "markdown", "html", "docs", "sheets", "slides", "epub", "mindmap", "diagram", "whiteboard"]
 # 메인 코드를 앱 안 Node에서 돌리는 모듈 (나머지는 셈만으로 동작)
-NODE_MODULES = ["docs", "sheets", "slides", "epub", "mindmap", "diagram"]
+NODE_MODULES = ["docs", "sheets", "slides", "epub", "mindmap", "diagram", "whiteboard"]
 CUSTOM_SCHEMES = ["genoffice-docx-media", "genoffice-slide-media", "epub-asset", "drawio-app", "genoffice-app"]
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "app/src/main/assets/www"
@@ -182,6 +182,15 @@ def main() -> None:
         rebrand(m, dst)
         print(f"  {m}: 완료")
 
+    # 이음오피스 0.13.4부터 화면 글꼴(Pretendard)을 genoffice-app://ui-fonts/ 로 불러옴 → 앱 안 주소로
+    if (res / "ui-fonts").is_dir():
+        shutil.copytree(res / "ui-fonts", OUT / "ui-fonts")
+        n = 0
+        for f in OUT.rglob("*.css"):
+            s = f.read_text(encoding="utf-8")
+            if "genoffice-app://ui-fonts/" in s:
+                f.write_text(s.replace("genoffice-app://ui-fonts/", "/assets/www/ui-fonts/"), encoding="utf-8"); n += 1
+        print(f"  화면 글꼴(ui-fonts): CSS {n}곳")
     shutil.copytree(ROOT / "web/home", OUT / "home")
     lic = OUT / "licenses"
     lic.mkdir()

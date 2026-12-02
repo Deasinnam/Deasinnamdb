@@ -164,6 +164,23 @@ tools/                      빌드·점검 스크립트 (아래)
 - 배포: 빌드가 `work-latest`와 함께 `work-v<버전>` 릴리스를 만들고, `work-latest`를 바꾸기 전에 이전 버전이 `work-v<이전 버전>`에 없으면 옮겨 둡니다(사이트에서 버전을 골라 받게).
 - 서명은 그대로 저장소 비밀값 `AMP_KEYSTORE_*` → 기존 앱 위에 덮어 설치됩니다.
 
+## 1.0.13에서 바꾼 것 (2026-12-02) — 이음오피스 v0.13.4
+
+요청: "이음오피스 최신 버전으로 업데이트해 반영하고 기존 덜누름 워크 최적화 · 업데이트 내용은 그대로 적용"
+
+| 일 | 내용 |
+|---|---|
+| 원본 버전 | 워크플로 `IEUM_VERSION` v0.13.0 → v0.13.4. 아트크래프트 편집기는 1.0.12에서 고친 버전으로 고정(`PHOTO_PIN` · `FILM_PIN` · `LIGHT_PIN` · `SOUND_PIN`) — 최신 릴리스로 두니 동영상 패치(h264enc 위치)가 깨짐 |
+| 이름 바꾸기 | 0.13.4 번들에서 `const PRODUCT_NAME = "IeumOffice"` · `ko: "이음오피스"` 모양이 바뀜 → `build_web.py` 정규식으로 넓히고, 못 찾으면 비슷한 곳을 출력 |
+| 다이어그램 | draw.io 묶음이 `modules/diagram/drawio.asar` 한 파일로 옴(Electron fs 전용) → `build_node.py`가 `npx @electron/asar extract`로 풀어 `drawio/` 폴더로 넣음. 자동 점검은 iframe(draw.io) 글자까지 셈 |
+| 화면 글꼴 | CSS가 `genoffice-app://ui-fonts/PretendardVariable.woff2`를 부름 → `www/ui-fonts/`로 복사하고 주소를 `/assets/www/ui-fonts/`로 |
+| 한글(HWP) | 새 통로에 셈 답: 글꼴 이름(null) · 개요 스타일(localStorage) · 참고문헌/매크로 상태(빈 목록) · 제출용 저장("아직 지원 안 함") |
+| 화이트보드(새 편집기) | `whiteboard` 모듈을 Node 편집기 목록에 추가. 메인 코드가 `require.main === module`일 때만 창을 열어서 host.js가 `start*Standalone`을 불러 줌. 창 없이 만든 `WebContentsView`의 `loadURL`도 화면으로 잇도록 fake-electron 수정. 첫 화면 타일 · `.whiteboard` · `.excalidraw` |
+| vendor/local | agent-core 하위 경로 9개를 v0.13.4 소스에서 다시 변환(exports는 그대로) |
+| Maven 429 | settings.gradle 에 구글 Maven Central 미러를 먼저 |
+
+로컬 재현 방법(이번에 씀): 점검용 브랜치에서 AppImage를 릴리스로 올려 받기 → `build_web.py`/`build_node.py` → node.zip 을 풀어 `IEUM_PORT=8801 IEUM_TOKEN=tok node host.js` → 제어 웹소켓으로 `{t:"open",module}` → 크롬에서 `https://appassets.androidplatform.net/assets/www/modules/<모듈>/index.html?s=<세션>&p=8801&k=tok` (playwright route로 로컬 서버에 연결, bypass_csp, LocalNetworkAccessChecks 끔).
+
 ## 1.0.12에서 더한 것 (2026-11-28) — 사진 · 동영상 · 사진 정리 · 녹음 편집 한국어
 
 요청: "덜누름 워크에서 사진·영상·오디오 작업도 한글화 해서 반영해"

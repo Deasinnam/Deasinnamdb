@@ -73,7 +73,7 @@ adb logcat -c
 adb shell am start -n "$PKG/.HomeActivity" >/dev/null
 sleep 6
 echo "===== 새 문서 (첫 화면을 거쳐 누르는 길) ====="
-for m in docs sheets slides mindmap; do
+for m in docs sheets slides mindmap whiteboard; do
   adb logcat -c
   adb shell am start -n "$PKG/.OfficeActivity" --es ieum.flow "$m" >/dev/null
   page_wait "$m" 40

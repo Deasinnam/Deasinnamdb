@@ -104,7 +104,12 @@ function createElectron(session) {
     printToPDF() { return Promise.reject(new Error("PDF로 인쇄는 안드로이드판에서 아직 지원하지 않습니다")); }
     print(_opts, cb) { if (typeof cb === "function") cb(false, "unsupported"); }
     capturePage() { return Promise.resolve(nativeImage.createEmpty()); }
-    loadURL(url) { this._url = url; return Promise.resolve(); }
+    loadURL(url) {
+      this._url = url;
+      // 창 없이 만든 화면(WebContentsView — 화이트보드 등)도 편집기 화면으로 잇습니다
+      if (!this._win && /^genoffice-app:/.test(String(url))) session.onWindowLoad({ webContents: this }, url);
+      return Promise.resolve();
+    }
     _destroy() {
       if (this._destroyed) return;
       this._destroyed = true;
@@ -165,7 +170,10 @@ function createElectron(session) {
     getParentWindow() { return null; } getChildWindows() { return []; }
     setParentWindow() {}
     addBrowserView() {} removeBrowserView() {} setBrowserView() {} getBrowserViews() { return []; }
-    get contentView() { return lenient({ addChildView() {}, removeChildView() {}, children: [] }, "contentView"); }
+    get contentView() {
+      const win = this;
+      return lenient({ addChildView(v) { if (v && v.webContents && !v.webContents._win) v.webContents._win = win; }, removeChildView() {}, children: [] }, "contentView");
+    }
     close() {
       if (this._destroyed) return;
       const ev = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };

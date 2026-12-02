@@ -829,7 +829,9 @@
     window.addEventListener("error", (e) => errors.push(String(e.message || e)));
     window.addEventListener("unhandledrejection", (e) => errors.push("거부: " + String(e.reason && e.reason.message || e.reason)));
     setTimeout(() => {
-      const text = (document.body && document.body.innerText) || "";
+      // 다이어그램처럼 편집 화면이 같은 출처의 iframe(draw.io) 안에 있으면 그 글자도 셈 (이음오피스 0.13.4부터 바깥 틀 글자가 줄었음)
+      let text = (document.body && document.body.innerText) || "";
+      for (const f of document.querySelectorAll("iframe")) { try { text += (f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText) || ""; } catch (_) {} }
       const ok = text.length > 40 && errors.length === 0 && (!NODE || nodeOpenSeen);
       notifyAndroid("selftestReport", MOD, (ok ? "ok" : "fail") + " text=" + text.length + " node=" + nodeOpenSeen + " errors=" + errors.length + (errors[0] ? " first=" + errors[0].slice(0, 200) : ""));
       location.replace("../../home/index.html?selftest=" + (Number(params.get("selftest")) + 1));

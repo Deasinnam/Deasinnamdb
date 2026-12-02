@@ -30,7 +30,7 @@ fs.mkdirSync(DATA, { recursive: true });
 const RESOURCES = realpath(path.resolve(process.env.IEUM_RESOURCES || path.join(__dirname, "resources")));
 function realpath(p) { try { return fs.realpathSync(p); } catch (_) { return p; } }
 const APP_VERSION = process.env.IEUM_APP_VERSION || "0.12.12";
-const MODULES = ["docs", "sheets", "slides", "epub", "mindmap", "diagram"];
+const MODULES = ["docs", "sheets", "slides", "epub", "mindmap", "diagram", "whiteboard"];
 const CUSTOM_SCHEMES = ["genoffice-docx-media", "genoffice-slide-media", "epub-asset", "drawio-app"];
 
 if (!TOKEN) {
@@ -152,7 +152,9 @@ class Session {
     process.argv = [process.execPath, ...(this.docPath ? [this.docPath] : [])];
     if (this.docPath) this.watch(this.docPath);
     try {
-      require(path.join(mainDir, "index.js"));
+      const exp = require(path.join(mainDir, "index.js"));
+      // 화이트보드(이음오피스 0.13.4)처럼 "직접 실행될 때만"(require.main === module) 창을 여는 메인 코드는 그 시작 함수를 불러 줍니다
+      for (const k of Object.keys(exp || {})) if (/^start\w*Standalone$/.test(k) && typeof exp[k] === "function") { this.log("독립 실행 시작: " + k); exp[k](); }
     } catch (err) {
       this.log("메인 코드 불러오기 실패: " + (err && err.stack || err));
       throw err;

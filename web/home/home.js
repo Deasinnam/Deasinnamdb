@@ -5,13 +5,13 @@
   const ROUTES = {
     hwp: "hwp", hwpx: "hwp", md: "markdown", markdown: "markdown", txt: "markdown", html: "html", htm: "html", pdf: "pdf",
     docx: "docs", odt: "docs", xlsx: "sheets", xlsm: "sheets", xls: "sheets", csv: "sheets", tsv: "sheets",
-    pptx: "slides", epub: "epub", xmind: "mindmap", mm: "mindmap", drawio: "diagram", dio: "diagram", vsdx: "diagram",
+    pptx: "slides", epub: "epub", xmind: "mindmap", mm: "mindmap", drawio: "diagram", dio: "diagram", vsdx: "diagram", whiteboard: "whiteboard", excalidraw: "whiteboard",
   };
   // 데스크톱판 메인 코드를 앱 안 Node(문서 엔진)에서 돌리는 편집기
-  const NODE_MODULES = new Set(["docs", "sheets", "slides", "epub", "mindmap", "diagram"]);
+  const NODE_MODULES = new Set(["docs", "sheets", "slides", "epub", "mindmap", "diagram", "whiteboard"]);
   const BADGE = {
     hwp: ["HWP", "hwp"], markdown: ["MD", "md"], html: ["HTML", "html"], pdf: ["PDF", "pdf"],
-    docs: ["DOC", "doc"], sheets: ["XLS", "xls"], slides: ["PPT", "ppt"], epub: ["EPUB", "epub"], mindmap: ["MAP", "map"], diagram: ["DIA", "dia"],
+    docs: ["DOC", "doc"], sheets: ["XLS", "xls"], slides: ["PPT", "ppt"], epub: ["EPUB", "epub"], mindmap: ["MAP", "map"], diagram: ["DIA", "dia"], whiteboard: ["WB", "wb"],
   };
 
   let seq = 0;

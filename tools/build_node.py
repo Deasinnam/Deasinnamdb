@@ -20,7 +20,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NODE_SRC = ROOT / "node"
 OUT_ZIP = ROOT / "app/src/main/assets/node.zip"
-MODULES = ["docs", "sheets", "slides", "epub", "mindmap", "diagram"]
+MODULES = ["docs", "sheets", "slides", "epub", "mindmap", "diagram", "whiteboard"]
 
 # vendor 패키지에서 빼도 되는 것 (다른 빌드 형식·타입 정의·소스맵)
 PRUNE_SUFFIXES = (".map", ".d.ts", ".d.mts", ".d.cts", ".ts.map", ".md", ".flow")
