@@ -11,6 +11,11 @@ permissions:
 env:
   IEUM_VERSION: v0.13.4
   IEUM_UPSTREAM: pblsketch/ieumoffice
+  # 아트크래프트 쪽은 덜누름 워크에서 고쳐 둔 버전으로 고정 (비우면 최신 릴리스). 올릴 때는 패치가 맞는지 확인하고 함께 바꿀 것
+  PHOTO_PIN: v0.23.1
+  FILM_PIN: v0.20.1
+  LIGHT_PIN: v0.21.1
+  SOUND_PIN: v0.20.1
   PHOTO_UPSTREAM: storytold/photocraft
   FILM_UPSTREAM: storytold/filmcraft
   LIGHT_UPSTREAM: storytold/lightcraft
@@ -105,7 +110,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(gh release view -R "$PHOTO_UPSTREAM" --json tagName -q .tagName)
+          TAG=${PHOTO_PIN:-$(gh release view -R "$PHOTO_UPSTREAM" --json tagName -q .tagName)}
           echo "PHOTO_TAG=$TAG" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/pc" && cd "$RUNNER_TEMP/pc"
           gh release download "$TAG" -R "$PHOTO_UPSTREAM" --pattern 'photocraft-web-*.zip'
@@ -126,7 +131,8 @@ jobs:
         run: |
           for app in light sound; do
             UP=$([ $app = light ] && echo "$LIGHT_UPSTREAM" || echo "$SOUND_UPSTREAM"); NAME=${UP#*/}
-            TAG=$(gh release view -R "$UP" --json tagName -q .tagName)
+            PIN=$([ $app = light ] && echo "$LIGHT_PIN" || echo "$SOUND_PIN")
+            TAG=${PIN:-$(gh release view -R "$UP" --json tagName -q .tagName)}
             mkdir -p "$RUNNER_TEMP/$app" && cd "$RUNNER_TEMP/$app"
             gh release download "$TAG" -R "$UP" --pattern "$NAME-web-*.zip"
             unzip -q "$NAME"-web-*.zip
@@ -140,7 +146,7 @@ jobs:
       - name: 동영상 편집 최신 릴리스 확인
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "FILM_TAG=$(gh release view -R "$FILM_UPSTREAM" --json tagName -q .tagName)" >> "$GITHUB_ENV"
+        run: echo "FILM_TAG=${FILM_PIN:-$(gh release view -R "$FILM_UPSTREAM" --json tagName -q .tagName)}" >> "$GITHUB_ENV"
 
       - name: 동영상 편집 소스 받기
         uses: actions/checkout@v5
