@@ -2,7 +2,7 @@
  "name": "@genoffice/agent-core",
  "version": "0.1.0",
  "license": "Apache-2.0",
- "description": "IeumOffice packages/agent-core 일부 (esbuild로 CJS 변환, v0.13.0)",
+ "description": "IeumOffice packages/agent-core 일부 (esbuild로 CJS 변환, v0.13.4)",
  "exports": {
   "./redact-core": "./redact-core.js",
   "./redact-range": "./redact-range.js",

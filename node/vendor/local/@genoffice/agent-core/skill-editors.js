@@ -17,7 +17,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../ieum/packages/agent-core/src/skill-editors.ts
+// ../../../../../../pblsketch/ieum-v0.13.4/packages/agent-core/src/skill-editors.ts
 var skill_editors_exports = {};
 __export(skill_editors_exports, {
   SKILL_EDITORS: () => SKILL_EDITORS,
@@ -39,7 +39,8 @@ var SKILL_EDITORS = [
   "html",
   "mindmap",
   "epub",
-  "diagram"
+  "diagram",
+  "whiteboard"
 ];
 function isSkillEditorId(value) {
   return typeof value === "string" && SKILL_EDITORS.includes(value);

@@ -277,6 +277,16 @@
     "markdown:read-file": async (path) => (await fetchDoc(path)).text(),
     "markdown:save": (request) => saveText(request, "md"),
 
+    // 한글(HWP) — 이음오피스 0.13.4에서 생긴 통로. 데스크톱 전용 기능(참고문헌 · 매크로 보관함 · 제출용 저장)은
+    // "아직 지원 안 함"으로 답하고, 화면이 처음 열 때 묻는 것들은 비어 있는 정상 값으로 답해 편집기가 멈추지 않게 함
+    "hwp:is-headless-export": () => false,
+    "hwp:font-names": (faces) => (Array.isArray(faces) ? faces.map(() => null) : []),
+    "hwp:get-outline-style-map": () => { try { return JSON.parse(localStorage.getItem("dn.hwp.outlineStyleMap") || "{}") || {}; } catch (_) { return {}; } },
+    "hwp:set-outline-style-map": (map) => { try { localStorage.setItem("dn.hwp.outlineStyleMap", JSON.stringify(map || {})); } catch (_) {} emit("hwp:outline-style-map-changed", map || {}); return { ok: true }; },
+    "hwp:bib-read-state": () => ({ ok: true, exists: false, entries: [], tags: [], sizeBytes: 0, maxBytes: 0, nearLimit: false }),
+    "hwp:bib-list": () => ({ ok: true, entries: [], tags: [], sizeBytes: 0 }),
+    "hwp:macros-read-state": () => ({ ok: true, exists: false, macros: [], sizeBytes: 0, maxBytes: 0, nearLimit: false }),
+    "hwp:begin-submission-save": () => ({ ok: false, error: "안드로이드판에서는 제출용 저장을 아직 지원하지 않습니다. 저장 · 다른 이름으로 저장을 써 주세요." }),
     // HTML
     "html:consume-pending": () => currentPath,
     "html:seed-take": () => null,

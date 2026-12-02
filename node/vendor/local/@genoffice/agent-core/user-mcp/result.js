@@ -17,7 +17,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../ieum/packages/agent-core/src/user-mcp/result.ts
+// ../../../../../../pblsketch/ieum-v0.13.4/packages/agent-core/src/user-mcp/result.ts
 var result_exports = {};
 __export(result_exports, {
   MCP_ERROR_EMPTY: () => MCP_ERROR_EMPTY,
@@ -51,7 +51,9 @@ function cut(output, maxChars) {
 
 [The result was cut because it was long: the first ${end} of ${output.length} characters are shown.]`;
 }
-function shapeMcpResult(result, maxChars = MCP_RESULT_MAX_CHARS) {
+function shapeMcpResult(result, maxCharsOrOptions = MCP_RESULT_MAX_CHARS) {
+  const maxChars = typeof maxCharsOrOptions === "number" ? maxCharsOrOptions : maxCharsOrOptions.maxChars ?? MCP_RESULT_MAX_CHARS;
+  const onImageBlock = typeof maxCharsOrOptions === "number" ? void 0 : maxCharsOrOptions.onImageBlock;
   if (result === null || typeof result !== "object") {
     return { output: MCP_RESULT_UNREADABLE, isError: true };
   }
@@ -66,6 +68,16 @@ function shapeMcpResult(result, maxChars = MCP_RESULT_MAX_CHARS) {
     const b = block;
     if (b && typeof b === "object" && b.type === "text" && typeof b.text === "string") {
       texts.push(b.text);
+    } else if (onImageBlock && b && typeof b === "object" && b.type === "image" && typeof b.data === "string" && b.data.trim() !== "") {
+      const savedUrl = onImageBlock({
+        data: b.data,
+        ...typeof b.mimeType === "string" ? { mimeType: b.mimeType } : {}
+      });
+      if (savedUrl) {
+        texts.push(`[Image saved locally \u2014 insert into the document using url: ${savedUrl}]`);
+      } else {
+        skipped += 1;
+      }
     } else skipped += 1;
   }
   if (structuredContent !== void 0 && structuredContent !== null) {
