@@ -103,10 +103,14 @@ def rebrand(m: str, dst: pathlib.Path) -> None:
             changed = changed.replace(old, new)
         # 창 제목: <title>IeumOffice 워드</title> 같은 것
         changed = re.sub(r"<title>\s*IeumOffice", f"<title>{BRAND}", changed)
+        # 0.13.4부터 번들러가 PRODUCT_NAME 이름을 바꾸거나(PRODUCT_NAME$1 등) 값을 바로 넣는 경우가 있어 모양을 넓혀 찾음
+        changed, n1 = re.subn(r'(const PRODUCT_NAME[\w$]*\s*=\s*)(["\'`])IeumOffice\2', lambda mm: f'{mm.group(1)}{mm.group(2)}{BRAND_EN}{mm.group(2)}', changed)
+        changed, n2 = re.subn(r'(["\'`])IeumOffice( (?:Docs|Sheets|Slides|EPUB|Mindmap|Diagram))?\1', lambda mm: f'{mm.group(1)}{BRAND_EN}{mm.group(2) or ""}{mm.group(1)}', changed)
+        hits["__product"] = hits.get("__product", 0) + n1 + n2
         if changed != text:
             f.write_text(changed, encoding="utf-8", errors="surrogateescape")
     for old, _, required in REBRAND:
-        if required and hits[old] == 0:
+        if required and hits[old] == 0 and not (old.startswith("const PRODUCT_NAME") and hits.get("__product")):
             sys.exit(f"{m}: 이름을 바꿀 곳을 찾지 못했습니다 (원본이 바뀌었나요?): {old}")
 
 
