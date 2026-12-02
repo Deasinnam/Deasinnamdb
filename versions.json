@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T20:32:43+09:00",
+ "updated": "2026-12-02T12:44:28+09:00",
  "apps": {
   "table": {
    "version": "0.8.1",
@@ -30,9 +30,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "work": {
-   "version": "1.0.12",
-   "date": "2026.11.28",
-   "note": "사진 · 동영상 · 사진 정리 · 녹음 편집 한국어 화면: 사진 정리(약 2,800개 문구 번역 · 나눔고딕 글꼴)와 녹음 편집(약 1,350개 문구 사전)을 새로 한국어로, 사진 · 동영상 편집은 휴대폰 언어와 상관없이 처음부터 한국어로 시작",
+   "version": "1.0.13",
+   "date": "2026.12.02",
+   "note": "문서 편집을 이음오피스 최신판(v0.13.4)으로: 새 편집기 화이트보드(.whiteboard · .excalidraw), 한글 문서 개요 · 찾기 작업창, 워드 · 엑셀 · 파워포인트 · PDF 호환 개선, 화면 글꼴 Pretendard. 덜누름 워크 최적화 · 한국어 화면 · 무료 글꼴은 그대로",
    "page": "https://deolnureum.com/work/",
    "changes": "https://deolnureum.com/releases/"
   },
