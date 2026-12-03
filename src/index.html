@@ -1333,6 +1333,10 @@ header.top nav a.nav-comm::after { opacity: .85; }
 .rv-meta b { color: #e4e4e7; font-size: 13.5px; }
 .rv-mine { font-size: 11px; font-weight: 700; color: #1c1300; background: #fde68a; border-radius: 99px; padding: 2px 7px; }
 .rv-item p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.65; color: #d4d4d8; white-space: pre-wrap; word-break: break-word; }
+.rv-reply { margin: 12px 0 0; padding: 10px 12px 11px 14px; border-radius: 10px; background: rgba(250,204,21,.06); border-left: 3px solid #facc15; }
+.rv-reply-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #facc15; }
+.rv-reply-h::before { content: "↳"; font-weight: 400; color: #a1a1aa; }
+.rv-item .rv-reply p { margin: 4px 0 0; font-size: 14px; color: #e4e4e7; }
 .rv-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 14px; color: #8b8b94; border: 1px dashed #3f3f46; border-radius: 12px; }
 .rv-more { margin-top: 12px; background: none; border: 1px solid #3f3f46; color: #e4e4e7; border-radius: 999px; padding: 10px 16px; font: 600 13px/1 var(--font-body); cursor: pointer; }
 .rv-more:hover { border-color: #71717a; }
@@ -6226,7 +6230,8 @@ header.top nav a.nav-comm::after { opacity: .85; }
 /* ---------- 별점 · 사용 후기 ----------
    보내기: 의견 보내기 구글 설문(종류 "별점 후기", 내용 "★<점수> | <닉네임> | <후기>"). 연락처 칸은 쓰지 않음.
    읽기: 공개용 시트(RV.sheet) — 응답 시트에서 별점 후기만 골라 오는 QUERY(IMPORTRANGE). 이메일 칸은 가져오지 않음.
-   지우기: 응답 시트에서 그 줄을 지우면 몇 분 뒤 사이트에서도 사라짐. */
+   지우기: 응답 시트에서 그 줄을 지우면 몇 분 뒤 사이트에서도 사라짐.
+   관리자 답글: 응답 시트 F열(관리자 답글)에 적으면 몇 분 뒤 그 후기 아래 "덜누름 답글"로 보임(공개 시트 4번째 칸). */
 (function () {
   "use strict";
   var RV = {
@@ -6257,7 +6262,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
       var out = [];
       try {
         (res.table.rows || []).forEach(function (r) {
-          var c = r.c || [], ts = c[0] && c[0].v, app = c[1] && c[1].v, p = parse(c[2] && c[2].v);
+          var c = r.c || [], ts = c[0] && c[0].v, app = c[1] && c[1].v, p = parse(c[2] && c[2].v), rep = String((c[3] && c[3].v) || "").trim();
           if (!app || !p) return;
           var t = 0, m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(ts || "");
           if (m) t = new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
@@ -6267,7 +6272,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
             if (k) { var h = +k[5] % 12; if (k[4] === "오후") h += 12; else if (!k[4]) h = +k[5];
               t = new Date(+k[1], +k[2] - 1, +k[3], h, +k[6], +(k[7] || 0)).getTime(); }
           }
-          out.push({ app: String(app).trim(), s: p.s, nick: p.nick, text: p.text, t: t });
+          out.push({ app: String(app).trim(), s: p.s, nick: p.nick, text: p.text, t: t, reply: rep });
         });
       } catch (e) {}
       finish(out);
@@ -6372,7 +6377,8 @@ header.top nav a.nav-comm::after { opacity: .85; }
         if (!list.length) { ul.innerHTML = '<li class="rv-empty">첫 후기를 남겨 주세요.</li>'; return; }
         ul.innerHTML = list.slice(0, shown).map(function (r) {
           return '<li class="rv-item"><div class="rv-meta">' + stars(r.s) + "<b>" + esc(r.nick || "익명") + "</b><span>" + (r.t ? ymd(r.t) : "") + "</span>" + (r.mine ? '<span class="rv-mine">내 후기</span>' : "") +
-            '</div><p>' + esc(r.text) + "</p></li>";
+            '</div><p>' + esc(r.text) + "</p>" +
+            (r.reply ? '<div class="rv-reply"><div class="rv-reply-h">덜누름 답글</div><p>' + esc(r.reply) + "</p></div>" : "") + "</li>";
         }).join("");
         var old = box.querySelector(".rv-more"); if (old) old.remove();
         if (list.length > shown) {
