@@ -823,6 +823,101 @@
     watch(12000);
   }
 
+  // ---------- Ctrl + 마우스 휠 확대 · 축소 (1.0.14) ----------
+  // 안드로이드 WebView는 Ctrl+휠을 페이지에 넘기지 않고 자체 확대로 처리하려 해서(덜누름 워크는 그 확대를 꺼 둠) 편집기의
+  // Ctrl+휠 확대가 동작하지 않았음 → 앱(OfficeActivity)이 그 입력을 가로채 이 함수로 넘기면, 마우스 아래 요소에 ctrlKey 휠을 보냄
+  window.__dnCtrlWheel = function (px, py, density, vs) {
+    const sc = (window.visualViewport && window.visualViewport.scale) || 1;
+    const x = px / (density || 1) / sc, y = py / (density || 1) / sc;
+    let target = document.elementFromPoint(x, y) || document.body;
+    let cx = x, cy = y;
+    if (target && target.tagName === "IFRAME") {   // 다이어그램(draw.io) · EPUB 처럼 같은 출처 iframe 안
+      try {
+        const r = target.getBoundingClientRect(), d = target.contentDocument;
+        const inner = d && d.elementFromPoint(x - r.left, y - r.top);
+        if (inner) { target = inner; cx = x - r.left; cy = y - r.top; }
+      } catch (_) {}
+    }
+    const view = (target.ownerDocument && target.ownerDocument.defaultView) || window;
+    const ev = new view.WheelEvent("wheel", { deltaY: -vs * 100, deltaMode: 0, ctrlKey: true, clientX: cx, clientY: cy, screenX: cx, screenY: cy, bubbles: true, cancelable: true, composed: true, view });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+
+  // ---------- 엑셀 보기 모드 (1.0.14) ----------
+  // 문서 첫 화면에서 엑셀 파일을 열면 먼저 보기 모드: 셀을 눌러도 키보드가 뜨지 않고, 글자 입력 · 지우기 · 붙여넣기 ·
+  // 두 번 눌러 고치기 · 리본 도구를 막음. 위쪽 [편집하기]를 누르면 바로 원래 편집 화면이 됨. 파일은 바꾸지 않음.
+  if (MOD === "sheets" && params.get("view") === "1") {
+    const ALLOW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", "Tab", "Escape", "Shift", "Control", "Alt", "Meta"]);
+    const ALLOW_CTRL = new Set(["c", "a", "f", "=", "-", "+", "0", "Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+    let on = true, lastHint = 0;
+    const inBar = (e) => e.target && e.target.closest && e.target.closest("#dn-view-bar");
+    const hint = () => { const n = Date.now(); if (n - lastHint > 2500) { lastHint = n; toast("보기 모드입니다 · 고치려면 위쪽 [편집하기]를 누르세요"); } };
+    const block = (e) => { if (!on || inBar(e)) return; e.preventDefault(); e.stopImmediatePropagation(); hint(); };
+    const onKey = (e) => {
+      if (!on || inBar(e)) return;
+      if (ALLOW_KEYS.has(e.key)) return;
+      if ((e.ctrlKey || e.metaKey) && ALLOW_CTRL.has(e.key.length === 1 ? e.key.toLowerCase() : e.key)) return;
+      block(e);
+    };
+    const quiet = (el) => {   // 셀 편집 칸 · 이름 상자 · 수식 입력줄에 들어가도 화면 키보드가 뜨지 않게
+      if (!el || !el.setAttribute || inBar({ target: el })) return;
+      if (el.matches && el.matches("input, textarea, [contenteditable], [contenteditable=''], [contenteditable='true']")) {
+        if (!el.hasAttribute("data-dn-im")) el.setAttribute("data-dn-im", el.getAttribute("inputmode") || "");
+        el.setAttribute("inputmode", "none");
+      }
+    };
+    const onFocus = (e) => { if (on) quiet(e.target); };
+    // 아래 시트 막대의 "시트 추가(+)" · "모든 시트" 단추처럼 왼쪽 아래 구석의 단추는 시트를 바꾸므로 막음 (시트 탭 누르기는 됨)
+    const onPress = (e) => {
+      if (!on || inBar(e)) return;
+      const b = e.target && e.target.closest && e.target.closest("button");
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      if (r.top > window.innerHeight - 80 && r.right < 110) block(e);
+    };
+    const evs = [["keydown", onKey], ["keypress", onKey], ["beforeinput", block], ["paste", block], ["cut", block], ["drop", block], ["dblclick", block], ["contextmenu", block], ["focusin", onFocus], ["pointerdown", onPress], ["click", onPress]];
+    for (const [n, f] of evs) window.addEventListener(n, f, true);
+    const style = document.createElement("style");
+    style.id = "dn-view-style";
+    style.textContent = `
+      body.dn-view .excel-header .ribbon, body.dn-view .excel-header > .ribbon, body.dn-view [data-ribbon-body] { display: none !important; }
+      body.dn-view .qa-btn, body.dn-view .autosave-toggle, body.dn-view .gs-qp, body.dn-view .ribbon-tabs > button, body.dn-view .ribbon-tabs > .qa-sep { visibility: hidden !important; }
+      body.dn-view .ieum-fab { display: none !important; }
+      #dn-view-bar { position: fixed; z-index: 2147483000; top: 3px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+        padding: 3px 3px 3px 12px; border-radius: 999px; background: #111827; color: #fff; font: 600 13px/1.2 system-ui, sans-serif;
+        box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+      #dn-view-bar small { font-weight: 500; opacity: .75; }
+      #dn-view-bar button { border: 0; border-radius: 999px; padding: 7px 14px; background: #22c55e; color: #052e16; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; }
+    `;
+    const bar = document.createElement("div");
+    bar.id = "dn-view-bar";
+    bar.setAttribute("role", "status");
+    bar.innerHTML = '<span>👁 보기 모드 <small>실수로 고쳐지지 않게 막아 두었어요</small></span><button type="button">편집하기</button>';
+    const mount = () => {
+      if (!document.body) return setTimeout(mount, 50);
+      document.head.appendChild(style);
+      document.body.classList.add("dn-view");
+      document.body.appendChild(bar);
+      document.querySelectorAll("input, textarea, [contenteditable]").forEach(quiet);
+    };
+    mount();
+    bar.querySelector("button").addEventListener("click", () => {
+      on = false;
+      for (const [n, f] of evs) window.removeEventListener(n, f, true);
+      document.body.classList.remove("dn-view");
+      bar.remove(); style.remove();
+      document.querySelectorAll("[data-dn-im]").forEach((el) => {
+        const v = el.getAttribute("data-dn-im");
+        if (v) el.setAttribute("inputmode", v); else el.removeAttribute("inputmode");
+        el.removeAttribute("data-dn-im");
+      });
+      notifyAndroid("pageReport", MOD, "view-mode", "edit");
+      toast("편집 모드로 바꿨습니다");
+    });
+    notifyAndroid("pageReport", MOD, "view-mode", "on");
+  }
+
   // 자동 점검: 화면이 뜬 뒤 결과를 앱 로그로 보내고 다음 문서로 넘어갑니다
   if (params.get("selftest") !== null) {
     const errors = [];

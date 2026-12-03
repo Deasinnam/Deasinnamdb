@@ -13,6 +13,18 @@
   if (window.__dnCraftCommon) return;
   window.__dnCraftCommon = true;
 
+  // Ctrl + 마우스 휠 확대 · 축소 (1.0.14): 안드로이드 WebView는 Ctrl+휠을 페이지에 넘기지 않으므로 앱(CtrlWheel.java)이
+  // 가로채 이 함수를 부름 → 마우스 아래 요소(편집기 캔버스)에 ctrlKey 휠을 보내 PC처럼 확대 · 축소
+  window.__dnCtrlWheel = function (px, py, density, vs) {
+    const sc = (window.visualViewport && window.visualViewport.scale) || 1;
+    const x = px / (density || 1) / sc, y = py / (density || 1) / sc;
+    const target = document.elementFromPoint(x, y) || document.querySelector("canvas") || document.body;
+    // 사진 · 동영상 편집기(egui)는 휠 크기만큼 확대하므로 PC 마우스 한 칸과 비슷하게 맞춤 (100이면 한 칸에 약 2.7배)
+    const ev = new WheelEvent("wheel", { deltaY: -vs * 25, deltaMode: 0, ctrlKey: true, clientX: x, clientY: y, screenX: x, screenY: y, bubbles: true, cancelable: true, composed: true, view: window });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+
   // 화면 언어 기본값: 한국어.
   // 사진 편집(PhotoCraft)은 시작할 때 localStorage 의 환경설정을 읽으므로, 언어가 정해져 있지 않으면 미리 "ko"로 적어 둠.
   // (사용자가 설정에서 다른 언어를 고르면 그 값이 저장되어 그대로 씀. 동영상 편집은 film-bridge.js, 사진 정리는 아래)

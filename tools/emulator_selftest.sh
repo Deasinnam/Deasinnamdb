@@ -34,7 +34,7 @@ if grep -q '덜누름 워크 첫 화면으로' ui-office.xml; then
 else
   echo "홈 버튼 실패 (버튼 없음)"; fail=1
 fi
-adb logcat -d -s IEUM_SELFTEST:I IeumNode:* > selftest-office${SUF}.txt
+adb logcat -d -s IEUM_SELFTEST:I IeumNode:* IEUM_PAGE:I > selftest-office${SUF}.txt
 echo "===== AI 로그인 서버 연결 (앱 안 Node의 HTTPS) ====="
 nc=$(grep -o "IEUM_NETCHECK .*" selftest-office${SUF}.txt | head -1)
 echo "${nc:-IEUM_NETCHECK 기록 없음}"
@@ -48,6 +48,8 @@ if grep -q "DONE all" selftest-office${SUF}.txt && [ "$ok" -ge 6 ]; then echo "�
   grep IeumNode selftest-office${SUF}.txt | tail -40
   adb logcat -d -b crash | tail -40
 fi
+# 엑셀 보기 모드 (1.0.14): 점검용 엑셀은 보기 모드로 열림
+if grep -q "IEUM_PAGE: sheets view-mode on" selftest-office${SUF}.txt; then echo "엑셀 보기 모드 통과"; else echo "엑셀 보기 모드 실패 (보기 모드 표시 없음)"; fail=1; fi
 adb shell am force-stop "$PKG"
 
 # ---------- 사람이 누르는 길 그대로: 첫 화면 → 문서 → 새 워드·엑셀·파워포인트·마인드맵 ----------

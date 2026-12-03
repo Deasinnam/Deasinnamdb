@@ -123,11 +123,25 @@
     runDiag();
   });
 
+  // 엑셀 보기 모드 (1.0.14): 이미 있는 엑셀 파일은 먼저 보기 모드로 열고, 편집기 위쪽 [편집하기]로 바로 편집.
+  // 첫 화면의 "엑셀은 편집 화면으로 바로 열기"를 켜면 예전처럼 곧바로 편집 화면.
+  const VIEW_KEY = "dn.sheets.openEdit";
+  function sheetsOpenEdit() { try { return localStorage.getItem(VIEW_KEY) === "1"; } catch (_) { return false; } }
+  const viewBox = document.getElementById("sheets-edit-first");
+  if (viewBox) {
+    viewBox.checked = sheetsOpenEdit();
+    viewBox.addEventListener("change", () => {
+      try { localStorage.setItem(VIEW_KEY, viewBox.checked ? "1" : "0"); } catch (_) {}
+      toast(viewBox.checked ? "엑셀 파일을 편집 화면으로 바로 엽니다" : "엑셀 파일을 보기 모드로 먼저 엽니다");
+    });
+  }
+
   async function openInEngine(mod, path, name, replace) {
     busy("문서 엔진에서 여는 중…");
     try {
       const r = await engineRequest({ t: "open", module: mod, path: path || undefined }, engineStatus);
-      const url = "../modules/" + mod + "/index.html?s=" + encodeURIComponent(r.session) + "&name=" + encodeURIComponent(name || "");
+      const view = mod === "sheets" && path && !sheetsOpenEdit() ? "&view=1" : "";
+      const url = "../modules/" + mod + "/index.html?s=" + encodeURIComponent(r.session) + "&name=" + encodeURIComponent(name || "") + view;
       if (replace) location.replace(url); else location.href = url;
     } catch (e) {
       busy("");
@@ -340,7 +354,7 @@
     if (!item) { call("selftestReport", "DONE", "all"); return; }
     try {
       const r = await engineRequest({ t: "open", module: item.module, path: item.path });
-      location.href = "../modules/" + item.module + "/index.html?s=" + encodeURIComponent(r.session) + "&name=x&selftest=" + i;
+      location.href = "../modules/" + item.module + "/index.html?s=" + encodeURIComponent(r.session) + "&name=x&selftest=" + i + (item.module === "sheets" ? "&view=1" : "");   // 엑셀은 보기 모드로 점검 (1.0.14)
     } catch (e) {
       call("selftestReport", item.module, "fail open: " + e.message);
       location.replace("index.html?selftest=" + (i + 1));

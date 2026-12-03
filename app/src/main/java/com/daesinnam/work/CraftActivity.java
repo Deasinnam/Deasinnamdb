@@ -143,6 +143,7 @@ public abstract class CraftActivity extends ComponentActivity {
 
         FrameLayout root = new FrameLayout(this);
         web = new WebView(this);
+        CtrlWheel.install(web);   // Ctrl + 마우스 휠 확대 · 축소 (1.0.14)
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);

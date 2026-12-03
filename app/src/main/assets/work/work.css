@@ -45,3 +45,5 @@ footer a { color: var(--brand); text-decoration: none; font-size: 14px; }
 .doc-page a { color: var(--brand); }
 .doc-page .muted { color: var(--muted); font-size: 13px; }
 .back { display: inline-block; margin-bottom: 8px; color: var(--brand); text-decoration: none; }
+
+.top .ver { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--brand); border: 1px solid currentColor; }

@@ -175,6 +175,11 @@ def main() -> None:
         ("{{FILM_VER}}", ver.get("film", "?"), True), ("{{NODE_VER}}", ver.get("node", "?"), True),
         ("{{LIGHT_VER}}", ver.get("light", "?"), True), ("{{SOUND_VER}}", ver.get("sound", "?"), True),
     ], "about.html")
+    # 첫 화면(덜누름 워크 · 문서 첫 화면)에서도 쓰는 버전을 바로 볼 수 있게 (1.0.14)
+    replace_all(WORK / "index.html", [("{{APP_VERSION}}", a.app_version, True)], "work/index.html")
+    office_home = WORK.parent / "www" / "home" / "index.html"
+    if office_home.is_file():
+        replace_all(office_home, [("{{APP_VERSION}}", a.app_version, True), ("{{OFFICE_VER}}", ver.get("office", "?"), True)], "www/home/index.html")
     # 문제 진단 화면에 보이는 빌드 번호
     (WORK.parent / "build.txt").write_text(f"{a.build} ({ver.get('office', '?')}, node {ver.get('node', '?')})\n", encoding="utf-8")
     print("덜누름 워크 에셋 완료:", ", ".join(f"{k} {v}" for k, v in ver.items()))

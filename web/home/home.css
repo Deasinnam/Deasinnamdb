@@ -47,3 +47,7 @@ footer a { color: var(--accent); }
 .row button.solid { background:var(--accent); border-color:var(--accent); color:#fff; }
 .row button[disabled] { opacity:.5; }
 #busy { flex-direction:column; gap:10px; text-align:center; padding:24px; }
+
+.ver { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.switch { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 6px 0; cursor: pointer; }
+.switch input { width: 20px; height: 20px; accent-color: var(--accent); }
