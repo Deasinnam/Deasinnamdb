@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-04T16:34:31+09:00",
+ "updated": "2026-12-04T16:41:25+09:00",
  "apps": {
+  "sagwa": {
+   "version": "0.2.0",
+   "date": "2026.12.04",
+   "note": "첫 공개 — 이름 덜누름 사과 런처. 아이패드식 홈 화면 · 위젯 · 폴더, 마우스를 올리면 커지는 독, 앱 보관함(초성 검색), Spotlight 검색, 제어 센터 · 알림 센터, ••• 멀티태스킹(나란히 · 창 · 닫기), ⌘ 단축키, 키보드 연결 시 화면 자판 숨기기",
+   "page": "https://deolnureum.com/sagwa/",
+   "changes": "https://deolnureum.com/releases/"
+  },
   "dex": {
    "version": "0.8.2",
    "date": "2026.12.04",
