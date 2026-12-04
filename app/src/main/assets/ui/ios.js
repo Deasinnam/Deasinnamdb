@@ -1,4 +1,4 @@
-/* 덜누름 사과 — iPadOS 느낌 홈 화면
+/* 덜누름 사과 런처 — iPadOS 느낌 홈 화면
  * 홈 화면 페이지(위젯 · 앱 · 폴더) · 독(최근 앱) · 앱 보관함 · Spotlight · 제어 센터 · 알림 센터 ·
  * 편집(흔들기 · 옮기기 · 폴더 만들기) · 설정(iPad 설정 앱 모양). 기기 일은 Android.* (MainActivity.Bridge). */
 (function () {
@@ -621,7 +621,7 @@
       hits.forEach(function (a) { spotItems.push({ app: a }); });
       sets.forEach(function (s) { spotItems.push({ set: s }); });
       if (hits.length) html += '<div class="h">' + (hits.length === 1 ? "상위 히트" : "앱") + "</div>" + hits.map(function (a, i) { return '<button type="button" class="lrow' + (i === 0 ? " sel" : "") + '" data-s="' + i + '"><img src="' + icon(a) + '" alt="">' + esc(a.label) + "<small>앱</small></button>"; }).join("");
-      if (sets.length) html += '<div class="h">설정</div>' + sets.map(function (s, j) { var i = hits.length + j; return '<button type="button" class="lrow' + (i === 0 ? " sel" : "") + '" data-s="' + i + '"><span style="width:40px;text-align:center">⚙︎</span>' + esc(s[0]) + "<small>덜누름 사과</small></button>"; }).join("");
+      if (sets.length) html += '<div class="h">설정</div>' + sets.map(function (s, j) { var i = hits.length + j; return '<button type="button" class="lrow' + (i === 0 ? " sel" : "") + '" data-s="' + i + '"><span style="width:40px;text-align:center">⚙︎</span>' + esc(s[0]) + "<small>덜누름 사과 런처</small></button>"; }).join("");
       if (!spotItems.length) html = '<div class="h">\'' + esc(q) + "'에 대한 결과 없음</div>";
     }
     $("spotRes").innerHTML = html;
@@ -702,7 +702,7 @@
     var now = new Date(), n = A ? J(A.notis(), {}) : { access: true, items: [{ key: "a", pkg: "com.google.android.gm", app: "Gmail", title: "김대리", text: "회의 자료 첨부했습니다.", time: Date.now() - 3e5, clear: true }] };
     var items = n.items || [];
     var html = '<div class="nc-time"><div class="d">' + now.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" }) + '</div><div class="t">' + now.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", hour12: false }) + '</div></div><div class="nc-list"><div class="nc-h"><span>알림 센터</span>' + (items.length ? '<button type="button" data-n="all" aria-label="모두 지우기">✕</button>' : "") + "</div>";
-    if (!n.access) html += '<button type="button" class="ncard" data-n="perm"><div class="tx"><b>알림을 여기서 보려면</b><p>알림 접근에서 \'덜누름 사과 알림 센터\'를 켜 주세요. 보여 주기만 하고 저장 · 전송하지 않아요.</p></div></button>';
+    if (!n.access) html += '<button type="button" class="ncard" data-n="perm"><div class="tx"><b>알림을 여기서 보려면</b><p>알림 접근에서 \'덜누름 사과 런처 알림 센터\'를 켜 주세요. 보여 주기만 하고 저장 · 전송하지 않아요.</p></div></button>';
     else if (!items.length) html += '<div class="nc-empty">알림 없음</div>';
     html += items.map(function (x) {
       var a = byPkg(x.pkg), m = Math.round((Date.now() - x.time) / 60000);
@@ -754,9 +754,9 @@
     var q = A ? J(A.quick(), {}) : {}, nn = A ? J(A.notis(), {}) : {}, f = A ? J(A.fsRoots(), {}) : {};
     switch (setCur) {
       case "general":
-        h = grp("", [row("이름", '<span class="v">덜누름 사과</span>'), row("버전", '<span class="v">' + esc(info.version || "") + "</span>"), row("기기", '<span class="v">' + esc(info.model || "") + "</span>"), row("안드로이드", '<span class="v">' + esc(info.android || "") + "</span>")]) +
-          grp("홈 앱", [row("덜누름 사과를 홈 앱으로", stat(info.defaultHome, "사용 중", "아님"), "홈 단추를 누르면 이 화면이 나와요"), info.defaultHome ? "" : act("홈 앱 고르기", "home")], "원래 홈으로 돌아가려면 같은 곳에서 다시 고르면 돼요.") +
-          grp("", [act("안드로이드 설정 열기", "android")], "덜누름 사과는 인터넷 권한이 없어요. 홈 화면 배치 · 설정은 이 기기 안에만 저장돼요.");
+        h = grp("", [row("이름", '<span class="v">덜누름 사과 런처</span>'), row("버전", '<span class="v">' + esc(info.version || "") + "</span>"), row("기기", '<span class="v">' + esc(info.model || "") + "</span>"), row("안드로이드", '<span class="v">' + esc(info.android || "") + "</span>")]) +
+          grp("홈 앱", [row("덜누름 사과 런처를 홈 앱으로", stat(info.defaultHome, "사용 중", "아님"), "홈 단추를 누르면 이 화면이 나와요"), info.defaultHome ? "" : act("홈 앱 고르기", "home")], "원래 홈으로 돌아가려면 같은 곳에서 다시 고르면 돼요.") +
+          grp("", [act("안드로이드 설정 열기", "android")], "덜누름 사과 런처는 인터넷 권한이 없어요. 홈 화면 배치 · 설정은 이 기기 안에만 저장돼요.");
         break;
       case "home":
         h = grp("화면 크기", ['<div class="sr"><div class="seg grow">' + [["아주 작게", .65], ["작게", .8], ["보통", .9], ["크게", 1]].map(function (z) { return '<button type="button" data-zoom="' + z[1] + '"' + (zoom === z[1] ? ' class="on"' : "") + ">" + z[0] + "</button>"; }).join("") + "</div></div>"], "아이콘 · 글자 · 독 크기를 함께 바꿔요. 기본은 '작게'예요.") +
@@ -786,23 +786,23 @@
           info.a11y || info.overlay ? "" : act("다른 앱 위에 표시 허용", "overlay"),
           info.a11y ? "" : row("사용 정보 접근 (선택)", stat(info.usage, "허용됨", "허용 안 됨"), "맨 앞 앱 이름을 정확히 알기"),
           info.a11y || info.usage ? "" : act("사용 정보 접근 허용", "usage"),
-          info.a11y ? "" : act("모든 기능: 접근성 설정 열기 → '덜누름 사과 멀티태스킹' 켜기", "a11y"),
+          info.a11y ? "" : act("모든 기능: 접근성 설정 열기 → '덜누름 사과 런처 멀티태스킹' 켜기", "a11y"),
           info.a11y ? "" : act("'제한된 설정'으로 막히면: 앱 정보 열기 → ⋮ → 제한된 설정 허용", "appinfo")],
           "창 위치 · 앱 이름만 확인하고 화면 내용은 읽지 않아요. 접근성이 없으면 ✕는 '내리기'로 동작해요.") +
           grp("스테이지 매니저 (창으로 쓰기)", [row("앱을 창으로 띄우기 (자유 창)", ff ? stat(true) : stat(false, "", ffSet || SETTING_RESTART.ff ? "다시 시작 필요" : "꺼짐")),
             can ? act(ffSet ? "자유 창 다시 켜기" : "자유 창 켜기", "ff-on") : act("개발자 옵션 열기", "dev"),
             row("스테이지 매니저", sw(stage(), "stage"), "켜면 홈에서 연 앱이 창으로 열려요")],
           can ? "켠 뒤 태블릿을 다시 시작하면 적용돼요." : "개발자 옵션 → <b>자유 형식 창 사용</b> · <b>앱 크기 조정 강제 허용</b> 켜기 → 다시 시작") +
-          grp("Shizuku", [row("Shizuku 연결", sh.granted ? stat(true, "연결됨") : '<span class="no">' + (sh.running ? "허락 필요" : sh.installed ? "꺼져 있음" : "설치 안 됨") + "</span>", "창 끌어 옮기기 · 크기 손잡이 · 바로 닫기 · 해상도 · 숨은 설정 켜기"), sh.granted ? "" : act(sh.running ? "덜누름 사과 허락하기" : "Shizuku 열기 · 설치", "shizuku"),
+          grp("Shizuku", [row("Shizuku 연결", sh.granted ? stat(true, "연결됨") : '<span class="no">' + (sh.running ? "허락 필요" : sh.installed ? "꺼져 있음" : "설치 안 됨") + "</span>", "창 끌어 옮기기 · 크기 손잡이 · 바로 닫기 · 해상도 · 숨은 설정 켜기"), sh.granted ? "" : act(sh.running ? "덜누름 사과 런처 허락하기" : "Shizuku 열기 · 설치", "shizuku"),
             can ? act(info.sysCaption ? "안드로이드 자체 창 막대 끄기" : "안드로이드 자체 창 막대 켜기 시도 (14 이상)", "sys") : "",
             can && !info.a11y && !info.overlay ? act("접근성 없이: 다른 앱 위에 표시 허용", "overlay") : ""]) +
           (SETTING_RESTART.ff || (ffSet && !ff) ? grp("", [can ? act("지금 다시 시작", "reboot", true) : row("태블릿을 다시 시작하면 적용돼요", "")]) : "");
         break;
       case "keys":
-        h = grp("", [row("키보드 단축키 사용", sw(A ? A.getPref("shortcuts", true) : true, "shortcuts"), info.a11y ? "" : "접근성의 '덜누름 사과 멀티태스킹'을 켜야 동작해요")]) +
+        h = grp("", [row("키보드 단축키 사용", sw(A ? A.getPref("shortcuts", true) : true, "shortcuts"), info.a11y ? "" : "접근성의 '덜누름 사과 런처 멀티태스킹'을 켜야 동작해요")]) +
           grp("화면 자판", [row("실물 키보드", stat(kbd, "연결됨", "없음")),
             (info.shizuku || {}).granted ? row("키보드 연결 시 화면 자판 숨기기 (모든 앱)", sw(!info.imeHard, "imeHide")) : act("키보드 설정 열기 → 물리 키보드 → 화면 키보드 표시 끄기", "hardkbd")],
-            "덜누름 사과 안의 검색창은 키보드가 연결돼 있으면 화면 자판을 띄우지 않아요.") +
+            "덜누름 사과 런처 안의 검색창은 키보드가 연결돼 있으면 화면 자판을 띄우지 않아요.") +
           '<div class="sg-h">⌘ = 키보드의 윈도우(⊞) · 메타 키</div><div class="sg"><table class="keys">' +
           [["⌘ + 스페이스", "Spotlight 검색"], ["⌘ + H", "홈 화면"], ["⌘ + Tab", "앱 전환기"], ["⌘ + Q", "앱 닫기"], ["⌘ + ← →", "Split View 왼쪽 · 오른쪽"], ["⌘ + ↑", "창 크게"], ["⌘ + ↓", "홈으로"],
            ["⌘ + Shift + A", "앱 보관함"], ["⌘ + Shift + C", "제어 센터"], ["⌘ + Shift + N", "알림 센터"], ["⌘ + Shift + 3 / 4", "화면 캡처"], ["⌘ + L", "화면 잠금"], ["⌘ + ,", "설정"]]
@@ -812,12 +812,12 @@
         h = grp("", [row("알림 접근", stat(nn.access, "허용됨", "허용 안 됨"), "알림 센터 · 앱 아이콘 숫자 배지 · 집중 모드"), nn.access ? "" : act("허용하기", "noti"),
           row("시스템 설정 수정", stat(q.canWrite, "허용됨", "허용 안 됨"), "밝기 · 회전 잠금"), q.canWrite ? "" : act("허용하기", "write"),
           row("접근성: 멀티태스킹", stat(info.a11y, "켜짐", "꺼짐"), "••• 단추 · 단축키 · 화면 잠금 · 캡처"), info.a11y ? "" : act("켜기", "a11y")]) +
-          grp("노트북처럼", [row("키보드를 떼면 화면 잠그기", sw(A ? A.getPref("lockOnKbd", false) : false, "lockOnKbd"))], "덜누름 사과는 인터넷 권한이 없어 어떤 정보도 밖으로 보내지 않아요.");
+          grp("노트북처럼", [row("키보드를 떼면 화면 잠그기", sw(A ? A.getPref("lockOnKbd", false) : false, "lockOnKbd"))], "덜누름 사과 런처는 인터넷 권한이 없어 어떤 정보도 밖으로 보내지 않아요.");
         break;
       case "conn":
         var tvd = (info.displays || []).filter(function (d) { return d.tv; })[0], mon = s.force_desktop_mode_on_external_displays === 1;
         h = grp("TV에 무선 연결 (AirPlay 대신 Miracast)", [row("연결 상태", tvd ? stat(true, "연결됨 · " + tvd.w + "×" + tvd.h) : stat(false, "", "연결 안 됨"), "TV에서 화면 미러링(삼성: 소스 → 화면 미러링 · LG: Screen Share)을 켜고 같은 와이파이에서"), act(tvd ? "연결 끊기 · 다른 TV" : "TV 찾기", "cast")]) +
-          grp("외부 모니터 · TV에 따로 홈 화면", [row("외부 화면 데스크톱 모드", mon ? stat(true) : stat(false)), can ? act(mon ? "다시 켜기" : "켜기", "mon-on") : act("개발자 옵션 열기", "dev")], "켜고 다시 시작하면 USB-C 모니터 · 무선 TV에 덜누름 사과 홈 화면이 따로 떠요.") +
+          grp("외부 모니터 · TV에 따로 홈 화면", [row("외부 화면 데스크톱 모드", mon ? stat(true) : stat(false)), can ? act(mon ? "다시 켜기" : "켜기", "mon-on") : act("개발자 옵션 열기", "dev")], "켜고 다시 시작하면 USB-C 모니터 · 무선 TV에 덜누름 사과 런처 홈 화면이 따로 떠요.") +
           grp("연결된 화면", (info.displays || []).map(function (d) { return row(d.main ? "태블릿" : d.tv ? "무선 TV" : "화면 #" + d.id, '<span class="v">' + d.w + "×" + d.h + (d.here ? " · 지금 여기" : "") + "</span>"); }));
         break;
     }
@@ -935,7 +935,7 @@
   function firstRun() {
     if (load("welcomed", false) || SELFTEST) return;
     save("welcomed", true);
-    alertBox({ title: "덜누름 사과에 오신 것을 환영해요", text: "홈 앱으로 고르고, 접근성에서 '덜누름 사과 멀티태스킹'을 켜면 앱 위 ••• 단추와 ⌘ 단축키를 쓸 수 있어요. 화면 위에서 아래로 쓸면 알림 센터(왼쪽) · 제어 센터(오른쪽), 가운데를 아래로 쓸면 검색이에요.",
+    alertBox({ title: "덜누름 사과 런처에 오신 것을 환영해요", text: "홈 앱으로 고르고, 접근성에서 '덜누름 사과 런처 멀티태스킹'을 켜면 앱 위 ••• 단추와 ⌘ 단축키를 쓸 수 있어요. 화면 위에서 아래로 쓸면 알림 센터(왼쪽) · 제어 센터(오른쪽), 가운데를 아래로 쓸면 검색이에요.",
       buttons: [{ t: "설정 열기", bold: true }, { t: "나중에", cancel: true }] }).then(function (r) { if (r) openSettings("multi"); });
   }
 

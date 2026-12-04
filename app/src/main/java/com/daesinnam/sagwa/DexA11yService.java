@@ -130,7 +130,7 @@ public class DexA11yService extends AccessibilityService {
     // ───────── 키보드 단축키 ─────────
     private boolean metaDown;
 
-    /** 덜누름 사과 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
+    /** 덜누름 사과 런처 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
     void dexCmd(String cmd) {
         try {
             startActivity(new Intent(this, MainActivity.class).putExtra("dex.cmd", cmd)

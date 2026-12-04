@@ -1,4 +1,4 @@
-name: Build 덜누름 사과 APK
+name: Build 덜누름 사과 런처 APK
 
 # 사이트에는 올리지 않습니다. 시험용 APK와 점검 기록만 GitHub 미리보기 릴리스(sagwa-preview · sagwa-ci)에 남깁니다.
 on:
@@ -62,7 +62,7 @@ jobs:
         run: |
           gh release delete sagwa-ci --yes --cleanup-tag || true
           gh release create sagwa-ci $(find . -maxdepth 1 -size +0 \( -name 'dex-screen-*.png' -o -name selftest-result.txt -o -name logcat-dex.txt -o -name crash.txt -o -name activities.txt \) | sort) --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "덜누름 사과 자동 점검 기록" --notes "빌드 ${{ github.run_number }}"
+            --title "덜누름 사과 런처 자동 점검 기록" --notes "빌드 ${{ github.run_number }}"
 
       - name: 서명 키 준비
         env:
@@ -86,7 +86,7 @@ jobs:
           rm -f "$RUNNER_TEMP/release.p12"
           cp app/build/outputs/apk/$VARIANT/*.apk DeolnureumSagwa.apk
 
-      # 사이트 내려받기 표에는 넣지 않습니다. 관리자가 직접 받아 시험하는 미리보기 릴리스입니다.
+      # 관리자가 직접 받아 시험하는 미리보기 릴리스입니다.
       - name: 미리보기 릴리스에 APK 올리기 (sagwa-preview)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,4 +94,22 @@ jobs:
           VER=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
           gh release delete sagwa-preview --yes --cleanup-tag || true
           gh release create sagwa-preview DeolnureumSagwa.apk --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "덜누름 사과 $VER (미리보기 · 사이트 미공개)" --notes "관리자 시험용. 빌드 ${{ github.run_number }} ($VARIANT)"
+            --title "덜누름 사과 런처 $VER (미리보기)" --notes "관리자 시험용. 빌드 ${{ github.run_number }} ($VARIANT)"
+
+      # 사이트(앱센터) 내려받기: sagwa-latest(늘 최신) + sagwa-v<버전>(버전별). 서명된 release 빌드일 때만.
+      - name: 사이트 내려받기 릴리스 (sagwa-latest · sagwa-v버전)
+        if: env.VARIANT == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
+          cp DeolnureumSagwa.apk "DeolnureumSagwa-$VER.apk"
+          if ! gh release view "sagwa-v$VER" >/dev/null 2>&1; then
+            gh release create "sagwa-v$VER" "DeolnureumSagwa-$VER.apk" --target "$GITHUB_SHA" --latest=false \
+              --title "덜누름 사과 런처 $VER" --notes "덜누름 사과 런처 $VER · https://deolnureum.com/sagwa/"
+          else
+            gh release upload "sagwa-v$VER" "DeolnureumSagwa-$VER.apk" --clobber
+          fi
+          gh release delete sagwa-latest --yes --cleanup-tag || true
+          gh release create sagwa-latest DeolnureumSagwa.apk --target "$GITHUB_SHA" --latest=false \
+            --title "덜누름 사과 런처 (최신 $VER)" --notes "사이트 내려받기용 최신판 · https://deolnureum.com/sagwa/"

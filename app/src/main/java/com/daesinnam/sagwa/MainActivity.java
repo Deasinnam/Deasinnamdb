@@ -62,7 +62,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 덜누름 사과 — 덱스(DeX)가 없는 일반 안드로이드 태블릿을 데스크톱처럼.
+ * 덜누름 사과 런처 — 덱스(DeX)가 없는 일반 안드로이드 태블릿을 데스크톱처럼.
  *
  *  · 태블릿 화면: 홈 앱(런처)으로 작업 표시줄 · 앱 서랍 · 바탕화면 아이콘 · 창으로 열기
  *  · 외부 모니터: "보조 디스플레이에서 데스크톱 모드"를 켜 두면 모니터마다 DisplayHomeActivity가 따로 뜨고,
@@ -768,7 +768,7 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("ok", out != null && out.contains("done"));
             });
         }
-        /** 덜누름 사과를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */
+        /** 덜누름 사과 런처를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */
         @JavascriptInterface public void toFront() {
             main.post(() -> { try { startActivity(new Intent(MainActivity.this, MainActivity.this.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) { } });
         }

@@ -430,7 +430,7 @@ final class WindowBar {
             case "split": {
                 if (a11y != null && a11y.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { later(); return; }
                 if (a11y == null && Shizu.granted()) { worker.submit(() -> Shizu.run("input keyevent KEYCODE_APP_SWITCH", 1500)); return; }
-                toast("나란히 보기는 접근성의 '덜누름 사과 멀티태스킹'를 켜야 돼요");
+                toast("나란히 보기는 접근성의 '덜누름 사과 런처 멀티태스킹'를 켜야 돼요");
                 return;
             }
             case "window": case "full": {
@@ -492,7 +492,7 @@ final class WindowBar {
         }
         boolean ff = ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)
                 || Settings.Global.getInt(ctx.getContentResolver(), "enable_freeform_support", 0) == 1;
-        if (window && !ff) { toast("창 모드가 꺼져 있어요 · 덜누름 사과 설정의 자유 창을 켜 주세요"); return; }
+        if (window && !ff) { toast("창 모드가 꺼져 있어요 · 덜누름 사과 런처 설정의 자유 창을 켜 주세요"); return; }
         if (window && Shizu.granted() && cur != null) {
             // Shizuku: 이미 떠 있는 작업을 바로 창으로 바꿔 보기
             Target t = cur;

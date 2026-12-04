@@ -1,4 +1,4 @@
-# 덜누름 사과 (com.daesinnam.sagwa)
+# 덜누름 사과 런처 (com.daesinnam.sagwa)
 
 일반 안드로이드 태블릿을 iPadOS 느낌으로 쓰는 홈 화면 앱. 덜누름 덱스와 같은 최적화(화면 크기 0.8 · 해상도 · 자유 창 · Shizuku · 외부 모니터 · TV 무선 연결)를 그대로 씁니다.
 
