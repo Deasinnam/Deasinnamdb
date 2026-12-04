@@ -1115,6 +1115,11 @@ body[data-view="home"] { background: #f6f5f1; }
 .hm-big-card.is-table .hm-big-tx h2 em, .hm-big-card.is-table .hm-big-tx li b { color: #f0c58a; }
 .hm-big-card.is-table .hm-big-act .go { background: #e0a25e; color: #111; }
 .hm-big-card.is-table .hm-big-tx p b { color: #fff; }
+.hm-big-card.is-dex { background: radial-gradient(120% 120% at 0% 0%, #1c2550 0%, #0e1018 58%); }
+.hm-big-card.is-dex .hm-big-tx h2 em, .hm-big-card.is-dex .hm-big-tx li b { color: #93b4ff; }
+.hm-big-card.is-dex .hm-big-act .go { background: #6d8dff; color: #fff; }
+.hm-big-card.is-dex .hm-big-tx p b { color: #fff; }
+.al-info small .hm-newver, .amp-eyebrow .hm-newver { display: inline-flex; width: auto; align-self: flex-start; height: 20px; font-size: 11px; margin-right: 6px; vertical-align: middle; }
 .hm-big-card.is-comm { background: radial-gradient(120% 120% at 0% 0%, #0f2e26 0%, #0f1312 58%); }
 .hm-big-card.is-comm .hm-big-tx h2 em, .hm-big-card.is-comm .hm-big-tx li b { color: #6ee7b7; }
 .hm-big-card.is-comm .hm-big-act .go { background: #34d399; color: #111; }
@@ -1435,6 +1440,29 @@ header.top nav a.nav-comm::after { opacity: .85; }
   <!-- 대표 업데이트 소식: 옆으로 넘겨 보기 (새 소식은 hm-big-track 맨 앞에 카드 하나, 점 단추도 하나 추가) -->
   <section class="wrap hm-big" aria-roledescription="회전 소식" aria-label="대표 업데이트 소식">
     <div class="hm-big-track" id="hmBigTrack" tabindex="0">
+    <div class="hm-big-card is-dex" id="hmBig-dex" role="group" aria-roledescription="소식" aria-label="새로 나옴 · 덜누름 Dex 런처">
+      <div class="hm-big-shots" data-rotate>
+        <img class="on" src="media/app-dex-start.jpg?v=1204b" alt="실제 태블릿의 덜누름 Dex 런처: 바탕화면 아이콘과 가운데 시작 메뉴, 아래 작업 표시줄" loading="lazy" data-tag="새로 나옴 · 시작 메뉴">
+        <img src="media/app-dex-tv.jpg?v=1204b" alt="작업 표시줄의 무선 연결 메뉴: TV 찾아 연결하기 · 송출 해상도 · 연결 방법" loading="lazy" data-tag="TV 무선 미러링">
+        <img src="media/app-dex-qs.jpg?v=1204b" alt="빠른 설정: 와이파이 · 블루투스 · 방해 금지 · 손전등 · 자동 회전 · 절전 모드, 밝기 · 소리, 배터리" loading="lazy" data-tag="빠른 설정">
+        <img src="media/app-dex-all.jpg?v=1204b" alt="시작 메뉴의 모든 앱 목록" loading="lazy" data-tag="모든 앱">
+        <span class="tag">새로 나옴 · 시작 메뉴</span>
+      </div>
+      <div class="hm-big-tx">
+        <span class="hm-chip hm-c-hot">새로 나옴 · 덜누름 Dex 런처</span>
+        <h2>DeX 없는 태블릿을,<br><em>노트북</em>처럼.</h2>
+        <p>삼성 DeX가 없는 안드로이드 태블릿을 윈도우 11처럼 쓰는 <b>덜누름 Dex 런처</b>가 나왔어요. 시작 메뉴와 작업 표시줄, 창으로 뜨는 앱, 화면 분할에 스마트 TV 무선 미러링까지.</p>
+        <ul>
+          <li><b>01</b><span>윈도우 11식 시작 메뉴 · 작업 표시줄 · 바탕화면</span></li>
+          <li><b>02</b><span>앱 창 막대 — 최소화 · 나란히 · 창으로 · 닫기</span></li>
+          <li><b>03</b><span>화면 분할 최대 3개</span></li>
+          <li><b>04</b><span>TV 무선 미러링 · 송출 해상도 720p ~ 4K</span></li>
+          <li><b>05</b><span>키보드 · 마우스 단축키, 키보드가 붙으면 화면 자판 숨기기</span></li>
+        </ul>
+        <div class="hm-big-act"><a class="go" href="#app-dex">무료로 받기 · 자세히 ›</a><a class="more" href="#feedback" data-fb-app="덜누름 Dex 런처">의견 보내기</a></div>
+        <p class="hm-big-note">실제 태블릿 화면이에요. 안드로이드 10 이상 태블릿에서 쓸 수 있어요.</p>
+      </div>
+    </div>
     <div class="hm-big-card is-work" id="hmBig-work" role="group" aria-roledescription="소식" aria-label="덜누름 워크 1.0.14">
       <div class="hm-big-shots" data-rotate>
         <img class="on" src="media/work-1014-view.webp" alt="엑셀 보기 모드: 위쪽 가운데 보기 모드 표시와 편집하기 단추, 리본 없이 표만 보이는 화면" loading="lazy" data-tag="NEW · 엑셀 보기 모드">
@@ -1539,11 +1567,12 @@ header.top nav a.nav-comm::after { opacity: .85; }
     </div>
     <div class="hm-big-bar">
       <div class="hm-big-dots" role="tablist" aria-label="소식 고르기">
-        <button type="button" role="tab" data-go="0" aria-current="true"><i></i><span>덜누름 워크 1.0.14 · 보기 모드</span></button>
-        <button type="button" role="tab" data-go="1"><i></i><span>덜누름 커뮤니티 오픈</span></button>
-        <button type="button" role="tab" data-go="2"><i></i><span>덜누름 테이블 · 관리비 0원</span></button>
-        <button type="button" role="tab" data-go="3"><i></i><span>스피드미터 1.98</span></button>
-        <button type="button" role="tab" data-go="4"><i></i><span>안드로이드 8 · 새 아이콘</span></button>
+        <button type="button" role="tab" data-go="0" aria-current="true"><i></i><span>새로 나옴 · 덜누름 Dex 런처</span></button>
+        <button type="button" role="tab" data-go="1"><i></i><span>덜누름 워크 1.0.14 · 보기 모드</span></button>
+        <button type="button" role="tab" data-go="2"><i></i><span>덜누름 커뮤니티 오픈</span></button>
+        <button type="button" role="tab" data-go="3"><i></i><span>덜누름 테이블 · 관리비 0원</span></button>
+        <button type="button" role="tab" data-go="4"><i></i><span>스피드미터 1.98</span></button>
+        <button type="button" role="tab" data-go="5"><i></i><span>안드로이드 8 · 새 아이콘</span></button>
       </div>
       <div class="hm-big-nav"><button type="button" data-step="-1" aria-label="이전 소식">‹</button><button type="button" data-step="1" aria-label="다음 소식">›</button></div>
     </div>
@@ -1597,6 +1626,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
     </div>
     <p class="hm-empty" id="hmEmpty" hidden>찾는 앱이 없습니다. <a href="#feedback">이런 앱이 있었으면 좋겠다고 알려 주세요</a>.</p>
     <ul class="hm-grid" id="hmGrid">
+      <li class="hm-card" data-app="app-dex" data-cat="work"><img src="media/app-dex-start.jpg?v=1204b" alt="덜누름 Dex 런처 시작 메뉴 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">새로 나옴</span><span class="hm-ver"></span></div><h3><a href="#app-dex">덜누름 Dex 런처</a></h3><p>DeX 없는 안드로이드 태블릿을 윈도우 노트북처럼. TV 무선 미러링까지.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-dex">자세히</a></div></div></li>
       <li class="hm-card hm-dark" data-app="app-speed" data-cat="drive"><img src="media/speedometer-poster.jpg" alt="대신남 스피드미터 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">11.22 오후 4시 출시</span><span class="hm-ver"></span></div><h3><a href="#app-speed">대신남 스피드미터</a></h3><p>차가 달리면 조종석 계기판이 움직입니다.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-speed">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-amp" data-cat="watch drive"><img src="media/amp-open-poster.jpg" alt="Daesinnam Amp 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-watch">보기 · 듣기</span><span class="hm-ver"></span></div><h3><a href="#app-amp">Daesinnam Amp</a></h3><p>펼쳐도, 접어도 듣기 좋은 레트로 스킨 음악 플레이어.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-amp">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-tv" data-cat="watch"><img src="media/app-tv-home2.jpg" alt="덜누름 TV 홈 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-watch">보기 · 듣기</span><span class="hm-ver"></span></div><h3><a href="#app-tv">덜누름 TV</a></h3><p>DeX 모니터를 스마트 TV처럼. 리모컨 하나로 넷플릭스 · 유튜브.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-tv">자세히</a></div></div></li>
@@ -1605,7 +1635,6 @@ header.top nav a.nav-comm::after { opacity: .85; }
       <li class="hm-card" data-app="app-pad" data-cat="fold watch"><img src="media/app-pad.jpg" alt="덜누름 패드 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-fold">폴드 꾸미기</span><span class="hm-ver"></span></div><h3><a href="#app-pad">덜누름 패드</a></h3><p>DeX 옆에 둔 폴드를 앱 버튼판과 볼륨 다이얼로.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-pad">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-desktop" data-cat="fold work"><img src="media/app-desk-poster.jpg" alt="덜누름 데스크탑앱 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-fold">폴드 꾸미기</span><span class="hm-ver"></span></div><h3><a href="#app-desktop">덜누름 데스크탑앱</a></h3><p>펼친 폴드를 PC 바탕화면처럼. 시작 메뉴 · 위젯 · 창.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-desktop">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-browser" data-cat="work"><img src="media/app-browser-poster.jpg" alt="덜누름 브라우저 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-work">일하기</span><span class="hm-ver"></span></div><h3><a href="#app-browser">덜누름 브라우저</a></h3><p>PC 화면으로 여는 브라우저. 탭 · 찾기 · 방문 기록.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-browser">자세히</a></div></div></li>
-      <li class="hm-card" data-app="app-dex" data-cat="work"><img src="media/app-dex-start.jpg?v=1204b" alt="덜누름 Dex 런처 시작 메뉴 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-work">태블릿 PC처럼</span><span class="hm-ver"></span></div><h3><a href="#app-dex">덜누름 Dex 런처</a></h3><p>DeX 없는 안드로이드 태블릿을 윈도우 노트북처럼. TV 무선 미러링까지.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-dex">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-table" data-cat="work"><img src="media/app-table-menu.jpg?v=1128" alt="덜누름 테이블 손님 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-work">가게 운영</span><span class="hm-ver"></span></div><h3><a href="#app-table">덜누름 테이블</a></h3><p>관리비 0원 키오스크. 태블릿만 있으면 바로 테이블 주문.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-table">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-localai" data-cat="work"><img src="media/app-localai-art.jpg" alt="덜누름 로컬 AI 그림" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-pc">윈도우 PC</span><span class="hm-ver"></span></div><h3><a href="#app-localai">덜누름 로컬 AI</a></h3><p>인터넷 없이 내 기기 안에서 대화 · 코딩 · 그림.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-localai">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-sseum" data-cat="work"><img src="media/dulsseum-mac.webp" alt="덜씀 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-pc">macOS</span><span class="hm-ver"></span></div><h3><a href="#app-sseum">덜씀</a></h3><p>맥의 메모리 · 저장공간 · 배터리를 버튼 하나로.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-sseum">자세히</a></div></div></li>
@@ -1763,6 +1792,11 @@ header.top nav a.nav-comm::after { opacity: .85; }
         <div class="ps-ghead"><span class="ps-gico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.5 19.4 6.4a.4.4 0 0 0-.7-.4l-1.8 3.1A11 11 0 0 0 12 8a11 11 0 0 0-4.9 1.1L5.3 6a.4.4 0 0 0-.7.4l1.8 3.1A10 10 0 0 0 1.5 17.5h21a10 10 0 0 0-4.9-8zM7 14.8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg></span><div><h3>안드로이드 앱</h3><p>갤럭시 Z 폴드 · DeX · 태블릿에 맞춘 앱 · 10개</p></div></div>
         <p class="ap-disc al-disc" role="note"><b>꼭 확인하세요</b>덜누름 앱은 일반 PC를 완벽하게 대신하지는 않습니다. 기기나 파일 형식, 웹사이트 등의 호환성에 따라 일부 기능이 동작하지 않거나 사용이 어려울 수 있습니다.</p>
         <ul class="al">
+        <li class="al-row" data-app="app-dex">
+          <a class="al-thumb" href="#app-dex" tabindex="-1" aria-hidden="true"><img src="media/app-dex-start.jpg?v=1204b" alt="" loading="lazy"></a>
+          <div class="al-info"><small><span class="hm-newver">새로 나옴</span> 태블릿 데스크톱 홈</small><b><a href="#app-dex"><img class="al-ic" src="media/icons/dex.png" alt="" width="28" height="28">덜누름 Dex 런처</a></b><span>DeX 없는 태블릿을 윈도우 11처럼. 시작 메뉴 · 작업 표시줄 · 창 · 화면 분할 · TV 무선 미러링</span><em>안드로이드 10 이상 · 태블릿</em></div>
+          <div class="al-act"><span class="al-dl"></span><a class="al-more" href="#app-dex">자세히 보기</a></div>
+        </li>
         <li class="al-row" data-app="app-amp">
           <a class="al-thumb" href="#app-amp" tabindex="-1" aria-hidden="true"><img src="media/amp-open-poster.jpg" alt="" loading="lazy"></a>
           <div class="al-info"><small>음악 플레이어</small><b><a href="#app-amp"><img class="al-ic" src="media/icons/amp.png" alt="" width="28" height="28">Daesinnam Amp</a></b><span>펼쳐도, 접어도 듣기 좋은 레트로 스킨 MP3 플레이어</span><em>안드로이드 · 폴드 최적화</em></div>
@@ -1802,11 +1836,6 @@ header.top nav a.nav-comm::after { opacity: .85; }
           <a class="al-thumb" href="#app-tv" tabindex="-1" aria-hidden="true"><img src="media/app-tv.jpg?v=1118" alt="" loading="lazy"></a>
           <div class="al-info"><small>DeX 스마트 TV</small><b><a href="#app-tv"><img class="al-ic" src="media/icons/tv.png" alt="" width="28" height="28">덜누름 TV</a></b><span>DeX로 연결한 터치 모니터를 스마트 TV처럼. 넷플릭스 · 웨이브 · 티빙 · 유튜브 · 스포티파이를 한 번에</span><em>안드로이드 · DeX 최적화</em></div>
           <div class="al-act"><span class="al-dl"><span class="al-soon">개발 중</span></span><a class="al-more" href="#app-tv">자세히 보기</a></div>
-        </li>
-        <li class="al-row" data-app="app-dex">
-          <a class="al-thumb" href="#app-dex" tabindex="-1" aria-hidden="true"><img src="media/app-dex-start.jpg?v=1204b" alt="" loading="lazy"></a>
-          <div class="al-info"><small>태블릿 데스크톱 홈</small><b><a href="#app-dex"><img class="al-ic" src="media/icons/dex.png" alt="" width="28" height="28">덜누름 Dex 런처</a></b><span>DeX 없는 태블릿을 윈도우 11처럼. 시작 메뉴 · 작업 표시줄 · 창 · 화면 분할 · TV 무선 미러링</span><em>안드로이드 10 이상 · 태블릿</em></div>
-          <div class="al-act"><span class="al-dl"></span><a class="al-more" href="#app-dex">자세히 보기</a></div>
         </li>
         <li class="al-row" data-app="app-table">
           <a class="al-thumb" href="#app-table" tabindex="-1" aria-hidden="true"><img src="media/app-table-menu.jpg?v=1128" alt="" loading="lazy"></a>
@@ -3197,7 +3226,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
     <div class="amp-wrap">
       <a class="ap-back" href="#app-center">← 앱센터</a>
       <div class="amp-copy">
-        <div class="amp-eyebrow">태블릿 데스크톱 홈</div>
+        <div class="amp-eyebrow"><span class="hm-newver">새로 나옴</span> 태블릿 데스크톱 홈</div>
         <h1 id="ap-dex-t"><img class="ap-ic" src="media/icons/dex.png" alt="" width="56" height="56">덜누름 Dex 런처</h1>
         <p class="amp-kind">삼성 DeX가 없는 안드로이드 태블릿용 데스크톱 홈 앱 · 윈도우 11처럼</p>
         <p class="amp-lead">DeX 없는 태블릿을,<br>노트북처럼.</p>
