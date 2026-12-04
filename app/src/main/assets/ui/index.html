@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>덜누름 덱스</title>
+<title>덜누름 Dex 런처</title>
 <link rel="stylesheet" href="dex.css">
 </head>
 <body>
@@ -48,7 +48,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 20h6M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <span id="monitorLabel">모니터</span>
     </button>
-    <button class="tb" id="setupBtn" type="button" aria-label="덱스 설정">
+    <button class="tb" id="setupBtn" type="button" aria-label="Dex 설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
     </button>
     </div>
@@ -86,7 +86,7 @@
     <span class="grow"></span>
     <button type="button" class="tb" id="startFiles" title="파일 탐색기 (윈도우 키+E)" aria-label="파일 탐색기"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     <button type="button" class="tb" id="drawerSettings" title="안드로이드 설정" aria-label="안드로이드 설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <button type="button" class="tb" id="drawerSetup" title="덱스 설정" aria-label="덱스 설정"><img src="dex.png" alt="" width="22" height="22"></button>
+    <button type="button" class="tb" id="drawerSetup" title="Dex 설정" aria-label="Dex 설정"><img src="dex.png" alt="" width="22" height="22"></button>
     <button type="button" class="tb" id="powerBtn" title="전원" aria-label="전원"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
 </section>
@@ -125,11 +125,11 @@
 <!-- 오른쪽 클릭 · 길게 누르기 메뉴 -->
 <div id="menu" class="menu" role="menu" hidden></div>
 
-<!-- 덱스 설정 -->
-<section id="setup" class="sheet" hidden aria-label="덱스 설정">
+<!-- Dex 설정 -->
+<section id="setup" class="sheet" hidden aria-label="Dex 설정">
   <header class="sheet-head">
     <img src="dex.png" alt="" width="40" height="40">
-    <div><strong>덱스 설정</strong><span class="small dim" id="setupSub"></span></div>
+    <div><strong>Dex 설정</strong><span class="small dim" id="setupSub"></span></div>
     <button type="button" class="x" id="setupClose" aria-label="닫기">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>

@@ -125,7 +125,7 @@ public class WindowBarService extends Service {
         worker.submit(() -> {
             WindowBar.Target top = null;
             if (!Shizu.granted()) {
-                // 가벼운 방식: 맨 앞 앱 = 사용 정보(허용 시) 또는 덱스에서 마지막으로 연 앱
+                // 가벼운 방식: 맨 앞 앱 = 사용 정보(허용 시) 또는 Dex에서 마지막으로 연 앱
                 android.content.SharedPreferences pr = getSharedPreferences("dex", MODE_PRIVATE);
                 String pkg = usageOk(this) ? usageTop() : (pr.getBoolean("dexFront", true) ? null : pr.getString("lastLaunch", null));
                 if (pkg != null && !WindowBar.isHome(this, pkg) && !pkg.equals("com.android.systemui")) {

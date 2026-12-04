@@ -1,4 +1,4 @@
-# 덜누름 덱스 (com.daesinnam.dex)
+# 덜누름 Dex 런처 (com.daesinnam.dex)
 
 DeX를 지원하지 않는 일반 안드로이드 태블릿(레노버 · 샤오미 · 원플러스 등)에서 덱스처럼 쓰는 데스크톱 홈 앱.
 

@@ -1,4 +1,4 @@
-/* 덜누름 덱스 — 윈도우 노트북처럼 쓰기
+/* 덜누름 Dex 런처 — 윈도우 노트북처럼 쓰기
  * 시작 메뉴 · 작업 표시줄(열린 앱 표시 · 미리보기 · 바탕화면 보기) · 바탕화면 자유 배치와 폴더 ·
  * 파일 탐색기 · 빠른 설정 · 알림 센터와 달력 · 작업 보기와 여러 데스크톱 · 키보드 단축키 명령 */
 (function () {
@@ -224,7 +224,7 @@
       { t: "바로 다시 시작", ic: "↻", off: !shz(), fn: function () { ask({ title: "태블릿을 다시 시작할까요?", ok: "다시 시작" }).then(function (v) { if (v != null) A.reboot(); }); } }
     ]);
   });
-  function needA11y() { D.toast("접근성에서 '덜누름 덱스 창 막대'를 켜면 쓸 수 있어요 (덱스 설정)"); }
+  function needA11y() { D.toast("접근성에서 '덜누름 Dex 런처 창 막대'를 켜면 쓸 수 있어요 (Dex 설정)"); }
 
   /* 메뉴에 붙는 항목 */
   WIN.extraItems = function (k, src) {
@@ -569,7 +569,7 @@
       if (!r) { $("fxList").innerHTML = '<div class="fx-empty">폴더를 열지 못했어요</div>'; return; }
       if (r.need === "files") {
         fx.needPerm = true;
-        $("fxList").innerHTML = '<div class="fx-empty">파일을 보려면 <b>모든 파일 접근</b>을 허용해 주세요.<br>덜누름 덱스는 인터넷 권한이 없어 파일을 밖으로 보내지 않아요.<br><br><button type="button" class="btn primary" data-perm="files">허용하러 가기</button></div>';
+        $("fxList").innerHTML = '<div class="fx-empty">파일을 보려면 <b>모든 파일 접근</b>을 허용해 주세요.<br>덜누름 Dex 런처는 인터넷 권한이 없어 파일을 밖으로 보내지 않아요.<br><br><button type="button" class="btn primary" data-perm="files">허용하러 가기</button></div>';
         $("fxFoot").textContent = "";
         return;
       }
@@ -842,7 +842,7 @@
     var n = A ? J(A.notis(), {}) : { access: true, items: [{ key: "1", pkg: "com.google.android.gm", app: "Gmail", title: "새 메일", text: "회의 자료 보내드립니다", time: Date.now() - 6e5, clear: true }] };
     var items0 = n.items || [];
     var html = '<div class="nc-head"><b>알림</b>' + (items0.length ? '<button type="button" class="link" data-n="all">모두 지우기</button>' : "") + "</div>";
-    if (!n.access) html += '<div class="noti"><b>알림을 여기서 보려면</b><p>알림 접근에서 \'덜누름 덱스 알림 센터\'를 켜 주세요. 알림은 이 화면에 보여 주기만 하고 저장하거나 보내지 않아요.</p><div style="margin-top:8px"><button type="button" class="btn primary" data-n="perm">알림 접근 허용</button></div></div>';
+    if (!n.access) html += '<div class="noti"><b>알림을 여기서 보려면</b><p>알림 접근에서 \'덜누름 Dex 런처 알림 센터\'를 켜 주세요. 알림은 이 화면에 보여 주기만 하고 저장하거나 보내지 않아요.</p><div style="margin-top:8px"><button type="button" class="btn primary" data-n="perm">알림 접근 허용</button></div></div>';
     else if (!items0.length) html += '<div class="dim small" style="padding:10px 4px 4px">새 알림 없음</div>';
     html += items0.map(function (x) {
       var a = byPkg(x.pkg);
@@ -964,7 +964,7 @@
   function openSplit(firstKey) {
     WIN.closeAll(); D.toggleDrawer(false);
     if (!info().freeform) {
-      ask({ title: "화면 분할을 쓰려면 창 모드가 필요해요", text: "덱스 설정 → <b>① 앱을 창으로 띄우기 (자유 창)</b>를 켜고 다시 시작해 주세요.", ok: "덱스 설정 열기" }).then(function (v) { if (v != null) D.openSetup(); });
+      ask({ title: "화면 분할을 쓰려면 창 모드가 필요해요", text: "Dex 설정 → <b>① 앱을 창으로 띄우기 (자유 창)</b>를 켜고 다시 시작해 주세요.", ok: "Dex 설정 열기" }).then(function (v) { if (v != null) D.openSetup(); });
       return;
     }
     split = { lay: null, keys: firstKey ? [firstKey] : [], slot: firstKey ? 1 : 0 };
@@ -1063,7 +1063,7 @@
     if (e.key === "Escape" && WIN.back()) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
-  /* ───────── 덱스 설정: 윈도우처럼 쓰기 ───────── */
+  /* ───────── Dex 설정: 윈도우처럼 쓰기 ───────── */
   WIN.setupCard = function () {
     var i = info(), q = A ? J(A.quick(), {}) : {}, n = A ? J(A.notis(), {}) : {}, f = A ? J(A.fsRoots(), {}) : {};
     var row = function (ok, name, what, btn) {
@@ -1072,14 +1072,14 @@
     var sc = A ? A.getPref("shortcuts", true) : true;
     return '<div class="card" id="winCard"><div class="row"><h3>윈도우 노트북처럼 쓰기</h3></div>' +
       '<table class="keys">' +
-      row(i.a11y, "접근성: 덜누름 덱스 창 막대", "키보드 단축키 · 앱 창 막대 · 화면 잠금 · 전원 메뉴", "a11y") +
+      row(i.a11y, "접근성: 덜누름 Dex 런처 창 막대", "키보드 단축키 · 앱 창 막대 · 화면 잠금 · 전원 메뉴", "a11y") +
       (!i.a11y && shz() ? '<tr><td></td><td><span class="small dim">접근성 화면에서 \'앱의 액세스가 거부됨\'이 뜨면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="a11yShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(f.access, "모든 파일 접근", "파일 탐색기 (윈도우 키+E)", "files") +
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
       (!n.access && shz() ? '<tr><td></td><td><span class="small dim">\'제한된 설정으로 제어됨\'이라 못 켜면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="notiShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
       '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
-      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "덱스 설정"]]
+      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "Dex 설정"]]
         .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
       '<p style="margin-top:12px"><b>Alt 키로 한/영 바꾸기</b> ' + (i.altHan !== false ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') +

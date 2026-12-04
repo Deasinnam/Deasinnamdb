@@ -3,7 +3,7 @@ package com.daesinnam.dex;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
-/** 알림 센터: 알림 목록을 덜누름 덱스 알림 패널에 보여 주기 위해서만 씁니다 (저장 · 전송 없음). */
+/** 알림 센터: 알림 목록을 덜누름 Dex 런처 알림 패널에 보여 주기 위해서만 씁니다 (저장 · 전송 없음). */
 public class DexNotiService extends NotificationListenerService {
     static volatile DexNotiService instance;
     static volatile Runnable onChange;
