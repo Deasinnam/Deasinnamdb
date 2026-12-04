@@ -27,7 +27,7 @@ import java.util.List;
  */
 public class DexA11yService extends AccessibilityService {
     static volatile DexA11yService instance;
-    /** 보이는 앱 창 (맨 앞부터) — Dex 작업 표시줄의 '열린 앱' 표시용 */
+    /** 보이는 앱 창 (맨 앞부터) — 작업 표시줄의 '열린 앱' 표시용 */
     static volatile List<String> visible = new ArrayList<>();
     static volatile String topPkg;
     static volatile Runnable onWindows;
@@ -134,7 +134,7 @@ public class DexA11yService extends AccessibilityService {
     private long altAt;
     private boolean enterEaten;
 
-    /** 덜누름 Dex 런처 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
+    /** 덜누름 PC 런처 화면으로 명령 보내기 (시작 메뉴 · 파일 탐색기 · 바탕화면 보기 …) */
     void dexCmd(String cmd) {
         try {
             startActivity(new Intent(this, MainActivity.class).putExtra("dex.cmd", cmd)

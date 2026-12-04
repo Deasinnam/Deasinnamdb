@@ -1,4 +1,4 @@
-/* 덜누름 Dex 런처 화면: 바탕화면 아이콘 · 작업 표시줄 · 앱 서랍 · 메뉴 · Dex 설정.
+/* 덜누름 PC 런처 화면: 바탕화면 아이콘 · 작업 표시줄 · 앱 서랍 · 메뉴 · 런처 설정.
  * 기기 일(앱 띄우기 · 창 목록 · 시스템 설정)은 Android.* (MainActivity.Bridge) 가 맡습니다. */
 (function () {
   "use strict";
@@ -33,7 +33,7 @@
   var pins = { bar: null, desk: null };
   // 바탕화면: kind = w1~w4(기본 색) · photo(내 사진) · system(안드로이드 배경화면), fit = 사진 맞춤, dim = 어둡게
   var wall = (function () { var w = load("wall", "w1"); return typeof w === "string" ? { kind: w, fit: false, dim: 0, v: 0 } : w; })();
-  // Dex 화면 크기 (Shizuku 없이). 기본은 PC처럼 촘촘하게 0.8
+  // 런처 화면 크기 (Shizuku 없이). 기본은 PC처럼 촘촘하게 0.8
   var zoom = +load("zoom2", 0.8) || 0.8;
   var dens = null;                                // 화면 해상도 정보 (Shizuku)
   function barPx() { return Math.round(BAR0 * zoom); }
@@ -126,11 +126,11 @@
     var need = noBar || !info.freeform || (!info.monitor && !info.defaultHome);
     if (!need || load("hintOff", false) || info.monitor) { h.hidden = true; return; }
     h.hidden = false;
-    h.innerHTML = '<button type="button" class="hint-x" data-act="hintOff" aria-label="닫기">✕</button><b>Dex를 켜 볼까요?</b><br>' + (!info.freeform ? "이 태블릿은 아직 앱을 <b>창</b>으로 띄울 수 없어요. " : "") +
+    h.innerHTML = '<button type="button" class="hint-x" data-act="hintOff" aria-label="닫기">✕</button><b>PC 런처를 켜 볼까요?</b><br>' + (!info.freeform ? "이 태블릿은 아직 앱을 <b>창</b>으로 띄울 수 없어요. " : "") +
       (noBar ? "전체 화면 앱 위에 <b>최소화 · 창으로 · 닫기 막대</b>를 띄우려면 <b>다른 앱 위에 표시</b>를 허용해 주세요. " : "") +
-      (!info.defaultHome ? "덜누름 Dex 런처를 <b>홈 앱</b>으로 고르면 홈 단추를 눌렀을 때 바로 이 화면이 나와요. " : "") +
+      (!info.defaultHome ? "덜누름 PC 런처를 <b>홈 앱</b>으로 고르면 홈 단추를 눌렀을 때 바로 이 화면이 나와요. " : "") +
       '<div class="btns" style="margin-top:10px">' + (noBar ? '<button type="button" class="btn primary" data-act="overlay">창 막대 켜기</button>' : "") +
-      '<button type="button" class="btn' + (noBar ? "" : " primary") + '" data-act="setup">Dex 설정 열기</button><button type="button" class="btn" data-act="hintOff">다음에</button></div>';
+      '<button type="button" class="btn' + (noBar ? "" : " primary") + '" data-act="setup">런처 설정 열기</button><button type="button" class="btn" data-act="hintOff">다음에</button></div>';
   }
   function clock() {
     var d = new Date();
@@ -167,7 +167,7 @@
     if (mode === "window" && (!where || where === "here")) lastLaunch = r || {};
     if (r && r.ok === false) toast("열지 못했어요: " + a.label);
     else if (mode !== "full" && r && !r.freeform && !load("ffWarned", false)) {
-      toast("창 모드가 꺼져 있어 전체 화면으로 열었어요 · Dex 설정에서 켤 수 있어요");
+      toast("창 모드가 꺼져 있어 전체 화면으로 열었어요 · 런처 설정에서 켤 수 있어요");
       save("ffWarned", true);
     }
     closeAll();
@@ -259,7 +259,7 @@
       { t: "배경: 회색", ic: wall.kind === "w4" ? "✓" : "", fn: function () { setWall({ kind: "w4" }); } },
       { t: "바탕화면 꾸미기…", ic: "✎", fn: openSetup },
       "-",
-      { t: "Dex 설정", ic: "⚙", fn: openSetup },
+      { t: "런처 설정", ic: "⚙", fn: openSetup },
       { t: "안드로이드 설정", ic: "⚙", fn: function () { if (A) A.openSettings(); } }
     ]));
   }
@@ -284,10 +284,10 @@
     var h = '<div class="card" id="barCard"><div class="row"><h3>앱 창 막대 (닫기 · 최소화 · 창 조절)</h3>' + st(ok) + "</div>" +
       "<p>앱을 열면 화면 맨 위(창이면 창 바로 위)에 막대가 생겨요: <b>— 최소화 · ◧ 나란히 보기 · ▢ 창으로 / □ 전체 화면 · ✕ 닫기</b>.</p>";
     if (!info.a11y) {
-      h += "<p><b>① 가장 쉬운 방법: 다른 앱 위에 표시</b> " + (info.overlay ? '<span class="state ok">허용됨</span>' : "") + "<br>Dex에서 연 앱 위에 막대가 떠요. 맨 앞 앱 이름까지 정확히 보려면 <b>사용 정보 접근</b>도 허용하세요. 이 방법에선 ✕가 '내리기'로 동작해요(완전히 닫기는 최근 앱에서).</p>" +
+      h += "<p><b>① 가장 쉬운 방법: 다른 앱 위에 표시</b> " + (info.overlay ? '<span class="state ok">허용됨</span>' : "") + "<br>런처에서 연 앱 위에 막대가 떠요. 맨 앞 앱 이름까지 정확히 보려면 <b>사용 정보 접근</b>도 허용하세요. 이 방법에선 ✕가 '내리기'로 동작해요(완전히 닫기는 최근 앱에서).</p>" +
         '<div class="btns">' + (info.overlay ? "" : '<button type="button" class="btn primary" data-b="overlay">다른 앱 위에 표시 허용</button>') +
         (info.usage ? '<span class="state ok">사용 정보 허용됨</span>' : '<button type="button" class="btn" data-b="usage">사용 정보 접근 허용</button>') + "</div>" +
-        "<p style=\"margin-top:12px\"><b>② 모든 기능: 접근성</b> — 바로 닫기 · 나란히 보기 · 키보드 단축키까지</p><ol><li><b>[접근성 설정 열기]</b> → 설치된 앱 → <b>덜누름 Dex 런처 창 막대</b> → 켜기</li><li>'제한된 설정'이라며 회색으로 막혀 있으면: <b>[앱 정보 열기]</b> → 오른쪽 위 ⋮ → <b>제한된 설정 허용</b> → 다시 1번</li></ol>" +
+        "<p style=\"margin-top:12px\"><b>② 모든 기능: 접근성</b> — 바로 닫기 · 나란히 보기 · 키보드 단축키까지</p><ol><li><b>[접근성 설정 열기]</b> → 설치된 앱 → <b>덜누름 PC 런처 창 막대</b> → 켜기</li><li>'제한된 설정'이라며 회색으로 막혀 있으면: <b>[앱 정보 열기]</b> → 오른쪽 위 ⋮ → <b>제한된 설정 허용</b> → 다시 1번</li></ol>" +
         '<div class="btns"><button type="button" class="btn" data-b="a11y">접근성 설정 열기</button><button type="button" class="btn" data-b="appinfo">앱 정보 열기</button></div>' +
         '<p class="small">창 위치와 앱 이름만 확인해요. 화면 내용 · 입력한 글자는 읽지 않고, 인터넷 권한이 없어 어디로도 보내지 않아요.</p>';
       if (info.overlay) h += '<div class="btns"><button type="button" class="btn' + (on ? "" : " primary") + '" data-b="' + (on ? "off" : "on") + '">' + (on ? "막대 끄기" : "막대 켜기") + "</button></div>";
@@ -302,11 +302,11 @@
   function tvCard() {
     var tvd = (info.displays || []).filter(function (d) { return d.tv; })[0];
     var mon = (info.settings || {}).force_desktop_mode_on_external_displays === 1;
-    return '<div class="card" id="tvCard"><div class="row"><h3>TV에 무선 연결 (무선 Dex)</h3>' + (tvd ? '<span class="state ok">연결됨 · ' + tvd.w + "×" + tvd.h + "</span>" : '<span class="state no">연결 안 됨</span>') + "</div>" +
-      "<p>갤럭시 무선 Dex처럼 케이블 없이 스마트 TV에 Dex 화면을 띄워요. TV와 태블릿이 <b>같은 와이파이</b>에 있어야 하고, 태블릿이 <b>무선 디스플레이(Miracast)</b>를 지원해야 해요.</p>" +
+    return '<div class="card" id="tvCard"><div class="row"><h3>TV에 무선 연결</h3>' + (tvd ? '<span class="state ok">연결됨 · ' + tvd.w + "×" + tvd.h + "</span>" : '<span class="state no">연결 안 됨</span>') + "</div>" +
+      "<p>케이블 없이 스마트 TV에 런처 화면을 띄워요. TV와 태블릿이 <b>같은 와이파이</b>에 있어야 하고, 태블릿이 <b>무선 디스플레이(Miracast)</b>를 지원해야 해요.</p>" +
       "<ol><li>TV에서 화면 미러링 켜기 — 삼성: 소스 → <b>화면 미러링</b> · LG: <b>Screen Share</b> · 그 밖: Miracast / 무선 디스플레이</li>" +
       "<li>아래 <b>[TV 찾기]</b> → 목록에서 TV 고르기 (안 보이면 오른쪽 위 ⋮ → <b>무선 디스플레이 사용</b> 켜기)</li>" +
-      "<li>TV에 따로 Dex 바탕화면이 뜨게 하려면 위 <b>② 외부 모니터 데스크톱</b>을 켜고 한 번 다시 시작" + (mon ? " ✓ 켜져 있음" : "") + "</li>" +
+      "<li>TV에 따로 런처 바탕화면이 뜨게 하려면 위 <b>② 외부 모니터 데스크톱</b>을 켜고 한 번 다시 시작" + (mon ? " ✓ 켜져 있음" : "") + "</li>" +
       "<li>블루투스 키보드 · 마우스를 연결하면 PC처럼 쓸 수 있어요</li></ol>" +
       '<div class="btns"><button type="button" class="btn primary" data-b="cast">' + (tvd ? "연결 끊기 · 다른 TV" : "TV 찾기") + "</button></div>" +
       '<p class="small">크롬캐스트 · 구글 TV는 화면 그대로 보내기(미러링)만 돼요. 무선 연결은 화면이 조금 늦게 따라올 수 있어요.</p>' + resSection() + "</div>";
@@ -444,7 +444,7 @@
       var a0 = act.getAttribute("data-act");
       if (a0 === "setup") openSetup();
       else if (a0 === "hintOff") { save("hintOff", true); renderHint(); }
-      else if (a0 === "overlay" && A) { A.requestOverlay(); toast("목록에서 덜누름 Dex 런처를 켜고 돌아오세요"); }
+      else if (a0 === "overlay" && A) { A.requestOverlay(); toast("목록에서 덜누름 PC 런처를 켜고 돌아오세요"); }
       return;
     }
     var b = target(e);
@@ -468,7 +468,7 @@
   $("drawerBtn").addEventListener("click", function (e) { e.stopPropagation(); toggleDrawer(); });
   $("search").addEventListener("input", renderDrawer);
   $("recentsBtn").addEventListener("click", function () {
-    if (info.shizuku && info.shizuku.granted) A.recents(); else toast("최근 앱 단추는 Shizuku 연결이 필요해요 (Dex 설정)");
+    if (info.shizuku && info.shizuku.granted) A.recents(); else toast("최근 앱 단추는 Shizuku 연결이 필요해요 (런처 설정)");
   });
   $("notiBtn").addEventListener("click", function () { if (A) A.notifications(); });
   $("qsBtn").addEventListener("click", function () { if (A) A.quickSettings(); });
@@ -483,14 +483,14 @@
     e.stopPropagation();
     var r = $("tvBtn").getBoundingClientRect();
     var tv = (info.displays || []).some(function (d) { return d.tv; });
-    menu(r.left - 160, r.top - 190, tv ? "TV 연결됨 (무선 Dex)" : "TV에 무선 연결 (무선 Dex)", [
+    menu(r.left - 160, r.top - 190, tv ? "TV 연결됨" : "TV에 무선 연결", [
       { t: tv ? "연결 끊기 · 다른 TV" : "TV 찾아 연결하기", ic: "📺", fn: function () { if (A) A.castSettings(); } },
       { t: "송출 해상도 · 연결 방법", ic: "⚙", fn: function () { openSetup("tvCard"); } }
     ]);
   });
   $("setupClose").addEventListener("click", function () { $("setup").hidden = true; });
 
-  /* ───────── Dex 설정 ───────── */
+  /* ───────── 런처 설정 ───────── */
   function openSetup(scrollTo) {
     closeAll();
     $("setup").hidden = false;
@@ -510,12 +510,12 @@
       h += '<div class="btns">' + RES.map(function (r) {
         var dpi = Math.round(base * r[1] / 4) * 4, on = Math.abs(cur - dpi) <= 4;
         return '<button type="button" class="btn' + (on ? " primary" : "") + '" data-res="' + (r[1] === 1 ? 0 : dpi) + '">' + r[0] + " · " + dpi + "</button>";
-      }).join("") + "</div>" + (others().length ? '<p class="small">지금 보고 있는 화면(' + (info.monitor ? "모니터" : "태블릿") + ")에만 적용돼요. 모니터는 모니터 화면의 Dex 설정에서 따로 바꿔요.</p>" : "");
+      }).join("") + "</div>" + (others().length ? '<p class="small">지금 보고 있는 화면(' + (info.monitor ? "모니터" : "태블릿") + ")에만 적용돼요. 모니터는 모니터 화면의 런처 설정에서 따로 바꿔요.</p>" : "");
     } else {
       h += "<ol><li>설정 → 디스플레이 → <b>화면 크기</b>(디스플레이 크기)를 가장 작게</li><li>더 넓게 쓰려면 개발자 옵션 → <b>최소 너비</b> 값을 키우기 (예: 800 → 1100)</li></ol>" +
         '<p class="small">Shizuku를 연결하면 이 카드에서 단추 하나로 바꿀 수 있어요.</p>';
     }
-    h += '<p style="margin-top:12px"><b>Dex 화면 크기</b> — 바탕화면 · 작업 표시줄만 키우거나 줄여요 (Shizuku 없이도 됨)</p><div class="btns">' +
+    h += '<p style="margin-top:12px"><b>런처 화면 크기</b> — 바탕화면 · 작업 표시줄만 키우거나 줄여요 (Shizuku 없이도 됨)</p><div class="btns">' +
       zs.map(function (z) { return '<button type="button" class="btn' + (zoom === z[1] ? " primary" : "") + '" data-zoom="' + z[1] + '">' + z[0] + "</button>"; }).join("") + "</div></div>";
     return h;
   }
@@ -537,7 +537,7 @@
         "<li>숫자 6자리가 보이면, 화면 위에서 알림을 끌어 내려 Shizuku 알림의 <b>[페어링 코드 입력]</b>에 그 숫자를 넣어요.</li>" +
         "<li>'페어링 성공'이 뜨면 Shizuku로 돌아가 <b>[시작]</b>을 눌러요. '실행 중'이 보이면 끝이에요.</li></ol>",
         b: [["app", "Shizuku 열기"], ["dev", "개발자 옵션 열기"], ["notif", "Shizuku 알림 켜기"]] },
-      { done: !!z.granted, t: "덜누름 Dex 런처 허락", d: "아래 단추를 누르고 뜨는 창에서 <b>[항상 허용]</b>을 골라요.", b: [["grant", "허락하기"]] }
+      { done: !!z.granted, t: "덜누름 PC 런처 허락", d: "아래 단추를 누르고 뜨는 창에서 <b>[항상 허용]</b>을 골라요.", b: [["grant", "허락하기"]] }
     ];
     var cur = -1;
     for (var i = 0; i < steps.length; i++) if (!steps[i].done) { cur = i; break; }
@@ -561,31 +561,31 @@
     var html = [];
     html.push(barCard(canCmd));
     html.push('<div class="card"><div class="row"><h3>Shizuku 연결</h3>' + (sh.granted ? st(true) : '<span class="state no">' + (sh.running ? "허락 필요" : sh.installed ? "꺼져 있음" : "설치 안 됨") + "</span>") + "</div>" +
-      "<p>Shizuku는 무료 공개 앱입니다. 무선 디버깅으로 한 번 켜 두면 덜누름 Dex 런처가 숨은 창 설정을 켜고, <b>열린 창의 위치 · 크기를 바꾸고</b>(작업 표시줄에서 열린 앱 누르기), 최근 앱 · 알림을 열 수 있어요. 이 태블릿처럼 창에 조절 막대가 안 나오는 기기에서는 꼭 필요해요. 루팅은 필요 없어요.</p>" +
-      (sh.granted ? "" : '<div class="btns"><button type="button" class="btn primary" data-s="shizuku">' + (sh.running ? "덜누름 Dex 런처 허락하기" : sh.installed ? "Shizuku 열기" : "Shizuku 설치하기") + "</button></div>") +
+      "<p>Shizuku는 무료 공개 앱입니다. 무선 디버깅으로 한 번 켜 두면 덜누름 PC 런처가 숨은 창 설정을 켜고, <b>열린 창의 위치 · 크기를 바꾸고</b>(작업 표시줄에서 열린 앱 누르기), 최근 앱 · 알림을 열 수 있어요. 이 태블릿처럼 창에 조절 막대가 안 나오는 기기에서는 꼭 필요해요. 루팅은 필요 없어요.</p>" +
+      (sh.granted ? "" : '<div class="btns"><button type="button" class="btn primary" data-s="shizuku">' + (sh.running ? "덜누름 PC 런처 허락하기" : sh.installed ? "Shizuku 열기" : "Shizuku 설치하기") + "</button></div>") +
       (sh.granted ? "" : shizukuGuide()) + "</div>");
     html.push(tvCard());
     html.push(wallCard());
     html.push(resCard(canCmd));
     html.push('<div class="card"><div class="row"><h3>① 앱을 창으로 띄우기 (자유 창)</h3>' + st(ff, ffSet && !ff || pendingRestart.ff) + "</div>" +
-      "<p>Dex처럼 앱을 크기 조절되는 창으로 띄우고, 왼쪽 · 오른쪽 절반에 나란히 놓을 수 있어요.</p>" +
+      "<p>PC처럼 앱을 크기 조절되는 창으로 띄우고, 왼쪽 · 오른쪽 절반에 나란히 놓을 수 있어요.</p>" +
       (canCmd ? '<div class="btns"><button type="button" class="btn primary" data-s="ff-on">' + (ffSet ? "다시 켜기" : "켜기") + '</button>' + (ffSet ? '<button type="button" class="btn" data-s="ff-off">끄기</button>' : "") + "</div>"
         : "<ol><li>설정 → 휴대전화(태블릿) 정보 → <b>빌드 번호</b>를 일곱 번 눌러 개발자 옵션 켜기</li><li>개발자 옵션 → <b>자유 형식 창 사용</b>(Enable freeform windows) 켜기</li><li>개발자 옵션 → <b>앱 크기 조정 강제 허용</b>(Force activities to be resizable) 켜기</li><li>태블릿 다시 시작</li></ol>" +
           '<div class="btns"><button type="button" class="btn" data-s="dev">개발자 옵션 열기</button></div>') + "</div>");
     html.push('<div class="card"><div class="row"><h3>② 외부 모니터를 따로 쓰는 데스크톱</h3>' + st(mon && !pendingRestart.mon, pendingRestart.mon) + "</div>" +
-      "<p>USB-C 케이블로 모니터를 연결하면 태블릿 화면은 그대로 두고 모니터에 덜누름 Dex 런처 데스크톱이 따로 떠요. 키보드 · 마우스를 연결해 PC처럼 쓰세요. <b>태블릿이 USB-C 영상 출력(DP Alt 모드)을 지원해야</b> 합니다.</p>" +
+      "<p>USB-C 케이블로 모니터를 연결하면 태블릿 화면은 그대로 두고 모니터에 덜누름 PC 런처 데스크톱이 따로 떠요. 키보드 · 마우스를 연결해 PC처럼 쓰세요. <b>태블릿이 USB-C 영상 출력(DP Alt 모드)을 지원해야</b> 합니다.</p>" +
       (canCmd ? '<div class="btns"><button type="button" class="btn primary" data-s="mon-on">' + (mon ? "다시 켜기" : "켜기") + '</button>' + (mon ? '<button type="button" class="btn" data-s="mon-off">끄기</button>' : "") + "</div>"
-        : "<ol><li>개발자 옵션 → <b>보조 디스플레이에서 데스크톱 모드 강제 사용</b>(Force desktop mode) 켜기</li><li>태블릿 다시 시작 → 모니터 연결</li><li>모니터에 '홈 앱 고르기'가 뜨면 덜누름 Dex 런처 고르기</li></ol>" +
+        : "<ol><li>개발자 옵션 → <b>보조 디스플레이에서 데스크톱 모드 강제 사용</b>(Force desktop mode) 켜기</li><li>태블릿 다시 시작 → 모니터 연결</li><li>모니터에 '홈 앱 고르기'가 뜨면 덜누름 PC 런처 고르기</li></ol>" +
           '<div class="btns"><button type="button" class="btn" data-s="dev">개발자 옵션 열기</button></div>') + "</div>");
     if (pendingRestart.ff || pendingRestart.mon || (ffSet && !ff)) {
       html.push('<div class="card"><div class="row"><h3>다시 시작하면 적용돼요</h3></div><p>창 설정은 태블릿을 다시 시작해야 켜지는 경우가 많아요.</p><div class="btns">' +
         (canCmd ? '<button type="button" class="btn primary" data-s="reboot">지금 다시 시작</button>' : "") + "</div></div>");
     }
-    html.push('<div class="card"><div class="row"><h3>③ 홈 앱으로 쓰기</h3>' + st(!!info.defaultHome) + "</div><p>홈 단추를 누르면 덜누름 Dex 런처 바탕화면이 나와요. 원래 홈으로 돌아가려면 같은 곳에서 다시 고르면 돼요.</p>" +
+    html.push('<div class="card"><div class="row"><h3>③ 홈 앱으로 쓰기</h3>' + st(!!info.defaultHome) + "</div><p>홈 단추를 누르면 덜누름 PC 런처 바탕화면이 나와요. 원래 홈으로 돌아가려면 같은 곳에서 다시 고르면 돼요.</p>" +
       (info.defaultHome ? "" : '<div class="btns"><button type="button" class="btn" data-s="home">홈 앱 고르기</button></div>') + "</div>");
     html.push('<div class="card"><div class="row"><h3>연결된 화면</h3></div><div class="displays">' + (info.displays || []).map(function (d) {
       return '<span class="disp">' + (d.main ? "태블릿" : "화면 #" + d.id) + " · " + d.w + "×" + d.h + (d.here ? " · <b>지금 여기</b>" : "") + "</span>";
-    }).join("") + "</div><p class=\"small\">덜누름 Dex 런처 " + esc(info.version || "") + " · 인터넷 권한 없음 · 설정은 이 기기 안에만 저장</p></div>");
+    }).join("") + "</div><p class=\"small\">덜누름 PC 런처 " + esc(info.version || "") + " · 인터넷 권한 없음 · 설정은 이 기기 안에만 저장</p></div>");
     if (window.WIN && WIN.setupCard) { try { html.splice(1, 0, WIN.setupCard()); } catch (err) { log("WINCARD-ERR " + err); } }
     $("setupBody").innerHTML = html.join("");
   }

@@ -62,12 +62,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 덜누름 Dex 런처 — 삼성 DeX가 없는 일반 안드로이드 태블릿을 데스크톱처럼.
+ * 덜누름 PC 런처 — 삼성 DeX가 없는 일반 안드로이드 태블릿을 데스크톱처럼.
  *
  *  · 태블릿 화면: 홈 앱(런처)으로 작업 표시줄 · 앱 서랍 · 바탕화면 아이콘 · 창으로 열기
  *  · 외부 모니터: "보조 디스플레이에서 데스크톱 모드"를 켜 두면 모니터마다 DisplayHomeActivity가 따로 뜨고,
  *    그 모니터에서 연 앱은 모니터에 창으로 열림 (태블릿 화면은 그대로 따로 씀)
- *  · Dex 설정: 숨어 있는 자유 창 · 외부 모니터 데스크톱 모드를 Shizuku로 켜거나, 개발자 옵션에서 켜는 방법 안내
+ *  · 런처 설정: 숨어 있는 자유 창 · 외부 모니터 데스크톱 모드를 Shizuku로 켜거나, 개발자 옵션에서 켜는 방법 안내
  *
  * 화면은 assets/ui/ (WebView), 이 파일은 앱 목록 · 아이콘 · 앱 띄우기 · 창 목록 · 설정을 맡습니다.
  * 인터넷 권한 없음. 앱 목록과 설정은 기기 안에만 둡니다.
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SHIZUKU = 7;
     private static final int REQ_WALL = 9;
 
-    /** Dex 설정에서 켜고 끌 수 있는 시스템 설정(전역). 이 밖의 값은 건드리지 않습니다. */
+    /** 런처 설정에서 켜고 끌 수 있는 시스템 설정(전역). 이 밖의 값은 건드리지 않습니다. */
     private static final String[] SETTING_KEYS = {
             "enable_freeform_support",                      // 자유 형식 창 사용
             "force_resizable_activities",                   // 앱 크기 조정 강제 허용 (창으로 안 열리는 앱도)
@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "Android");
         setContentView(web);
-        // Dex 화면이 실제로 차지한 자리 = 창이 쓸 수 있는 자리 (상태 표시줄 · 내비게이션 막대 제외)
+        // 런처 화면이 실제로 차지한 자리 = 창이 쓸 수 있는 자리 (상태 표시줄 · 내비게이션 막대 제외)
         web.addOnLayoutChangeListener((v, l, t, r, b2, ol, ot, or, ob) -> {
             int[] at = new int[2];
             v.getLocationOnScreen(at);
@@ -601,7 +601,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ───────── Dex 설정 (Shizuku) ─────────
+    // ───────── 런처 설정 (Shizuku) ─────────
     private JSONObject setSetting(String key, boolean on) throws JSONException {
         boolean known = false;
         for (String k : SETTING_KEYS) if (k.equals(key)) known = true;
@@ -808,7 +808,7 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("ok", "ok".equals(r)).put("need", "ok".equals(r) ? "" : "shizuku");
             });
         }
-        /** 덜누름 Dex 런처를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */
+        /** 덜누름 PC 런처를 맨 앞으로 (다른 창들 뒤로 = 바탕화면 보기) */
         @JavascriptInterface public void toFront() {
             main.post(() -> { try { startActivity(new Intent(MainActivity.this, MainActivity.this.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Exception ignored) { } });
         }

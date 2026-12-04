@@ -7,7 +7,7 @@
     <!-- 앱 메뉴의 "제거"가 안드로이드 제거 확인 창을 띄우는 데 필요합니다. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
-    <!-- 시스템이 창 조절 막대를 안 그려 주는 태블릿에서, 맨 앞 창 위에 덜누름 Dex 런처가 막대를 그립니다. -->
+    <!-- 시스템이 창 조절 막대를 안 그려 주는 태블릿에서, 맨 앞 창 위에 덜누름 PC 런처가 막대를 그립니다. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- (선택) 맨 앞 앱이 무엇인지 알아 창 막대에 이름 표시 — 사용자가 '사용 정보 접근'을 허용해야 함 -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
@@ -51,7 +51,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- 태블릿 화면의 덱스 (홈 앱으로 고를 수 있고, 앱 서랍에서도 열림) -->
+        <!-- 태블릿 화면의 PC 런처 (홈 앱으로 고를 수 있고, 앱 서랍에서도 열림) -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -71,7 +71,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 외부 모니터의 덱스 화면 (보조 디스플레이 홈). 모니터마다 하나씩 뜨므로 singleTask가 아니어야 합니다. -->
+        <!-- 외부 모니터의 PC 런처 화면 (보조 디스플레이 홈). 모니터마다 하나씩 뜨므로 singleTask가 아니어야 합니다. -->
         <activity
             android:name=".DisplayHomeActivity"
             android:exported="true"
@@ -106,7 +106,7 @@
         <service
             android:name=".DexNotiService"
             android:exported="true"
-            android:label="덜누름 Dex 런처 알림 센터"
+            android:label="덜누름 PC 런처 알림 센터"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

@@ -79,7 +79,7 @@ svg { width: 22px; height: 22px; }
 .menu hr { border: none; border-top: 1px solid var(--line); margin: 5px 4px; }
 .menu i { font-style: normal; width: 18px; text-align: center; color: var(--muted); }
 
-/* Dex 설정 */
+/* 런처 설정 */
 .sheet { position: fixed; inset: 0 0 var(--bar) 0; z-index: 40; background: rgba(5,7,16,.55); display: flex; align-items: center; justify-content: center; padding: 20px; flex-direction: column; }
 .sheet-head, .sheet-body { width: min(760px, 100%); background: #161a2e; }
 .sheet-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px 12px; border-radius: 22px 22px 0 0; border: 1px solid var(--line); border-bottom: none; }
