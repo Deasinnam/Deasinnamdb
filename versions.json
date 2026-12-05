@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-04T17:04:56+09:00",
+ "updated": "2026-12-05T11:51:07+09:00",
  "apps": {
+  "mypc": {
+   "version": "1.0.1",
+   "date": "2026.12.05",
+   "note": "첫 공개 — 덜누름 내 컴퓨터. 윈도우 내 컴퓨터처럼 폴더 · 드라이브 · 최근 파일, 하위 폴더까지 이름 찾기, 새 폴더 · 잘라내기 · 복사 · 붙여넣기 · 이름 바꾸기 · 공유 · 삭제, 다운로드 · 최근 파일 바로 가기",
+   "page": "https://deolnureum.com/mypc/",
+   "changes": "https://deolnureum.com/releases/"
+  },
   "pclauncher": {
    "version": "0.8.3",
    "date": "2026.12.04",
