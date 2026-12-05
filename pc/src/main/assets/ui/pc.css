@@ -202,3 +202,10 @@ body.light { --accent: #6b5ce7; --accent-2: #4b3cc4; --accent-soft: rgba(107, 92
 #ctx { position: fixed; }
 #toast { position: fixed; right: 16px; bottom: 40px; }
 
+/* 좁은 화면(접은 폴드·휴대폰): 명령 줄이 넘치면 옆으로 밀어 보고, 쓸 수 없는 단추는 숨기고, "더 보기"는 늘 오른쪽 끝에 */
+.fx.narrow .fx-cmd { overflow-x: auto; scrollbar-width: none; }
+.fx.narrow .fx-cmd::-webkit-scrollbar { display: none; }
+.fx.narrow .fx-cb[disabled] { display: none; }
+.fx.narrow .fx-cmd > .fx-cb:last-child { position: sticky; right: 0; background: var(--win); box-shadow: -8px 0 8px var(--win); }
+.fx.tiny .fx-crumb { flex: 0 1 auto; min-width: 24px; }
+.fx.tiny .fx-crumb:last-child { flex-shrink: 0; max-width: 60%; }
