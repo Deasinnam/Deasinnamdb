@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="down" android:enabled="true" android:icon="@drawable/sc_down"
+        android:shortcutShortLabel="@string/sc_down">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.daesinnam.mypc"
+            android:targetClass="com.daesinnam.mypc.MainActivity" android:data="mypc://open/down" />
+    </shortcut>
+    <shortcut android:shortcutId="recent" android:enabled="true" android:icon="@drawable/sc_recent"
+        android:shortcutShortLabel="@string/sc_recent">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.daesinnam.mypc"
+            android:targetClass="com.daesinnam.mypc.MainActivity" android:data="mypc://open/recent" />
+    </shortcut>
+</shortcuts>

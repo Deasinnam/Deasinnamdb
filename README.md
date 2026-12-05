@@ -18,3 +18,14 @@
 구조: `MainActivity.java`(앱 목록·아이콘·앱 띄우기·위젯·배경) + `assets/ui/`(화면, WebView).
 뷰는 아래부터 배경 → 위젯 → 바탕화면 화면(투명) 세 겹입니다.
 빌드: GitHub Actions(브랜치 `deolnureum-desk`) → 에뮬레이터 자동 점검 → Releases `desk-latest`.
+
+## 덜누름 내 컴퓨터 (따로 설치하는 앱, `pc/`)
+
+데스크의 "내 컴퓨터"만 따로 받아 쓰는 파일 탐색기 앱입니다. 패키지 `com.daesinnam.mypc`, 데스크와 따로 설치되고 같이 깔아도 됩니다.
+폴더(다운로드 · 문서 · 사진 · 카메라 · 음악 · 동영상), 장치와 드라이브(내장 저장공간 · SD 카드 · USB), 최근 파일, 하위 폴더까지 이름 찾기,
+새 폴더 · 잘라내기 · 복사 · 붙여넣기 · 이름 바꾸기 · 공유 · 삭제 · 속성. 앱 아이콘을 길게 누르면 "다운로드" · "최근 파일" 바로 가기.
+화면 색은 기기의 밝은/어두운 모드를 따르고 강조색은 덜누름 보라입니다. 안드로이드 뒤로 가기는 이전 폴더로, 첫 화면에서는 앱을 닫습니다.
+
+구조: `pc/src/main/java/com/daesinnam/mypc/`(MainActivity · Files) + `pc/src/main/assets/ui/`(index.html · pc.css · pc.js).
+탐색기 본체는 데스크 desk.js · desk.css · Files.java의 "내 컴퓨터"와 같은 코드라 고칠 때 두 곳을 함께 고칩니다.
+빌드: GitHub Actions `build-pc.yml` → 에뮬레이터 자동 점검(`tools/pc_selftest.sh`) → Releases `pc-latest`(DeolnureumMyPC.apk).

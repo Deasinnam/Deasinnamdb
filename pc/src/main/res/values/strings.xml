@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">덜누름 내 컴퓨터</string>
+    <string name="sc_down">다운로드</string>
+    <string name="sc_recent">최근 파일</string>
+</resources>
