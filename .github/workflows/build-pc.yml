@@ -34,6 +34,8 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :pc:assembleDebug
           cp pc/build/outputs/apk/debug/pc-debug.apk MyPC-test.apk
+          # 1.0.1 앱 아이콘(그림)이 들어갔는지
+          unzip -l MyPC-test.apk | grep -E "res/.*ic_full.*\.png" && unzip -l MyPC-test.apk | grep -c "ic_full" | xargs -I{} test {} -ge 5
 
       - name: 서명 키 준비
         if: github.ref == 'refs/heads/deolnureum-desk'
