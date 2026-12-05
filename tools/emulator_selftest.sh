@@ -23,11 +23,14 @@ adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/nu
 ok=0; for i in 1 2 3 4; do adb install -r -g "$APK" && { ok=1; break; }; sleep 15; done
 [ $ok = 1 ] || { log "FAIL install"; exit 1; }
 adb shell appops set com.daesinnam.dex SYSTEM_ALERT_WINDOW allow
+# 0.9.0 내 컴퓨터: 모든 파일 접근을 미리 켜 두고, 다운로드에 점검용 하위 폴더 · 파일을 만듦
+adb shell appops set --uid com.daesinnam.dex MANAGE_EXTERNAL_STORAGE allow 2>/dev/null || adb shell appops set com.daesinnam.dex MANAGE_EXTERNAL_STORAGE allow
+adb shell "mkdir -p /sdcard/Download/덜누름점검폴더/안쪽 && echo 점검 > /sdcard/Download/덜누름점검폴더/안쪽/깊은파일.txt"
 # 홈 앱으로 지정 (모니터의 보조 홈도 우리 앱이 맡도록)
 adb shell cmd package set-home-activity $PKG/.MainActivity >/dev/null 2>&1 || true
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity --ez dex.selftest true
-for i in $(seq 1 60); do
+for i in $(seq 1 80); do
   sleep 1.5
   L=$(timeout 15 adb logcat -d -s DEX_SELFTEST:I)
   for s in DESK DRAWER SETUP MENU; do
@@ -35,6 +38,7 @@ for i in $(seq 1 60); do
     if echo "$L" | grep -q "SHOT-$s" && [ ! -f "$f" ]; then sleep 0.8; shot $(echo $s | tr A-Z a-z); fi
   done
   if echo "$L" | grep -q "SHOT-WINDOW" && [ ! -f dex-screen-window.png ]; then sleep 3; shot window; fi
+  if echo "$L" | grep -q "SHOT-FX" && [ ! -f dex-screen-fx.png ]; then sleep 0.8; shot fx; fi
   echo "$L" | grep -q "DONE" && break
 done
 sleep 2
@@ -68,6 +72,9 @@ SFID=$(timeout 10 adb shell dumpsys SurfaceFlinger --display-id 2>/dev/null | tr
 [ -n "$SFID" ] && timeout 15 adb exec-out screencap -d "$SFID" -p > dex-screen-monitor.png 2>/dev/null
 
 echo "===== 점검 ====="
+# 0.9.0 내 컴퓨터 점검 (FX-PASS / FX-FAIL, 5건 이상)
+grep -o "FX-\(PASS\|FAIL\).*" logcat-dex.txt | sed 's/^FX-//' | while read -r l; do log "$l"; done
+[ "$(grep -c 'FX-PASS' logcat-dex.txt)" -ge 6 ] || log "FAIL 내 컴퓨터 점검이 6건 다 돌지 않음 ($(grep -c 'FX-PASS' logcat-dex.txt))"
 grep -q "DONE" logcat-dex.txt && log "PASS 화면 흐름 끝까지 (바탕화면 → 서랍 → 설정 → 메뉴 → 앱 열기)" || log "FAIL 화면 흐름이 끝나지 않음"
 grep -o 'READY .*' logcat-dex.txt | cut -c1-300 | sed 's/^/INFO /' | tee -a selftest-result.txt
 grep -q '"freeform":true' logcat-dex.txt && log "PASS 덱스가 자유 창 켜짐을 알아봄" || log "FAIL 자유 창 켜짐을 알아보지 못함"

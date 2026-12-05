@@ -61,12 +61,22 @@ final class Win {
 
     static File root() { return Environment.getExternalStorageDirectory(); }
 
-    /** 저장소 밖으로 못 나가게 */
+    /** 저장소 밖으로 못 나가게 — 내장 저장공간 · SD 카드 · USB(/storage/ 아래)만 (0.9.0) */
     static File safe(String path) throws IOException {
         File f = new File(path == null || path.isEmpty() ? root().getPath() : path).getCanonicalFile();
-        String r = root().getCanonicalPath();
-        if (!f.getPath().equals(r) && !f.getPath().startsWith(r + File.separator)) throw new IOException("저장소 밖 경로");
+        String p = f.getPath();
+        if (!p.startsWith("/storage/")) throw new IOException("저장소 밖 경로");
         return f;
+    }
+
+    /** 드라이브 맨 위 폴더인지 (/storage/emulated/0, /storage/XXXX-XXXX) — 그 위는 '내 컴퓨터' */
+    static boolean driveRoot(File d) {
+        String up = d.getParent();
+        return up == null || up.equals("/storage") || up.equals("/storage/emulated");
+    }
+
+    static JSONObject roots(Context c) throws JSONException {
+        return roots().put("drives", FxMore.drivesJson(c)).put("places", FxMore.places());
     }
 
     static JSONObject roots() throws JSONException {
@@ -109,7 +119,7 @@ final class Win {
             }
         }
         File up = d.getParentFile();
-        boolean atRoot = d.getCanonicalPath().equals(root().getCanonicalPath());
+        boolean atRoot = driveRoot(d);
         return new JSONObject().put("ok", true).put("path", d.getPath()).put("parent", atRoot || up == null ? JSONObject.NULL : up.getPath()).put("items", a);
     }
 
@@ -136,7 +146,7 @@ final class Win {
                 return new JSONObject().put("ok", true).put("path", n.getPath());
             }
             case "delete":
-                for (int i = 0; i < src.length(); i++) { if (deleteAll(safe(src.getString(i)))) done++; }
+                for (int i = 0; i < src.length(); i++) { File f = safe(src.getString(i)); if (driveRoot(f)) continue; if (deleteAll(f)) done++; }
                 break;
             case "copy": case "move": {
                 File to = safe(dest);

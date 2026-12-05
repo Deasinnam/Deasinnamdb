@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <external-path name="storage" path="." />
+    <!-- SD 카드 · USB 저장장치 (0.9.0 내 컴퓨터) -->
+    <root-path name="volumes" path="storage" />
 </paths>

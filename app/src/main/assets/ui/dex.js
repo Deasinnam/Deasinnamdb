@@ -702,7 +702,7 @@
             var pick = ["com.google.android.deskclock", "com.android.deskclock", "com.google.android.contacts", "com.android.contacts", "com.google.android.calendar", "com.android.settings"];
             var st0 = null; for (var pi = 0; pi < pick.length && !st0; pi++) st0 = apps.filter(function (a) { return a.pkg === pick[pi]; })[0];
             st0 = st0 || apps[0];
-            var b = document.querySelector('#icons button'); if (b) { var r = b.getBoundingClientRect(); appMenu(b.getAttribute("data-k"), "desk", r.right, r.top, null); log("SHOT-MENU"); }
+            var b = document.querySelector('#icons button[data-k]'); if (b) { var r = b.getBoundingClientRect(); appMenu(b.getAttribute("data-k"), "desk", r.right, r.top, null); log("SHOT-MENU"); }
             setTimeout(function () {
               $("menu").hidden = true;
               if (st0) openApp(st0, "window");
@@ -717,6 +717,7 @@
                   A.barTest([bb[0] + sh, bb[1], bb[2] + sh, bb[3]].join(" "));
                 }
                 var t = await call("tasks"); log("TASKS " + JSON.stringify(t));
+                if (window.WIN && WIN.fxCheck) await WIN.fxCheck();
                 setTimeout(function () { log("DONE"); }, 3000);
               }, 4000);
             }, 2500);

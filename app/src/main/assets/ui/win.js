@@ -1,9 +1,11 @@
 /* 덜누름 PC 런처 — 윈도우 노트북처럼 쓰기
  * 시작 메뉴 · 작업 표시줄(열린 앱 표시 · 미리보기 · 바탕화면 보기) · 바탕화면 자유 배치와 폴더 ·
- * 파일 탐색기 · 빠른 설정 · 알림 센터와 달력 · 작업 보기와 여러 데스크톱 · 키보드 단축키 명령 */
+ * 내 컴퓨터(파일 탐색기) · 빠른 설정 · 알림 센터와 달력 · 작업 보기와 여러 데스크톱 · 키보드 단축키 명령 */
 (function () {
   "use strict";
   var D = window.DX;
+  // 내 컴퓨터 아이콘: 직접 그린 모니터 (파란 화면 + 보라 그림자, 받침대)
+  var PC_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="7" width="42" height="29" rx="3.5" fill="#262b36"/><rect x="5.5" y="9.5" width="37" height="22" rx="1.8" fill="#3b7bf2"/><path d="M42.5 15.5v14.2a1.8 1.8 0 0 1-1.8 1.8H18z" fill="#7b5cf0" opacity=".75"/><path d="M5.5 25.5L24 9.5h8L5.5 31.5z" fill="#9fe3ff" opacity=".35"/><rect x="20.5" y="36" width="7" height="4.6" fill="#8d96a6"/><rect x="12.5" y="40.2" width="23" height="3.4" rx="1.7" fill="#c5ccd8"/></svg>';
   if (!D) return;
   var A = D.A, $ = D.$, J = D.J, esc = D.esc;
   var WIN = window.WIN = {};
@@ -57,7 +59,7 @@
     }
     if (e === "notis") { notiBadge(); if (!$("nc").hidden) renderNC(); return true; }
     if (e.indexOf("cmd:") === 0) { cmd(e.slice(4)); return true; }
-    if (e === "resume") { refreshVis(); markBar(); notiBadge(); if (!$("fx").hidden && fx.needPerm) fxLoad(fx.path); return false; }
+    if (e === "resume") { refreshVis(); markBar(); notiBadge(); if (!$("fx").hidden && (fx.needPerm || fx.mode === "pc")) { fx.roots = null; fxLoad(fx.path); } return false; }
     if (e === "home") { WIN.closeAll(); return false; }
     return false;
   };
@@ -245,10 +247,12 @@
   /* ───────── 바탕화면: 자유 배치 · 폴더 ───────── */
   var items = load("deskItems", null);
   if (!items) items = D.pins.desk.map(function (k) { return { t: "a", k: k }; });
+  // 0.9.0: 바탕화면에 내 컴퓨터 아이콘 (한 번만 넣고, 빼면 그대로)
+  if (!load("pcIconV", 0)) { save("pcIconV", 1); if (!items.some(function (it) { return it.t === "pc"; })) items.unshift({ t: "pc" }); }
   function saveItems() { save("deskItems", items); }
   function allDeskKeys() {
     var s = [];
-    items.forEach(function (it) { if (it.t === "a") s.push(it.k); else it.items.forEach(function (k) { s.push(k); }); });
+    items.forEach(function (it) { if (it.t === "a") s.push(it.k); else if (it.items) it.items.forEach(function (k) { s.push(k); }); });
     return s;
   }
   function syncPins() {
@@ -285,6 +289,7 @@
     ul.className = "icons free";
     ul.innerHTML = items.map(function (it, i) {
       var pos = ' style="left:' + (it.c * CW) + "px;top:" + (it.r * CH) + 'px"';
+      if (it.t === "pc") return "<li" + pos + ' data-i="' + i + '"><button type="button" class="pcico" data-pc="1" aria-label="내 컴퓨터">' + PC_SVG + "<span>내 컴퓨터</span></button></li>";
       if (it.t === "f") {
         var mini = it.items.slice(0, 4).map(function (k) { var a = D.byKey[k]; return a ? '<img src="' + D.icon(a) + '" alt="">' : ""; }).join("");
         return "<li" + pos + ' data-i="' + i + '"><button type="button" class="fold" data-folder="' + esc(it.id) + '" aria-label="폴더 ' + esc(it.name) + '"><div class="mini">' + mini + "</div><span>" + esc(it.name) + "</span></button></li>";
@@ -304,7 +309,9 @@
         saveItems(); WIN.renderDesk();
       } },
       { t: "빈칸 없이 자동 정렬", ic: "▦", fn: function () { items.forEach(function (it) { it.c = it.r = null; }); saveItems(); WIN.renderDesk(); } },
-      { t: "파일 탐색기 열기", ic: "📂", fn: function () { openFx(); } },
+      { t: "내 컴퓨터 열기", ic: "🖥", fn: function () { openFx(); } },
+      items.some(function (it) { return it.t === "pc"; }) ? { t: "내 컴퓨터 아이콘 빼기", ic: "✕", fn: function () { items = items.filter(function (it) { return it.t !== "pc"; }); saveItems(); WIN.renderDesk(); } }
+        : { t: "내 컴퓨터 아이콘 보이기", ic: "🖥", fn: function () { items.unshift({ t: "pc" }); saveItems(); WIN.renderDesk(); } },
       "-"
     ];
   };
@@ -337,7 +344,7 @@
       }
     };
   }
-  function nameOf(it) { if (it.t === "f") return it.name; var a = D.byKey[it.k]; return a ? a.label : ""; }
+  function nameOf(it) { if (it.t === "pc") return "내 컴퓨터"; if (it.t === "f") return it.name; var a = D.byKey[it.k]; return a ? a.label : ""; }
 
   // 끌어서 옮기기 · 겹치면 폴더
   var drag = null, eatClick = 0;
@@ -449,6 +456,8 @@
   var openFolderId = null;
   function folderById(id) { return items.filter(function (it) { return it.t === "f" && it.id === id; })[0]; }
   document.addEventListener("click", function (e) {
+    var pb = e.target.closest("[data-pc]");
+    if (pb) { e.stopPropagation(); openFx(); return; }
     var fb = e.target.closest("[data-folder]");
     if (fb) { e.stopPropagation(); openFolder(fb.getAttribute("data-folder"), fb.getBoundingClientRect()); return; }
     var inPop = e.target.closest("#folderPop");
@@ -525,88 +534,236 @@
   }
   WIN.ask = ask;
 
-  /* ───────── 파일 탐색기 ───────── */
-  var fx = { path: null, hist: [], items: [], sel: {}, clip: null, view: load("fxView", "list"), find: "", last: -1, needPerm: false };
-  function fileIcon(name, dir) {
-    if (dir) return "📁";
-    var e = (String(name).split(".").pop() || "").toLowerCase();
-    if (/^(jpg|jpeg|png|gif|webp|heic|bmp|svg)$/.test(e)) return "🖼";
-    if (/^(mp4|mkv|mov|avi|webm|3gp)$/.test(e)) return "🎬";
-    if (/^(mp3|m4a|wav|flac|ogg|aac)$/.test(e)) return "🎵";
-    if (e === "pdf") return "📕";
-    if (/^(xls|xlsx|csv)$/.test(e)) return "📊";
-    if (/^(ppt|pptx)$/.test(e)) return "📽";
-    if (/^(doc|docx|hwp|hwpx|odt|rtf)$/.test(e)) return "📘";
-    if (/^(txt|md|log|json)$/.test(e)) return "📝";
-    if (/^(zip|rar|7z|tar|gz)$/.test(e)) return "🗜";
-    if (e === "apk") return "📦";
-    return "📄";
+  /* ───────── 내 컴퓨터 (파일 탐색기, 0.9.0) ───────── */
+  var fx = { path: null, hist: [], fwd: [], items: [], sel: {}, clip: null, view: load("fxView", "list"), find: "", last: -1, needPerm: false, mode: "dir", q: "", sort: load("fxSort", { k: "name", d: false }), roots: null, token: 0 };
+  var PC = ":pc", RECENT = ":recent";
+  /* 직접 그린 그림: 내 컴퓨터(모니터) · 폴더 · 파일(확장자 띠) · 드라이브 · SD 카드 */
+  WIN.PC_SVG = PC_SVG;
+  var FOLDER_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 12a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#d9a21b"/><path d="M4 18a3 3 0 0 1 3-3h34a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#f6c94a"/><path d="M4 18a3 3 0 0 1 3-3h34a3 3 0 0 1 3 3v1H4z" fill="#fbe08f"/></svg>';
+  var DRIVE_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="17" width="38" height="16" rx="3" fill="#8b95a7"/><rect x="5" y="17" width="38" height="8" rx="3" fill="#b4bccb"/><rect x="9" y="27" width="16" height="2.4" rx="1.2" fill="#5e6778"/><circle cx="37" cy="28.2" r="1.8" fill="#7cf29a"/></svg>';
+  var CARD_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h16l8 8v26a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#4a5568"/><path d="M16 6v8M20 6v8M24 6v8M28 6v8" stroke="#e7c35a" stroke-width="2"/><rect x="15" y="26" width="18" height="9" rx="1.5" fill="#6b778c"/></svg>';
+  var KINDS = { img: /^(jpg|jpeg|png|gif|webp|heic|heif|bmp|svg|dng)$/, vid: /^(mp4|mkv|mov|avi|webm|3gp|m4v)$/, aud: /^(mp3|m4a|wav|flac|ogg|aac|opus|amr)$/, pdf: /^pdf$/,
+    doc: /^(doc|docx|hwp|hwpx|odt|rtf)$/, xls: /^(xls|xlsx|csv|ods|cell)$/, ppt: /^(ppt|pptx|odp|show)$/, txt: /^(txt|md|log|json|xml|html|js|css)$/, zip: /^(zip|rar|7z|tar|gz|alz|egg)$/, apk: /^(apk|apks|xapk)$/ };
+  var KCOL = { img: "#2fa36b", vid: "#9b51e0", aud: "#e8801c", pdf: "#e5484d", doc: "#2f6fe0", xls: "#1d9a50", ppt: "#e0662b", txt: "#7b8494", zip: "#a87b3f", apk: "#7c6cf0", file: "#7b8494" };
+  function extOf(n) { var i = String(n).lastIndexOf("."); return i > 0 ? String(n).slice(i + 1).toLowerCase() : ""; }
+  function kindOf(n) { var e = extOf(n); for (var k in KINDS) if (KINDS[k].test(e)) return k; return "file"; }
+  function fileIcon(name, dir, path) {
+    if (dir) return FOLDER_SVG;
+    var k = kindOf(name), lab = extOf(name).slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    var s = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 4h18l10 10v28a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#f4f6fa" stroke="#c9d0dc"/><path d="M29 4v7a3 3 0 0 0 3 3h7" fill="#dde3ec"/><rect x="5" y="27" width="26" height="12" rx="2.5" fill="' + KCOL[k] + '"/>' +
+      (lab ? '<text x="18" y="36" text-anchor="middle" font-size="' + (lab.length > 3 ? 7 : 8) + '" font-weight="700" font-family="sans-serif" fill="#fff">' + lab + "</text>" : "") + "</svg>";
+    if (path && (k === "img" || k === "vid")) s += '<img class="th" loading="lazy" alt="" src="https://dex.local/thumb?p=' + encodeURIComponent(path) + '" onerror="this.remove()">';
+    return s;
   }
+  function typeOf(it) { return it.dir ? "파일 폴더" : extOf(it.name) ? extOf(it.name).toUpperCase() + " 파일" : "파일"; }
   function size(n) { if (n < 0) return ""; var u = ["B", "KB", "MB", "GB", "TB"], i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + " " + u[i]; }
   function when(t) { var d = new Date(t); return d.toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" }) + " " + d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }); }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
+  var PLACE_IC = { desk: "🖥", down: "⬇", doc: "📄", pic: "🖼", cam: "📷", music: "🎵", vid: "🎬" };
+  var PLACE_COL = { desk: "#4aa3ff", down: "#36b37e", doc: "#7b8494", pic: "#3fa9f5", cam: "#8a7cf0", music: "#f08a24", vid: "#c157d8" };
 
   function openFx(path) {
     D.closeAll();
     $("fx").hidden = false;
-    renderSide();
-    fxLoad(path || fx.path || null, true);
+    fx.roots = null;
+    fxLoad(path || PC, true);
     setTimeout(function () { $("fxList").focus(); }, 50);
+    return fx.loading;
   }
   WIN.openFx = openFx;
-  function renderSide() {
-    var r = A ? J(A.fsRoots(), {}) : { roots: [{ name: "내장 저장공간", path: "/sdcard", icon: "drive" }, { name: "다운로드", path: "/sdcard/Download", icon: "down" }], free: 5e10, total: 1.28e11 };
-    var ic = { drive: "💽", down: "⬇", doc: "📘", pic: "🖼", vid: "🎬", music: "🎵" };
-    fx.root = r.root || (r.roots && r.roots[0] && r.roots[0].path);
-    $("fxSide").innerHTML = (r.roots || []).map(function (x) {
-      return '<button type="button" data-go="' + esc(x.path) + '"' + (fx.path === x.path ? ' class="on"' : "") + "><span>" + (ic[x.icon] || "📁") + "</span>" + esc(x.name) + "</button>";
-    }).join("") + (r.total ? '<div class="space">내장 저장공간<br>' + size(r.total - r.free) + " 사용 / " + size(r.total) + '<i><b style="width:' + Math.round((r.total - r.free) / r.total * 100) + '%"></b></i></div>' : "");
+  $("icons").addEventListener("contextmenu", function (e) {
+    if (!e.target.closest("[data-pc]")) return;
+    e.preventDefault(); e.stopPropagation();
+    D.menu(e.clientX, e.clientY, "내 컴퓨터", [
+      { t: "열기", ic: "↗", fn: function () { openFx(); } },
+      { t: "바탕화면에서 빼기", ic: "✕", fn: function () { items = items.filter(function (it) { return it.t !== "pc"; }); saveItems(); WIN.renderDesk(); } }]);
+  });
+  $("pcBtn").addEventListener("click", function (e) { e.stopPropagation(); if ($("fx").hidden) openFx(); else $("fx").hidden = true; });
+  function getRoots() {
+    if (!fx.roots) fx.roots = A ? J(A.fsRoots(), {}) : { root: "/sdcard", access: true, total: 1.28e11, free: 5e10,
+      places: [{ name: "다운로드", path: "/sdcard/Download", icon: "down" }, { name: "문서", path: "/sdcard/Documents", icon: "doc" }, { name: "사진", path: "/sdcard/Pictures", icon: "pic" }, { name: "카메라", path: "/sdcard/DCIM", icon: "cam" }],
+      drives: [{ name: "내장 저장공간", path: "/sdcard", total: 1.28e11, free: 5e10 }, { name: "SD 카드", path: "/storage/1A2B-3C4D", total: 6.4e10, free: 2e10, removable: true }] };
+    var r = fx.roots;
+    if (!r.drives) r.drives = [{ name: "내장 저장공간", path: r.root, total: r.total, free: r.free }];
+    if (!r.places) r.places = (r.roots || []).filter(function (x) { return x.icon !== "drive"; });
+    fx.root = r.root || (r.drives[0] && r.drives[0].path);
+    return r;
   }
-  function fxLoad(path, push) {
-    if (push && fx.path && path && path !== fx.path) fx.hist.push(fx.path);
-    if (!A) { fxShow({ ok: true, path: "/sdcard", parent: null, items: [{ name: "Download", path: "/sdcard/Download", dir: true, size: -1, time: Date.now(), count: 4 }, { name: "보고서.docx", path: "/sdcard/보고서.docx", dir: false, size: 48211, time: Date.now() - 3e6 }, { name: "사진.jpg", path: "/sdcard/사진.jpg", dir: false, size: 2.1e6, time: Date.now() - 9e7 }] }); return; }
-    D.call("fsList", path || "").then(function (r) {
-      if (!r) { $("fxList").innerHTML = '<div class="fx-empty">폴더를 열지 못했어요</div>'; return; }
-      if (r.need === "files") {
-        fx.needPerm = true;
-        $("fxList").innerHTML = '<div class="fx-empty">파일을 보려면 <b>모든 파일 접근</b>을 허용해 주세요.<br>덜누름 PC 런처는 인터넷 권한이 없어 파일을 밖으로 보내지 않아요.<br><br><button type="button" class="btn primary" data-perm="files">허용하러 가기</button></div>';
-        $("fxFoot").textContent = "";
-        return;
-      }
-      fx.needPerm = false;
-      if (r.ok === false) { D.toast("열지 못했어요: " + (r.error || "")); return; }
-      fxShow(r);
+  function nameOfPath(p) {
+    if (p === PC) return "내 컴퓨터";
+    if (p === RECENT) return "최근 파일";
+    var r = getRoots(), i;
+    for (i = 0; i < r.places.length; i++) if (r.places[i].path === p) return r.places[i].name;
+    for (i = 0; i < r.drives.length; i++) if (r.drives[i].path === p) return r.drives[i].name;
+    return String(p).split("/").pop() || p;
+  }
+  function renderSide() {
+    var r = getRoots();
+    var btn = function (p, ic, label, sub) {
+      return '<button type="button" data-go="' + esc(p) + '" class="' + (sub ? "sub" : "") + (fx.path === p && fx.mode !== "find" ? " on" : "") + '"><span class="si">' + ic + "</span>" + esc(label) + "</button>";
+    };
+    $("fxSide").innerHTML = btn(RECENT, "🕘", "최근 파일") + '<hr>' + btn(PC, PC_SVG, "내 컴퓨터") +
+      r.places.map(function (x) { return btn(x.path, '<i class="pi" style="background:' + (PLACE_COL[x.icon] || "#7b8494") + '">' + (PLACE_IC[x.icon] || "📁") + "</i>", x.name, true); }).join("") +
+      r.drives.map(function (d) { return btn(d.path, d.removable ? CARD_SVG : DRIVE_SVG, d.name, true); }).join("");
+  }
+  /** 폴더 · 내 컴퓨터(:pc) · 최근 파일(:recent) 열기. 끝나면 풀리는 약속을 돌려줌(점검용) */
+  function fxLoad(path, push, keepFwd) {
+    path = path || PC;
+    if (push && fx.path && path !== fx.path) { fx.hist.push(fx.path); if (!keepFwd) fx.fwd = []; }
+    var my = ++fx.token;
+    fx.mode = path === PC ? "pc" : path === RECENT ? "recent" : "dir";
+    fx.q = "";
+    $("fxFind").value = ""; fx.find = "";
+    fx.loading = new Promise(function (done) {
+      if (path === PC) { fx.path = PC; fx.items = []; fx.sel = {}; renderSide(); renderCrumbs(); fxHome(my).then(done); return; }
+      var p = path === RECENT ? D.call("fsRecent", 60) : A ? D.call("fsList", path) : Promise.resolve({ ok: true, path: path, parent: null, items: [{ name: "보고서.docx", path: path + "/보고서.docx", dir: false, size: 48211, time: Date.now() - 3e6 }, { name: "사진.jpg", path: path + "/사진.jpg", dir: false, size: 2.1e6, time: Date.now() - 9e7 }] });
+      p.then(function (r) {
+        if (my !== fx.token) return done();
+        if (!r) { $("fxList").innerHTML = '<div class="fx-empty">폴더를 열지 못했어요</div>'; return done(); }
+        if (r.need === "files") { fx.path = path; renderSide(); renderCrumbs(); needPerm(); return done(); }
+        fx.needPerm = false;
+        if (r.ok === false) { D.toast("열지 못했어요: " + (r.error || "")); return done(); }
+        if (path === RECENT) { r.path = RECENT; r.parent = PC; }
+        fxShow(r);
+        done();
+      });
     });
+    return fx.loading;
+  }
+  function needPerm() {
+    fx.needPerm = true;
+    $("fxList").innerHTML = '<div class="fx-empty">파일을 보려면 <b>모든 파일 접근</b>을 허용해 주세요.<br>덜누름 PC 런처는 인터넷 권한이 없어 파일을 밖으로 보내지 않아요.<br><br><button type="button" class="btn primary" data-perm="files">허용하러 가기</button></div>';
+    $("fxFoot").textContent = "";
   }
   function fxShow(r) {
     fx.path = r.path; fx.parent = r.parent; fx.items = r.items || []; fx.sel = {}; fx.last = -1;
-    fx.find = $("fxFind").value = "";
     renderSide(); renderCrumbs(); renderList();
   }
+  /* 내 컴퓨터 첫 화면: 폴더 · 장치와 드라이브 · 최근 파일 */
+  function fxHome(my) {
+    var r = getRoots(), L = $("fxList");
+    L.className = "fx-list home";
+    var h = '<div class="fx-sec">폴더 (' + r.places.length + ")</div><div class=\"fx-tiles\">" + r.places.map(function (x) {
+      return '<button type="button" class="fx-tile fx-place" data-go="' + esc(x.path) + '"><span class="ti">' + FOLDER_SVG + '<i class="pi" style="background:' + (PLACE_COL[x.icon] || "#7b8494") + '">' + (PLACE_IC[x.icon] || "") + "</i></span><span class=\"tl\"><b>" + esc(x.name) + "</b><small>내장 저장공간</small></span></button>";
+    }).join("") + '</div><div class="fx-sec">장치와 드라이브 (' + r.drives.length + ')</div><div class="fx-tiles">' + r.drives.map(function (d) {
+      var used = d.total ? Math.min(1, (d.total - d.free) / d.total) : 0;
+      return '<button type="button" class="fx-tile fx-drive" data-go="' + esc(d.path) + '"><span class="ti">' + (d.removable ? CARD_SVG : DRIVE_SVG) + '</span><span class="tl"><b>' + esc(d.name) + '</b><i class="meter' + (used > .9 ? " full" : "") + '"><b style="width:' + Math.round(used * 100) + '%"></b></i><small>' +
+        (d.total ? size(d.free) + " 남음 / 전체 " + size(d.total) : "") + "</small></span></button>";
+    }).join("") + '</div><div class="fx-sec">최근 파일 <button type="button" class="btn" data-go="' + RECENT + '">모두 보기</button></div><div id="fxRecentBox"></div>';
+    if (r.access === false) h = '<div class="fx-banner">다운로드·사진·하위 폴더의 모든 파일을 보려면 <b>모든 파일 접근</b>을 허용해 주세요. <button type="button" class="btn primary" data-perm="files">허용하러 가기</button></div>' + h;
+    L.innerHTML = h;
+    $("fxFoot").textContent = "항목 " + (r.places.length + r.drives.length) + "개";
+    return (A ? D.call("fsRecent", 12) : Promise.resolve({ items: [] })).then(function (rr) {
+      if (my !== fx.token) return;
+      fx.items = (rr && rr.items) || [];
+      var box = $("fxRecentBox");
+      if (box) box.innerHTML = fx.items.length ? fx.items.map(function (it, i) { return rowHtml(it, i, true); }).join("") : '<div class="fx-empty small">' + (r.access === false ? "접근을 허용하면 최근에 받은 파일이 여기 보여요" : "최근 파일이 없어요") + "</div>";
+    });
+  }
   function renderCrumbs() {
-    var root = fx.root || "", p = fx.path || "", rel = p.indexOf(root) === 0 ? p.slice(root.length) : p;
-    var parts = rel.split("/").filter(Boolean), acc = root, html = ['<button type="button" data-go="' + esc(root) + '">내장 저장공간</button>'];
-    parts.forEach(function (x) { acc += "/" + x; html.push('<i>›</i><button type="button" data-go="' + esc(acc) + '">' + esc(x) + "</button>"); });
+    var r = getRoots(), p = fx.path || PC, html = ['<button type="button" data-go="' + PC + '"><span class="ci">' + PC_SVG + "</span>내 컴퓨터</button>"];
+    if (p === RECENT) html.push('<i>›</i><button type="button" data-go="' + RECENT + '">최근 파일</button>');
+    else if (p !== PC) {
+      var dr = r.drives.slice().sort(function (a, b) { return b.path.length - a.path.length; }).filter(function (d) { return p === d.path || p.indexOf(d.path + "/") === 0; })[0];
+      var base = dr ? dr.path : "", acc = base;
+      if (dr) html.push('<i>›</i><button type="button" data-go="' + esc(dr.path) + '">' + esc(dr.name) + "</button>");
+      p.slice(base.length).split("/").filter(Boolean).forEach(function (x) { acc += "/" + x; html.push('<i>›</i><button type="button" data-go="' + esc(acc) + '">' + esc(nameOfPath(acc)) + "</button>"); });
+    }
+    if (fx.mode === "find") html.push('<i>›</i><span>"' + esc(fx.q) + '" 검색 결과</span>');
     $("fxPath").innerHTML = html.join("");
     $("fxPath").scrollLeft = 9999;
-    $("fxUp").disabled = !fx.parent;
-    $("fxBack").disabled = !fx.hist.length;
+    $("fxUp").disabled = p === PC && fx.mode !== "find";
+    $("fxBack").disabled = !fx.hist.length && fx.mode !== "find";
+    $("fxFwd").disabled = !fx.fwd.length;
     $("fxPaste").hidden = !fx.clip;
+    $("fxNew").disabled = fx.mode !== "dir";
+    $("fxTitle").textContent = fx.mode === "find" ? "검색 결과" : nameOfPath(p);
+    $("fxFind").placeholder = (fx.mode === "dir" ? nameOfPath(p) : "내장 저장공간") + " 검색";
+    $("fxFind").title = "글자를 넣으면 이 폴더에서 거르고, Enter를 누르면 하위 폴더까지 찾아요";
   }
   function visibleItems() {
-    var q = fx.find.toLowerCase(), showHidden = load("fxHidden", false);
-    return fx.items.filter(function (it) { return (showHidden || !it.hidden) && (!q || it.name.toLowerCase().indexOf(q) >= 0); });
+    var q = fx.find.toLowerCase(), showHidden = load("fxHidden", false), k = fx.sort.k, dir = fx.sort.d ? -1 : 1;
+    var list = fx.items.filter(function (it) { return (showHidden || !it.hidden) && (!q || it.name.toLowerCase().indexOf(q) >= 0); });
+    if (fx.mode === "recent") return list;
+    var nm = function (a, b) { return a.name.localeCompare(b.name, "ko", { numeric: true, sensitivity: "base" }); };
+    return list.sort(function (a, b) {
+      if (a.dir !== b.dir) return a.dir ? -1 : 1;
+      var v = k === "time" ? a.time - b.time : k === "size" ? a.size - b.size : k === "type" ? typeOf(a).localeCompare(typeOf(b), "ko") : 0;
+      return dir * (v || nm(a, b));
+    });
+  }
+  function locOf(p) { var up = p.slice(0, p.lastIndexOf("/")), r = getRoots(), dr = r.drives.filter(function (d) { return up === d.path || up.indexOf(d.path + "/") === 0; })[0]; if (!dr) return up; var rest = up.slice(dr.path.length).split("/").filter(Boolean); return [dr.name].concat(rest.map(function (x, i) { return nameOfPath(dr.path + "/" + rest.slice(0, i + 1).join("/")); })).join(" › "); }
+  function rowHtml(it, i, loc) {
+    return '<div class="fx-row' + (fx.sel[i] ? " sel" : "") + '" data-n="' + i + '" draggable="true" role="option" aria-selected="' + !!fx.sel[i] + '" title="' + esc(it.name) + '"><span class="ic">' + fileIcon(it.name, it.dir, it.path) + "</span><span>" + esc(it.name) + '</span><span class="m">' + when(it.time) + '</span><span class="m">' +
+      (loc ? esc(locOf(it.path)) : typeOf(it)) + '</span><span class="m r">' + (it.dir ? (it.count != null ? it.count + "개" : "") : size(it.size)) + "</span></div>";
   }
   function renderList() {
-    var list = visibleItems(), L = $("fxList");
+    var list = visibleItems(), L = $("fxList"), loc = fx.mode === "find" || fx.mode === "recent";
     L.className = "fx-list" + (fx.view === "grid" ? " grid-view" : "");
-    L.innerHTML = '<div class="fx-row head"><span></span><span>이름</span><span>수정한 날짜</span><span>크기</span></div>' +
-      (list.length ? list.map(function (it) {
-        var i = fx.items.indexOf(it);
-        return '<div class="fx-row' + (fx.sel[i] ? " sel" : "") + '" data-n="' + i + '" draggable="true" role="option" aria-selected="' + !!fx.sel[i] + '"><span class="ic">' + fileIcon(it.name, it.dir) + "</span><span>" + esc(it.name) + '</span><span class="m">' + when(it.time) + '</span><span class="m">' + (it.dir ? (it.count != null ? it.count + "개" : "") : size(it.size)) + "</span></div>";
-      }).join("") : '<div class="fx-empty">' + (fx.find ? "찾는 항목이 없어요" : "빈 폴더예요") + "</div>");
+    var hd = function (k, t) { return '<button type="button" class="hc' + (fx.sort.k === k ? " on" + (fx.sort.d ? " desc" : "") : "") + '" data-sort="' + k + '">' + t + "</button>"; };
+    L.innerHTML = '<div class="fx-row head"><span></span>' + hd("name", "이름") + hd("time", "수정한 날짜") + (loc ? "<span>위치</span>" : hd("type", "유형")) + '<span class="r">' + hd("size", "크기") + "</span></div>" +
+      (list.length ? list.map(function (it) { return rowHtml(it, fx.items.indexOf(it), loc); }).join("") : '<div class="fx-empty">' + (fx.mode === "find" ? "찾는 항목이 없어요" : fx.find ? "찾는 항목이 없어요 · Enter를 누르면 하위 폴더까지 찾아요" : "빈 폴더예요") + "</div>");
     foot();
   }
+  /** 하위 폴더까지 이름으로 찾기 */
+  function deepFind(q) {
+    q = (q || "").trim();
+    if (!q) return Promise.resolve();
+    var base = fx.mode === "dir" ? fx.path : fx.mode === "find" ? fx.base : fx.root;
+    if (fx.mode !== "find") { fx.hist.push(fx.path); fx.fwd = []; }
+    fx.mode = "find"; fx.q = q; fx.base = base; fx.find = "";
+    var my = ++fx.token;
+    $("fxFoot").textContent = "찾는 중…";
+    renderCrumbs();
+    fx.loading = (A ? D.call("fsSearch", base, q) : Promise.resolve({ ok: true, items: [{ name: q + ".txt", path: base + "/폴더/" + q + ".txt", dir: false, size: 120, time: Date.now() }] })).then(function (r) {
+      if (my !== fx.token) return;
+      if (r && r.need === "files") return needPerm();
+      fx.items = (r && r.items) || []; fx.sel = {}; fx.last = -1;
+      renderSide(); renderCrumbs(); renderList();
+      if (r && r.cut) $("fxFoot").textContent += " · 너무 많아 일부만 찾았어요";
+    });
+    return fx.loading;
+  }
+  /** 자동 점검 (selftest=1): 내 컴퓨터 첫 화면 → 다운로드 → 하위 폴더 → 위로 → 하위 폴더까지 찾기 → 드라이브 맨 위에서 위로 = 내 컴퓨터 */
+  WIN.fxCheck = async function () {
+    var ok = function (b, t) { D.log((b ? "FX-PASS " : "FX-FAIL ") + t); };
+    var names = function () { return Array.prototype.map.call($("fxList").querySelectorAll(".fx-row[data-n] > span:nth-child(2)"), function (x) { return x.textContent; }); };
+    try {
+      ok(!!document.querySelector("#icons [data-pc] svg") && !!$("pcBtn"), "desktop+taskbar 내 컴퓨터 icon");
+      await openFx();
+      var r = getRoots(), dl = (r.places.filter(function (x) { return x.icon === "down"; })[0] || {}).path;
+      ok(r.access !== false && document.querySelectorAll("#fxList .fx-drive").length >= 1 && document.querySelectorAll("#fxList .fx-place").length >= 1 && $("fxTitle").textContent === "내 컴퓨터",
+        "home drives=" + document.querySelectorAll("#fxList .fx-drive").length + " places=" + r.places.map(function (x) { return x.name; }).join(","));
+      await fxLoad(dl, true);
+      ok(names().indexOf("덜누름점검폴더") >= 0 && /다운로드$/.test($("fxPath").textContent), "download list=" + names().join(",") + " crumbs=" + $("fxPath").textContent);
+      await fxLoad(dl + "/덜누름점검폴더", true);
+      var inner = names().join(",");
+      await fxUpGo();
+      ok(inner === "안쪽" && fx.path === dl, "subfolder+up inner=" + inner + " path=" + fx.path);
+      await deepFind("깊은파일");
+      var hits = Array.prototype.map.call($("fxList").querySelectorAll(".fx-row[data-n]"), function (x) { return x.textContent; });
+      ok(hits.length === 1 && hits[0].indexOf("깊은파일.txt") >= 0 && hits[0].indexOf("안쪽") >= 0, "deep search hits=" + hits.join(" | "));
+      await fxBackGo();
+      await fxLoad(r.drives[0].path, true);
+      await fxUpGo();
+      ok(fx.path === PC && fx.mode === "pc", "drive root up -> 내 컴퓨터 path=" + fx.path);
+      D.log("SHOT-FX");
+      await new Promise(function (res) { setTimeout(res, 2500); });
+      $("fx").hidden = true;
+    } catch (e) { ok(false, "exception " + e); }
+  };
+  function fxUpGo() {
+    if (fx.mode === "find") return fxBackGo();
+    if (fx.mode === "recent" || !fx.parent) return fxLoad(PC, true);
+    return fxLoad(fx.parent, true);
+  }
+  function fxBackGo() {
+    if (fx.mode === "find") { var b = fx.hist.pop() || PC; fx.path = null; return fxLoad(b, false); }
+    if (!fx.hist.length) return Promise.resolve();
+    fx.fwd.push(fx.path);
+    return fxLoad(fx.hist.pop(), false);
+  }
+  function fxFwdGo() { if (!fx.fwd.length) return; var p = fx.fwd.pop(); fxLoad(p, true, true); }
   function selList() { return Object.keys(fx.sel).filter(function (k) { return fx.sel[k]; }).map(function (k) { return fx.items[+k]; }).filter(Boolean); }
   function foot() {
     var s = selList(), total = 0;
@@ -640,8 +797,12 @@
   $("fxList").addEventListener("click", function (e) {
     var p = e.target.closest("[data-perm]");
     if (p) { A.openPanel("files"); return; }
+    var g = e.target.closest("[data-go]");
+    if (g) { fxLoad(g.getAttribute("data-go"), true); return; }
+    var so = e.target.closest("[data-sort]");
+    if (so) { var k = so.getAttribute("data-sort"); fx.sort = { k: k, d: fx.sort.k === k ? !fx.sort.d : k === "time" || k === "size" }; save("fxSort", fx.sort); renderList(); return; }
     var r = e.target.closest(".fx-row[data-n]");
-    if (!r) { fx.sel = {}; select(-1); fx.sel = {}; renderList(); return; }
+    if (!r) { fx.sel = {}; fx.last = -1; $("fxList").querySelectorAll(".fx-row.sel").forEach(function (x) { x.classList.remove("sel"); }); foot(); return; }
     var i = +r.getAttribute("data-n");
     if (lastPtr === "touch" && !e.ctrlKey && !e.shiftKey && !Object.keys(fx.sel).some(function (k) { return fx.sel[k] && +k !== i; })) { openItem(fx.items[i]); return; }
     select(i, e);
@@ -655,15 +816,22 @@
     var r = e.target.closest(".fx-row[data-n]");
     if (r) { var i = +r.getAttribute("data-n"); if (!fx.sel[i]) select(i); }
     var s = r ? selList() : [];
-    var one = s.length === 1 ? s[0] : null;
+    var one = s.length === 1 ? s[0] : null, dirMode = fx.mode === "dir";
+    if (!s.length && !dirMode) {
+      D.menu(e.clientX, e.clientY, nameOfPath(fx.path), [
+        { t: "새로 고침", ic: "↻", fn: function () { if (fx.mode === "find") deepFind(fx.q); else { fx.roots = null; fxLoad(fx.path); } } },
+        { t: fx.view === "grid" ? "자세히 보기" : "큰 아이콘 보기", ic: "☰", fn: toggleView }]);
+      return;
+    }
     var items2 = s.length ? [
       { t: "열기", ic: "↗", off: !one, fn: function () { openItem(one); } },
+      one && !dirMode ? { t: "파일 위치 열기", ic: "📂", fn: function () { var up = one.path.slice(0, one.path.lastIndexOf("/")); fxLoad(up, true).then(function () { var i = -1; fx.items.forEach(function (x, n) { if (x.path === one.path) i = n; }); if (i >= 0) select(i); }); } } : null,
       one && one.dir ? null : { t: "창으로 열기 / 다른 앱으로", ic: "⧉", off: !one, fn: function () { openFile(one.path); } },
       one && /\.zip$/i.test(one.name) ? { t: "압축 풀기", ic: "🗜", fn: function () { fsOp({ op: "unzip", paths: [one.path] }, "압축을 풀었어요"); } } : null,
       "-",
       { t: "잘라내기", ic: "✂", fn: function () { clip("move"); } },
       { t: "복사", ic: "⧉", fn: function () { clip("copy"); } },
-      { t: "붙여넣기", ic: "📋", off: !fx.clip, fn: function () { paste(one && one.dir ? one.path : fx.path); } },
+      { t: "붙여넣기", ic: "📋", off: !fx.clip || (!dirMode && !(one && one.dir)), fn: function () { paste(one && one.dir ? one.path : fx.path); } },
       "-",
       { t: "이름 바꾸기", ic: "✎", off: !one, fn: rename },
       { t: "압축하기 (.zip)", ic: "🗜", fn: function () { fsOp({ op: "zip", paths: s.map(function (x) { return x.path; }) }, "압축했어요"); } },
@@ -690,7 +858,7 @@
     D.call("fsOp", JSON.stringify(o)).then(function (r) {
       if (r && r.ok) { D.toast(okMsg + (r.done != null && r.done > 1 ? " (" + r.done + "개)" : "")); }
       else D.toast("하지 못했어요" + (r && r.error ? ": " + r.error : ""));
-      fxLoad(fx.path);
+      if (fx.mode === "find") deepFind(fx.q); else fxLoad(fx.path);
     });
   }
   function rename() {
@@ -718,7 +886,7 @@
     var r = e.target.closest(".fx-row[data-n]");
     if (r) { var it = fx.items[+r.getAttribute("data-n")]; return it && it.dir ? { el: r, path: it.path } : null; }
     var g = e.target.closest("[data-go]");
-    return g ? { el: g, path: g.getAttribute("data-go") } : null;
+    return g && g.getAttribute("data-go").charAt(0) !== ":" ? { el: g, path: g.getAttribute("data-go") } : null;
   }
   ["fxList", "fxSide", "fxPath"].forEach(function (id) {
     $(id).addEventListener("dragover", function (e) {
@@ -738,12 +906,17 @@
 
   $("fxSide").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) fxLoad(b.getAttribute("data-go"), true); });
   $("fxPath").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) fxLoad(b.getAttribute("data-go"), true); });
-  $("fxUp").addEventListener("click", function () { if (fx.parent) fxLoad(fx.parent, true); });
-  $("fxBack").addEventListener("click", function () { if (fx.hist.length) fxLoad(fx.hist.pop(), false); });
+  $("fxUp").addEventListener("click", function () { fxUpGo(); });
+  $("fxBack").addEventListener("click", function () { fxBackGo(); });
+  $("fxFwd").addEventListener("click", function () { fxFwdGo(); });
   $("fxNew").addEventListener("click", newFolder);
   $("fxPaste").addEventListener("click", function () { paste(fx.path); });
   $("fxView").addEventListener("click", toggleView);
-  $("fxFind").addEventListener("input", function () { fx.find = this.value.trim(); renderList(); });
+  $("fxFind").addEventListener("input", function () { if (fx.mode !== "dir" && fx.mode !== "recent") return; fx.find = this.value.trim(); renderList(); });
+  $("fxFind").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); deepFind(this.value); }
+    if (e.key === "Escape") { this.value = ""; if (fx.mode === "find") fxBackGo(); else { fx.find = ""; renderList(); } }
+  });
   $("fxClose").addEventListener("click", function () { $("fx").hidden = true; });
   $("fxMax").addEventListener("click", function () { $("fx").classList.toggle("max"); });
   // 머리 막대를 끌어 창 옮기기 · 두 번 눌러 최대화
@@ -769,15 +942,17 @@
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     var s = selList(), k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey, hit = true;
     if (k === "enter" && s.length === 1) openItem(s[0]);
-    else if (k === "backspace") { if (fx.parent) fxLoad(fx.parent, true); }
+    else if (k === "backspace" || (e.altKey && k === "arrowup")) fxUpGo();
+    else if (e.altKey && k === "arrowleft") fxBackGo();
+    else if (e.altKey && k === "arrowright") fxFwdGo();
     else if (k === "delete") del();
     else if (k === "f2") rename();
-    else if (k === "f5") fxLoad(fx.path);
+    else if (k === "f5") { if (fx.mode === "find") deepFind(fx.q); else { fx.roots = null; fxLoad(fx.path); } }
     else if (c && k === "a") { visibleItems().forEach(function (it) { fx.sel[fx.items.indexOf(it)] = true; }); renderList(); }
     else if (c && k === "c") clip("copy");
     else if (c && k === "x") clip("move");
-    else if (c && k === "v") paste(fx.path);
-    else if (c && e.shiftKey && k === "n") newFolder();
+    else if (c && k === "v") { if (fx.mode === "dir") paste(fx.path); }
+    else if (c && e.shiftKey && k === "n") { if (fx.mode === "dir") newFolder(); }
     else if (c && k === "f") $("fxFind").focus();
     else if (k === "arrowdown" || k === "arrowup") {
       var vs = visibleItems().map(function (it) { return fx.items.indexOf(it); }), p = vs.indexOf(fx.last);
@@ -1074,12 +1249,12 @@
       '<table class="keys">' +
       row(i.a11y, "접근성: 덜누름 PC 런처 창 막대", "키보드 단축키 · 앱 창 막대 · 화면 잠금 · 전원 메뉴", "a11y") +
       (!i.a11y && shz() ? '<tr><td></td><td><span class="small dim">접근성 화면에서 \'앱의 액세스가 거부됨\'이 뜨면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="a11yShz">Shizuku로 켜기</button></td></tr>' : "") +
-      row(f.access, "모든 파일 접근", "파일 탐색기 (윈도우 키+E)", "files") +
+      row(f.access, "모든 파일 접근", "내 컴퓨터 (윈도우 키+E)", "files") +
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
       (!n.access && shz() ? '<tr><td></td><td><span class="small dim">\'제한된 설정으로 제어됨\'이라 못 켜면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="notiShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
       '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
-      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "런처 설정"]]
+      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "내 컴퓨터"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "런처 설정"]]
         .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
       '<p style="margin-top:12px"><b>Alt 키로 한/영 바꾸기</b> ' + (i.altHan !== false ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') +

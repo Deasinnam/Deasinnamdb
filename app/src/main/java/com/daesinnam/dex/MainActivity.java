@@ -156,6 +156,7 @@ public class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (ICON_HOST.equals(u.getHost()) && "/wall".equals(u.getPath())) return wallResponse();
+                if (ICON_HOST.equals(u.getHost()) && "/thumb".equals(u.getPath())) return FxMore.thumb(u.getQueryParameter("p"));
                 if (ICON_HOST.equals(u.getHost())) return iconResponse(u.getQueryParameter("p"), u.getQueryParameter("c"));
                 return null;
             }
@@ -814,7 +815,9 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void setPref(String k, boolean on) { prefs.edit().putBoolean(k, on).apply(); }
         @JavascriptInterface public boolean getPref(String k, boolean def) { return prefs.getBoolean(k, def); }
-        @JavascriptInterface public String fsRoots() { try { return Win.roots().toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public String fsRoots() { try { return Win.roots(MainActivity.this).toString(); } catch (Exception e) { return "{}"; } }
+        @JavascriptInterface public void fsSearch(String id, String path, String q) { async(id, () -> FxMore.search(path, q)); }
+        @JavascriptInterface public void fsRecent(String id, int n) { async(id, () -> FxMore.recent(n)); }
         @JavascriptInterface public void fsList(String id, String path) { async(id, () -> Win.list(path)); }
         @JavascriptInterface public void fsOp(String id, String json) { async(id, () -> Win.op(new JSONObject(json))); }
         @JavascriptInterface public boolean fsOpen(String path, boolean window) {

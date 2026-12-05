@@ -3,7 +3,7 @@ name: Build 덜누름 PC 런처 APK
 # 시험용 APK와 점검 기록은 미리보기 릴리스(dex-preview · dex-ci), 사이트 내려받기는 pclauncher-latest · pclauncher-v<버전>.
 on:
   push:
-    branches: [deolnureum-dex]
+    branches: [deolnureum-dex, 'dex-try-*']   # dex-try-*: 시험 가지 — 점검 · 미리보기까지만, 사이트 내려받기는 안 바꿈
   workflow_dispatch:
 
 permissions:
@@ -98,7 +98,7 @@ jobs:
 
       # 사이트(앱센터) 내려받기: pclauncher-latest(늘 최신) + pclauncher-v<버전>(버전별). 서명된 release 빌드일 때만.
       - name: 사이트 내려받기 릴리스 (pclauncher-latest · pclauncher-v버전)
-        if: env.VARIANT == 'release'
+        if: env.VARIANT == 'release' && github.ref == 'refs/heads/deolnureum-dex'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

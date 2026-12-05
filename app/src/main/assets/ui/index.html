@@ -31,6 +31,7 @@
     <button class="tb" id="recentsBtn" type="button" aria-label="작업 보기" title="작업 보기">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="11" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 4.5h10.5a2 2 0 0 1 2 2V14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     </button>
+    <button class="tb pcb" id="pcBtn" type="button" aria-label="내 컴퓨터" title="내 컴퓨터 (윈도우 키+E)"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="7" width="42" height="29" rx="3.5" fill="#262b36"/><rect x="5.5" y="9.5" width="37" height="22" rx="1.8" fill="#3b7bf2"/><path d="M42.5 15.5v14.2a1.8 1.8 0 0 1-1.8 1.8H18z" fill="#7b5cf0" opacity=".75"/><path d="M5.5 25.5L24 9.5h8L5.5 31.5z" fill="#9fe3ff" opacity=".35"/><rect x="20.5" y="36" width="7" height="4.6" fill="#8d96a6"/><rect x="12.5" y="40.2" width="23" height="3.4" rx="1.7" fill="#c5ccd8"/></svg></button>
     <button class="tb vd" id="vdBtn" type="button" hidden aria-label="데스크톱 바꾸기"></button>
     <span class="sep" aria-hidden="true"></span>
   </div>
@@ -84,25 +85,26 @@
   <div class="drawer-foot start-foot">
     <span class="who"><span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4" fill="currentColor"/><path d="M4 20a8 8 0 0 1 16 0" fill="currentColor"/></svg></span><span id="userName">사용자</span><span class="small" id="appCount" hidden></span></span>
     <span class="grow"></span>
-    <button type="button" class="tb" id="startFiles" title="파일 탐색기 (윈도우 키+E)" aria-label="파일 탐색기"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button type="button" class="tb" id="startFiles" title="내 컴퓨터 (윈도우 키+E)" aria-label="내 컴퓨터"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 20h6M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" class="tb" id="drawerSettings" title="안드로이드 설정" aria-label="안드로이드 설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" class="tb" id="drawerSetup" title="런처 설정" aria-label="런처 설정"><img src="dex.png" alt="" width="22" height="22"></button>
     <button type="button" class="tb" id="powerBtn" title="전원" aria-label="전원"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
 </section>
 
-<!-- 파일 탐색기 -->
-<section id="fx" class="win" hidden aria-label="파일 탐색기">
+<!-- 내 컴퓨터 (파일 탐색기) -->
+<section id="fx" class="win" hidden aria-label="내 컴퓨터">
   <header class="win-head" id="fxHead">
-    <b>📁 파일 탐색기</b><span class="grow"></span>
+    <b class="fx-tt"><span class="ci"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="7" width="42" height="29" rx="3.5" fill="#262b36"/><rect x="5.5" y="9.5" width="37" height="22" rx="1.8" fill="#3b7bf2"/><path d="M42.5 15.5v14.2a1.8 1.8 0 0 1-1.8 1.8H18z" fill="#7b5cf0" opacity=".75"/><path d="M5.5 25.5L24 9.5h8L5.5 31.5z" fill="#9fe3ff" opacity=".35"/><rect x="20.5" y="36" width="7" height="4.6" fill="#8d96a6"/><rect x="12.5" y="40.2" width="23" height="3.4" rx="1.7" fill="#c5ccd8"/></svg></span><span id="fxTitle">내 컴퓨터</span></b><span class="grow"></span>
     <button type="button" class="wbtn" id="fxMax" aria-label="최대화">□</button>
     <button type="button" class="wbtn x" id="fxClose" aria-label="닫기">✕</button>
   </header>
   <div class="fx-tools">
-    <button type="button" class="tb" id="fxBack" aria-label="뒤로">‹</button>
+    <button type="button" class="tb" id="fxBack" aria-label="뒤로" title="뒤로 (Alt+←)">‹</button>
+    <button type="button" class="tb" id="fxFwd" aria-label="앞으로" title="앞으로 (Alt+→)">›</button>
     <button type="button" class="tb" id="fxUp" aria-label="위 폴더">↑</button>
     <div class="crumbs" id="fxPath"></div>
-    <input id="fxFind" type="search" placeholder="이 폴더에서 찾기" aria-label="이 폴더에서 찾기">
+    <input id="fxFind" type="search" placeholder="검색 (Enter: 하위 폴더까지)" aria-label="검색">
     <button type="button" class="tb" id="fxNew" title="새 폴더">＋ 새 폴더</button>
     <button type="button" class="tb" id="fxPaste" title="붙여넣기 (Ctrl+V)" hidden>붙여넣기</button>
     <button type="button" class="tb" id="fxView" title="보기 바꾸기">☰</button>
