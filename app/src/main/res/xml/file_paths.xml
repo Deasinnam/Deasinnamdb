@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 컴퓨터에서 파일을 다른 앱으로 열거나 공유할 때 넘겨주는 위치 (내장 저장공간 · SD 카드 · USB) -->
+<paths>
+    <external-path name="ext" path="." />
+    <root-path name="storage" path="storage" />
+</paths>

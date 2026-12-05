@@ -9,6 +9,9 @@ adb shell settings put global enable_freeform_support 1
 adb shell settings put global force_resizable_activities 1
 # 위젯: 실제 기기에서는 처음 올릴 때 안드로이드가 허용 여부를 묻습니다. 점검에서는 미리 허용해 둡니다.
 adb shell appwidget grantbind --package "$PKG" --user 0 || adb shell cmd appwidget grantbind --package "$PKG" --user 0
+# 1.7.0 내 컴퓨터: 실제 기기에서는 사용자가 "모든 파일 접근 허용"을 켭니다. 점검에서는 미리 켜 둡니다.
+adb shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow 2>/dev/null || adb shell appops set "$PKG" MANAGE_EXTERNAL_STORAGE allow
+adb shell appops get "$PKG" MANAGE_EXTERNAL_STORAGE
 # 펼친 화면처럼 넓은 화면(가로 1600, 1.5배 밀도)에서 점검합니다. 기본 에뮬레이터 화면(320×640)은 너무 좁아 위젯이 좌우를 다 차지합니다.
 BIG=1600x1080; BIGD=240
 adb shell wm size $BIG; adb shell wm density $BIGD; sleep 3
@@ -18,7 +21,7 @@ shot=0; tap1=0; tap2=0; rs1=0; rs2=0
 # 1번: 같은 밀도로 화면만 작게(창 내리기·DeX 창 크기), 2번: 접은 화면처럼 좁고 길게 + 밀도도 다르게
 small1=880x650; small2=720x1500; small2d=320
 echo "화면 $BIG@$BIGD → 1번 $small1, 2번 $small2@$small2d"
-for i in $(seq 1 90); do
+for i in $(seq 1 110); do
   sleep 3
   # 위젯 누르기: 화면이 알려 준 자리(위젯 가운데)를 실제로 눌러 봄
   if [ "$tap1" = 0 ]; then
@@ -68,6 +71,7 @@ for i in $(seq 1 90); do
       if grep -q "bounds=\[100,120\]\[900,700\]" selftest-stack-after.txt; then echo "열린 창 옮기기 점검: PASS"; else echo "열린 창 옮기기 점검: FAIL"; fi
     else echo "열린 창 옮기기 점검: 설정 창 없음"; fi
   fi
+  if [ "${shot5:-0}" = 0 ] && echo "$L" | grep -q "SHOT5"; then adb exec-out screencap -p > desk-screen-files.png; shot5=1; fi
   if [ "$shot" = 0 ] && adb logcat -d -s DESK_SELFTEST:I | grep -q "SHOT"; then adb exec-out screencap -p > desk-screen-windows.png; shot=1; fi
   if echo "$L" | grep -q "DONE"; then break; fi
 done
@@ -169,7 +173,7 @@ pass=$(grep -c "DESK_SELFTEST: PASS" selftest-result.txt || true)
 failn=$(grep -c "DESK_SELFTEST: FAIL" selftest-result.txt || true)
 clicks=$(grep -c "DESK_SELFTEST: WIDGET-CLICK" selftest-result.txt || true)
 echo "PASS=$pass FAIL=$failn 위젯이 받은 누름=$clicks (1이어야 함: 드러난 위젯은 받고, 메뉴가 열려 있으면 받지 않음)"
-if grep -q "DESK_SELFTEST: DONE2" selftest-result.txt && [ "$pass" -ge 19 ] && [ "$failn" = 0 ] && [ "$clicks" = 1 ] && [ "$tap1" = 1 ] && [ "$tap2" = 1 ]; then echo "자동 점검 통과"; exit 0; fi
+if grep -q "DESK_SELFTEST: DONE2" selftest-result.txt && [ "$pass" -ge 25 ] && [ "$failn" = 0 ] && [ "$clicks" = 1 ] && [ "$tap1" = 1 ] && [ "$tap2" = 1 ]; then echo "자동 점검 통과"; exit 0; fi
 echo "자동 점검 실패"
 grep -v DESK_SELFTEST selftest-result.txt | tail -30
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -30

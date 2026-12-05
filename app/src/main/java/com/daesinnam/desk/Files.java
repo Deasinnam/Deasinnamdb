@@ -1,0 +1,507 @@
+package com.daesinnam.desk;
+
+import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaScannerConnection;
+import android.media.ThumbnailUtils;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
+import android.provider.Settings;
+import android.util.Size;
+import android.webkit.MimeTypeMap;
+import android.webkit.WebResourceResponse;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.FileProvider;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 내 컴퓨터(파일 탐색기): 기기 저장공간의 폴더·파일을 읽고, 열고, 옮깁니다 (1.7.0).
+ *
+ * 화면(desk.js의 in:files 창)이 fs* 요청으로 부릅니다. 모든 경로는 /storage/ 아래(내장 저장공간 · SD 카드 · USB)로 묶어 둡니다.
+ * 안드로이드 11 이상은 "모든 파일 접근 허용"(MANAGE_EXTERNAL_STORAGE), 8~10은 저장공간 권한이 있어야 다른 앱이 만든 파일까지 보입니다.
+ */
+final class Files {
+    private Files() { }
+
+    static final String AUTHORITY_SUFFIX = ".files";
+    private static final int MAX_LIST = 5000;
+
+    // ---------- 권한 ----------
+    static boolean granted(Context c) {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return c.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+                && c.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static JSONObject access(Context c) throws JSONException {
+        return new JSONObject().put("granted", granted(c)).put("kind", Build.VERSION.SDK_INT >= 30 ? "all" : "storage").put("sdk", Build.VERSION.SDK_INT);
+    }
+
+    /** 안드로이드 11 이상: "모든 파일 접근 허용" 설정 화면을 엶. (8~10은 MainActivity가 권한 창을 띄움) */
+    static boolean openAllFilesSetting(Context c) {
+        try {
+            c.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + c.getPackageName()))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            c.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+        return true;
+    }
+
+    // ---------- 경로 ----------
+    /** 화면이 보낸 경로를 확인: /storage/ 아래만 */
+    static File safe(String path) throws IOException {
+        if (path == null || path.isEmpty()) throw new IOException("경로가 없습니다");
+        File f = new File(path).getCanonicalFile();
+        String p = f.getPath();
+        if (!(p.equals("/storage") || p.startsWith("/storage/"))) throw new IOException("저장공간 밖의 경로입니다");
+        return f;
+    }
+
+    static File primary() {
+        return Environment.getExternalStorageDirectory();
+    }
+
+    /** 장치와 드라이브: 내장 저장공간, SD 카드, USB 저장장치 */
+    static List<Object[]> drives(Context c) {
+        List<Object[]> out = new ArrayList<>(); // {이름, 폴더, 꺼낼 수 있음}
+        StorageManager sm = c.getSystemService(StorageManager.class);
+        List<StorageVolume> vols = sm != null ? sm.getStorageVolumes() : new ArrayList<>();
+        for (StorageVolume v : vols) {
+            if (!Environment.MEDIA_MOUNTED.equals(v.getState()) && !Environment.MEDIA_MOUNTED_READ_ONLY.equals(v.getState())) continue;
+            File dir = null;
+            if (Build.VERSION.SDK_INT >= 30) dir = v.getDirectory();
+            else {
+                try { dir = (File) StorageVolume.class.getMethod("getPathFile").invoke(v); } catch (Throwable ignored) { }
+            }
+            if (dir == null) continue;
+            String name;
+            if (v.isPrimary()) name = "내장 저장공간";
+            else {
+                String d = v.getDescription(c);
+                String lower = d == null ? "" : d.toLowerCase(Locale.ROOT);
+                name = lower.contains("usb") ? "USB 저장장치" : (d == null || d.isEmpty() ? "SD 카드" : d);
+            }
+            out.add(new Object[]{name, dir, v.isRemovable()});
+        }
+        if (out.isEmpty()) out.add(new Object[]{"내장 저장공간", primary(), false});
+        return out;
+    }
+
+    static JSONObject roots(Context c) throws JSONException {
+        File p = primary();
+        JSONArray places = new JSONArray();
+        String[][] wanted = {
+                {"바탕화면", "Desktop", "desk"},
+                {"다운로드", Environment.DIRECTORY_DOWNLOADS, "down"},
+                {"문서", Environment.DIRECTORY_DOCUMENTS, "doc"},
+                {"사진", Environment.DIRECTORY_PICTURES, "pic"},
+                {"카메라", Environment.DIRECTORY_DCIM, "cam"},
+                {"음악", Environment.DIRECTORY_MUSIC, "music"},
+                {"동영상", Environment.DIRECTORY_MOVIES, "video"},
+        };
+        for (String[] w : wanted) {
+            File f = new File(p, w[1]);
+            if (!f.isDirectory() && !"down".equals(w[2])) continue; // 다운로드는 늘 보여 줌
+            places.put(new JSONObject().put("name", w[0]).put("path", f.getPath()).put("kind", w[2]));
+        }
+        JSONArray drives = new JSONArray();
+        for (Object[] d : drives(c)) {
+            File dir = (File) d[1];
+            long total = 0, free = 0;
+            try {
+                StatFs st = new StatFs(dir.getPath());
+                total = st.getTotalBytes();
+                free = st.getAvailableBytes();
+            } catch (Exception ignored) { }
+            drives.put(new JSONObject().put("name", d[0]).put("path", dir.getPath()).put("total", total).put("free", free).put("removable", d[2]));
+        }
+        return new JSONObject().put("places", places).put("drives", drives).put("access", access(c)).put("home", p.getPath());
+    }
+
+    private static JSONObject item(File f) throws JSONException {
+        boolean dir = f.isDirectory();
+        JSONObject o = new JSONObject().put("n", f.getName()).put("p", f.getPath()).put("d", dir).put("m", f.lastModified());
+        if (!dir) o.put("s", f.length());
+        else {
+            String[] kids = f.list();
+            o.put("c", kids == null ? -1 : kids.length);
+        }
+        if (f.isHidden()) o.put("h", true);
+        return o;
+    }
+
+    static JSONObject list(Context c, String path) throws Exception {
+        File d = safe(path);
+        if (!d.exists()) return new JSONObject().put("error", "폴더가 없습니다. 지워졌거나 옮겨졌을 수 있습니다.");
+        if (!d.isDirectory()) return new JSONObject().put("error", "폴더가 아닙니다");
+        File[] kids = d.listFiles();
+        JSONArray items = new JSONArray();
+        boolean cut = false;
+        if (kids != null) {
+            for (File k : kids) {
+                if (items.length() >= MAX_LIST) { cut = true; break; }
+                items.put(item(k));
+            }
+        }
+        return new JSONObject().put("path", d.getPath()).put("items", items).put("denied", kids == null).put("cut", cut)
+                .put("canWrite", d.canWrite()).put("access", granted(c));
+    }
+
+    /** 폴더 안(하위 폴더까지)에서 이름으로 찾기. 오래 걸리지 않게 개수·시간을 제한 */
+    static JSONObject search(String path, String q, int limit) throws Exception {
+        File base = safe(path);
+        String needle = q.trim().toLowerCase(Locale.ROOT);
+        JSONArray items = new JSONArray();
+        if (needle.isEmpty()) return new JSONObject().put("items", items);
+        long until = System.currentTimeMillis() + 8000;
+        ArrayDeque<File> queue = new ArrayDeque<>();
+        queue.add(base);
+        boolean cut = false;
+        int scanned = 0;
+        while (!queue.isEmpty()) {
+            if (System.currentTimeMillis() > until || items.length() >= limit) { cut = true; break; }
+            File d = queue.poll();
+            File[] kids = d.listFiles();
+            if (kids == null) continue;
+            for (File k : kids) {
+                scanned++;
+                String n = k.getName();
+                if (n.toLowerCase(Locale.ROOT).contains(needle)) items.put(item(k));
+                if (k.isDirectory() && !n.startsWith(".") && !(n.equals("data") && "Android".equals(d.getName()))
+                        && !(n.equals("obb") && "Android".equals(d.getName()))) queue.add(k);
+            }
+        }
+        return new JSONObject().put("items", items).put("cut", cut).put("scanned", scanned);
+    }
+
+    /** 최근 파일: 다운로드·사진·문서 등에서 최근에 바뀐 파일 */
+    static JSONObject recent(int limit) throws JSONException {
+        File p = primary();
+        List<File> found = new ArrayList<>();
+        String[] dirs = {Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_DOCUMENTS, Environment.DIRECTORY_PICTURES,
+                Environment.DIRECTORY_DCIM, Environment.DIRECTORY_MOVIES, Environment.DIRECTORY_MUSIC, "Desktop"};
+        long until = System.currentTimeMillis() + 4000;
+        for (String s : dirs) collect(new File(p, s), found, 3, until);
+        found.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        JSONArray items = new JSONArray();
+        for (int i = 0; i < Math.min(limit, found.size()); i++) items.put(item(found.get(i)));
+        return new JSONObject().put("items", items);
+    }
+
+    private static void collect(File d, List<File> out, int depth, long until) {
+        if (depth < 0 || System.currentTimeMillis() > until || out.size() > 4000) return;
+        File[] kids = d.listFiles();
+        if (kids == null) return;
+        for (File k : kids) {
+            if (k.getName().startsWith(".")) continue;
+            if (k.isDirectory()) collect(k, out, depth - 1, until);
+            else out.add(k);
+        }
+    }
+
+    // ---------- 열기 · 공유 ----------
+    static String mime(File f) {
+        String n = f.getName();
+        int dot = n.lastIndexOf('.');
+        String ext = dot >= 0 ? n.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+        String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        if (m == null && ext.equals("apk")) m = "application/vnd.android.package-archive";
+        return m == null ? "*/*" : m;
+    }
+
+    static Uri uri(Context c, File f) {
+        return FileProvider.getUriForFile(c, c.getPackageName() + AUTHORITY_SUFFIX, f);
+    }
+
+    static Object open(Context c, String path, boolean choose) throws Exception {
+        File f = safe(path);
+        if (!f.isFile()) return new JSONObject().put("error", "파일이 없습니다");
+        Uri u = uri(c, f);
+        Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, mime(f))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            if (choose) c.startActivity(Intent.createChooser(i, "연결 프로그램").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            else c.startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            if (!"*/*".equals(mime(f))) {
+                try {
+                    c.startActivity(Intent.createChooser(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "*/*")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "연결 프로그램").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return true;
+                } catch (ActivityNotFoundException ignored) { }
+            }
+            return new JSONObject().put("error", "이 파일을 열 수 있는 앱이 없습니다");
+        }
+        return true;
+    }
+
+    static Object share(Context c, JSONArray paths) throws Exception {
+        ArrayList<Uri> uris = new ArrayList<>();
+        String type = null;
+        for (int i = 0; i < paths.length(); i++) {
+            File f = safe(paths.getString(i));
+            if (!f.isFile()) continue;
+            uris.add(uri(c, f));
+            String m = mime(f);
+            type = type == null ? m : type.equals(m) ? type : type.split("/")[0].equals(m.split("/")[0]) ? type.split("/")[0] + "/*" : "*/*";
+        }
+        if (uris.isEmpty()) return new JSONObject().put("error", "공유할 파일을 골라 주세요 (폴더는 공유할 수 없습니다)");
+        Intent i;
+        if (uris.size() == 1) i = new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        else i = new Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        i.setType(type == null ? "*/*" : type);
+        ClipData clip = ClipData.newRawUri("", uris.get(0));
+        for (int k = 1; k < uris.size(); k++) clip.addItem(new ClipData.Item(uris.get(k)));
+        i.setClipData(clip);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        c.startActivity(Intent.createChooser(i, "공유").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        return true;
+    }
+
+    // ---------- 만들기 · 이름 바꾸기 · 지우기 · 복사 · 옮기기 ----------
+    private static String checkName(String name) throws IOException {
+        String n = name == null ? "" : name.trim();
+        if (n.isEmpty() || n.equals(".") || n.equals("..") || n.contains("/") || n.contains("\0"))
+            throw new IOException("쓸 수 없는 이름입니다");
+        if (n.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 255) throw new IOException("이름이 너무 깁니다");
+        return n;
+    }
+
+    static Object mkdir(Context c, String dir, String name) throws Exception {
+        File parent = safe(dir);
+        File f = unique(new File(parent, checkName(name)));
+        if (!f.mkdir()) return new JSONObject().put("error", "폴더를 만들지 못했습니다. 이 위치에 쓸 수 있는지 확인해 주세요.");
+        return new JSONObject().put("path", f.getPath()).put("name", f.getName());
+    }
+
+    static Object rename(Context c, String path, String name) throws Exception {
+        File f = safe(path);
+        String n = checkName(name);
+        File to = new File(f.getParentFile(), n);
+        if (to.getPath().equals(f.getPath())) return new JSONObject().put("path", f.getPath());
+        if (to.exists() && !to.getName().equalsIgnoreCase(f.getName())) return new JSONObject().put("error", "같은 이름이 이미 있습니다");
+        if (!f.renameTo(to)) return new JSONObject().put("error", "이름을 바꾸지 못했습니다");
+        scan(c, f, to);
+        return new JSONObject().put("path", to.getPath());
+    }
+
+    static Object delete(Context c, JSONArray paths) throws Exception {
+        int ok = 0, fail = 0;
+        List<File> gone = new ArrayList<>();
+        for (int i = 0; i < paths.length(); i++) {
+            File f = safe(paths.getString(i));
+            if (isDriveRoot(c, f)) { fail++; continue; }
+            if (deleteTree(f)) { ok++; gone.add(f); } else fail++;
+        }
+        scan(c, gone.toArray(new File[0]));
+        return new JSONObject().put("ok", ok).put("fail", fail);
+    }
+
+    private static boolean isDriveRoot(Context c, File f) {
+        if (f.getPath().equals("/storage") || f.getPath().equals("/storage/emulated")) return true;
+        for (Object[] d : drives(c)) if (((File) d[1]).getPath().equals(f.getPath())) return true;
+        return false;
+    }
+
+    private static boolean deleteTree(File f) {
+        if (f.isDirectory() && !isLink(f)) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteTree(k);
+        }
+        return f.delete() || !f.exists();
+    }
+
+    private static boolean isLink(File f) {
+        try {
+            return java.nio.file.Files.isSymbolicLink(f.toPath());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 같은 이름이 있으면 "이름 (2).확장자"처럼 */
+    static File unique(File f) {
+        if (!f.exists()) return f;
+        String n = f.getName();
+        int dot = f.isDirectory() ? -1 : n.lastIndexOf('.');
+        if (dot <= 0) dot = -1;
+        String base = dot > 0 ? n.substring(0, dot) : n, ext = dot > 0 ? n.substring(dot) : "";
+        for (int i = 2; i < 10000; i++) {
+            File t = new File(f.getParentFile(), base + " (" + i + ")" + ext);
+            if (!t.exists()) return t;
+        }
+        return new File(f.getParentFile(), base + " (" + System.currentTimeMillis() + ")" + ext);
+    }
+
+    static Object paste(Context c, JSONArray paths, String dest, boolean move) throws Exception {
+        File to = safe(dest);
+        if (!to.isDirectory()) return new JSONObject().put("error", "붙여 넣을 폴더가 없습니다");
+        int ok = 0, fail = 0;
+        String err = null;
+        List<File> changed = new ArrayList<>();
+        for (int i = 0; i < paths.length(); i++) {
+            File src = safe(paths.getString(i));
+            if (!src.exists()) { fail++; continue; }
+            if (to.getPath().equals(src.getPath()) || to.getPath().startsWith(src.getPath() + "/")) { fail++; err = "폴더를 자기 안으로 옮길 수 없습니다"; continue; }
+            boolean sameDir = to.getPath().equals(src.getParent());
+            if (move && sameDir) { ok++; continue; }
+            File target = unique(new File(to, src.getName()));
+            try {
+                if (move && src.renameTo(target)) { ok++; changed.add(src); changed.add(target); continue; }
+                copyTree(src, target);
+                if (move) deleteTree(src);
+                ok++;
+                changed.add(target);
+                if (move) changed.add(src);
+            } catch (IOException e) {
+                fail++;
+                err = e.getMessage();
+            }
+        }
+        scan(c, changed.toArray(new File[0]));
+        JSONObject r = new JSONObject().put("ok", ok).put("fail", fail);
+        if (err != null) r.put("reason", err);
+        return r;
+    }
+
+    private static void copyTree(File src, File dst) throws IOException {
+        if (src.isDirectory()) {
+            if (!dst.mkdirs() && !dst.isDirectory()) throw new IOException("폴더를 만들지 못했습니다: " + dst.getName());
+            File[] kids = src.listFiles();
+            if (kids != null) for (File k : kids) copyTree(k, new File(dst, k.getName()));
+        } else {
+            try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dst)) {
+                byte[] buf = new byte[256 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            dst.setLastModified(src.lastModified());
+        }
+    }
+
+    /** 폴더 크기·개수 (속성) */
+    static JSONObject props(String path) throws Exception {
+        File f = safe(path);
+        long[] acc = new long[3]; // 크기, 파일 수, 폴더 수
+        long until = System.currentTimeMillis() + 6000;
+        boolean cut = measure(f, acc, until);
+        return new JSONObject().put("path", f.getPath()).put("name", f.getName()).put("dir", f.isDirectory()).put("size", acc[0])
+                .put("files", acc[1]).put("folders", Math.max(0, acc[2] - (f.isDirectory() ? 1 : 0))).put("m", f.lastModified())
+                .put("mime", f.isFile() ? mime(f) : "").put("cut", cut).put("canWrite", f.canWrite());
+    }
+
+    private static boolean measure(File f, long[] acc, long until) {
+        if (System.currentTimeMillis() > until) return true;
+        if (f.isDirectory()) {
+            acc[2]++;
+            if (isLink(f)) return false;
+            File[] kids = f.listFiles();
+            boolean cut = false;
+            if (kids != null) for (File k : kids) cut |= measure(k, acc, until);
+            return cut;
+        }
+        acc[0] += f.length();
+        acc[1]++;
+        return false;
+    }
+
+    /** 사진첩·음악 앱이 바뀐 파일을 바로 알도록 */
+    private static void scan(Context c, File... files) {
+        List<String> p = new ArrayList<>();
+        for (File f : files) if (f != null) p.add(f.getPath());
+        if (p.isEmpty()) return;
+        try { MediaScannerConnection.scanFile(c, p.toArray(new String[0]), null, null); } catch (Exception ignored) { }
+    }
+
+    // ---------- 미리 보기 그림 (/thumb/<경로>) ----------
+    private static final Map<String, byte[]> thumbCache = java.util.Collections.synchronizedMap(new LinkedHashMap<String, byte[]>(64, .75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) {
+            return size() > 160;
+        }
+    });
+
+    static WebResourceResponse thumb(@NonNull String rawPath) {
+        try {
+            String path = "/" + rawPath; // WebViewAssetLoader가 이미 %xx를 풀어서 넘겨줌
+            File f = safe(path);
+            if (!f.isFile()) return null;
+            String key = f.getPath() + ":" + f.lastModified();
+            byte[] jpg = thumbCache.get(key);
+            if (jpg == null) {
+                String m = mime(f);
+                Bitmap b = null;
+                if (m.startsWith("image/")) {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    BitmapFactory.decodeFile(f.getPath(), o);
+                    int s = 1;
+                    while (o.outWidth / (s * 2) >= 192 && o.outHeight / (s * 2) >= 192) s *= 2;
+                    o = new BitmapFactory.Options();
+                    o.inSampleSize = s;
+                    b = BitmapFactory.decodeFile(f.getPath(), o);
+                } else if (m.startsWith("video/") && Build.VERSION.SDK_INT >= 29) {
+                    b = ThumbnailUtils.createVideoThumbnail(f, new Size(256, 256), null);
+                }
+                if (b == null) return null;
+                Bitmap sc = ThumbnailUtils.extractThumbnail(b, 192, 192);
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                sc.compress(Bitmap.CompressFormat.JPEG, 82, bo);
+                jpg = bo.toByteArray();
+                thumbCache.put(key, jpg);
+            }
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "max-age=600");
+            return new WebResourceResponse("image/jpeg", null, 200, "OK", h, new ByteArrayInputStream(jpg));
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    // ---------- 자동 점검 전용 ----------
+    static JSONObject testSeed() throws Exception {
+        File d = new File(primary(), Environment.DIRECTORY_DOWNLOADS);
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        File f = new File(d, "덜누름점검-받은파일.txt");
+        try (OutputStream o = new FileOutputStream(f)) { o.write("덜누름 내 컴퓨터 점검".getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        File sub = new File(d, "덜누름점검폴더/안쪽");
+        //noinspection ResultOfMethodCallIgnored
+        sub.mkdirs();
+        try (OutputStream o = new FileOutputStream(new File(sub, "깊은파일.txt"))) { o.write(new byte[]{1, 2, 3}); }
+        return new JSONObject().put("file", f.getPath()).put("ok", f.exists()).put("list", Arrays.toString(d.list()));
+    }
+}

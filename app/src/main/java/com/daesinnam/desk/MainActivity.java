@@ -115,6 +115,8 @@ public class MainActivity extends ComponentActivity {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    /** 내 컴퓨터(파일) 요청: 복사·찾기가 오래 걸려도 앱 목록 등을 막지 않게 따로 */
+    private final ExecutorService fsIo = Executors.newFixedThreadPool(2);
     private final Map<String, byte[]> iconCache = new ConcurrentHashMap<>();
     private PassWebView web;
     private WebView wallWeb;
@@ -156,6 +158,10 @@ public class MainActivity extends ComponentActivity {
     private JavaScriptReplyProxy pageProxy;
     private boolean selftest;
     private int cascade;
+
+    /** 내 컴퓨터: 안드로이드 8~10의 저장공간 권한 창 (11 이상은 "모든 파일 접근 허용" 설정 화면) */
+    private final ActivityResultLauncher<String[]> askStorage =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> push("files-access"));
 
     /** 배경으로 쓸 사진 고르기 (안드로이드 사진 고르기 창 — 저장소 권한이 필요 없음) */
     private final ActivityResultLauncher<PickVisualMediaRequest> pickWallpaper =
@@ -233,6 +239,7 @@ public class MainActivity extends ComponentActivity {
                 .addPathHandler("/appicon/", this::serveIcon)
                 .addPathHandler("/wallpaper/", this::serveWallpaper)
                 .addPathHandler("/widgetpreview/", this::serveWidgetPreview)
+                .addPathHandler("/thumb/", p -> { WebResourceResponse r = Files.thumb(p); return r != null ? r : notFound(); })
                 .build();
         wallWeb.getSettings().setJavaScriptEnabled(true);
         wallWeb.getSettings().setAllowFileAccess(false);
@@ -441,6 +448,7 @@ public class MainActivity extends ComponentActivity {
         } catch (IllegalArgumentException ignored) {
         }
         io.shutdownNow();
+        fsIo.shutdownNow();
         if (web != null) web.destroy();
         if (wallWeb != null) wallWeb.destroy();
         try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuResult); } catch (Throwable ignored) { }
@@ -471,6 +479,9 @@ public class MainActivity extends ComponentActivity {
                 final JSONArray items = a.optJSONArray(0);
                 final double reserve = a.optDouble(1, 0);
                 io.execute(() -> reply(id, safe(() -> arrange(items == null ? new JSONArray() : items, reserve))));
+            } else if (method.startsWith("fs")) { // 내 컴퓨터(파일 탐색기)
+                final JSONArray args = a;
+                fsIo.execute(() -> reply(id, safe(() -> fs(method, args))));
             } else if ("widgetProviders".equals(method)) {
                 io.execute(() -> reply(id, safe(this::listWidgetProviders)));
             } else if ("lookProbe".equals(method)) { // 자동 점검: 배경 층에 실제로 걸린 배경
@@ -603,6 +614,46 @@ public class MainActivity extends ComponentActivity {
                 saveWallpaper(b);
                 return true;
             }
+            default:
+                throw new IllegalArgumentException("모르는 요청: " + method);
+        }
+    }
+
+    // ---------- 내 컴퓨터 (파일 탐색기, Files) ----------
+    private Object fs(String method, JSONArray a) throws Exception {
+        switch (method) {
+            case "fsRoots":
+                return Files.roots(this);
+            case "fsAccess":
+                return Files.access(this);
+            case "fsAsk": // 권한 받기
+                if (Files.granted(this)) return true;
+                if (android.os.Build.VERSION.SDK_INT >= 30) return Files.openAllFilesSetting(this);
+                main.post(() -> askStorage.launch(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE}));
+                return true;
+            case "fsList":
+                return Files.list(this, a.getString(0));
+            case "fsSearch":
+                return Files.search(a.getString(0), a.getString(1), a.optInt(2, 400));
+            case "fsRecent":
+                return Files.recent(a.optInt(0, 40));
+            case "fsOpen":
+                return Files.open(this, a.getString(0), a.optBoolean(1, false));
+            case "fsShare":
+                return Files.share(this, a.getJSONArray(0));
+            case "fsMkdir":
+                return Files.mkdir(this, a.getString(0), a.getString(1));
+            case "fsRename":
+                return Files.rename(this, a.getString(0), a.getString(1));
+            case "fsDelete":
+                return Files.delete(this, a.getJSONArray(0));
+            case "fsPaste":
+                return Files.paste(this, a.getJSONArray(0), a.getString(1), a.optBoolean(2, false));
+            case "fsProps":
+                return Files.props(a.getString(0));
+            case "fsTestSeed":
+                if (!selftest) throw new IllegalStateException("점검 전용");
+                return Files.testSeed();
             default:
                 throw new IllegalArgumentException("모르는 요청: " + method);
         }
