@@ -927,6 +927,9 @@
       // 다이어그램처럼 편집 화면이 같은 출처의 iframe(draw.io) 안에 있으면 그 글자도 셈 (이음오피스 0.13.4부터 바깥 틀 글자가 줄었음)
       let text = (document.body && document.body.innerText) || "";
       for (const f of document.querySelectorAll("iframe")) { try { text += (f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText) || ""; } catch (_) {} }
+      // 편집기가 화면에 띄운 IPC 오류 문구(예: 엑셀 "Workbook is not open in this view.")도 실패로 셈 (1.0.15)
+      const shownError = /Error invoking remote method/.test(text);
+      if (shownError) errors.push("화면 오류: " + (text.match(/Error invoking remote method[^\n]*/) || [""])[0].slice(0, 160));
       const ok = text.length > 40 && errors.length === 0 && (!NODE || nodeOpenSeen);
       notifyAndroid("selftestReport", MOD, (ok ? "ok" : "fail") + " text=" + text.length + " node=" + nodeOpenSeen + " errors=" + errors.length + (errors[0] ? " first=" + errors[0].slice(0, 200) : ""));
       location.replace("../../home/index.html?selftest=" + (Number(params.get("selftest")) + 1));

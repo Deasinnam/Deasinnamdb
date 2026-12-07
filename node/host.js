@@ -106,8 +106,12 @@ const OPEN_HOOKS = {
     if (!session.docPath || session.docOpened) return null;
     if (ch === "sheets:has-queued-workbook") return { value: true };
     if (ch === "workbook:select") {
+      // 이음오피스 0.13.4부터 workbook:reopen 은 "같은 화면에서 이미 연 통합 문서를 다시 여는 것"만 받아
+      // (그 밖에는 "Workbook is not open in this view." 오류) 이 경로로 처음 열면 엑셀 · CSV · XLS가 열리지 않았음.
+      // → 원래 열기(workbook:select)를 그대로 부르고, 그 안에서 뜨는 파일 고르기 창이 이 파일을 바로 돌려주게 함
       session.docOpened = true;
-      return { reroute: "workbook:reopen", args: [session.docPath] };
+      session.forcedOpenPath = session.docPath;
+      return null;
     }
     return null;
   },

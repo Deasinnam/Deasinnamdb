@@ -164,6 +164,15 @@ tools/                      빌드·점검 스크립트 (아래)
 - 배포: 빌드가 `work-latest`와 함께 `work-v<버전>` 릴리스를 만들고, `work-latest`를 바꾸기 전에 이전 버전이 `work-v<이전 버전>`에 없으면 옮겨 둡니다(사이트에서 버전을 골라 받게).
 - 서명은 그대로 저장소 비밀값 `AMP_KEYSTORE_*` → 기존 앱 위에 덮어 설치됩니다.
 
+## 1.0.15에서 고친 것 (2026-12-07) — 엑셀 · CSV · XLS 열기 오류
+
+신고: "하단에 오류 뜨면서 csv, xls 열리지 않아요" — 화면 아래 `Error invoking remote method: Workbook is not open in this view.`, 빈 시트.
+
+- 원인: host.js 가 첫 화면에서 고른 엑셀 파일을 `workbook:select` → `workbook:reopen(경로)`로 돌려 열었는데, 이음오피스 0.13.4부터 `workbook:reopen`은 "그 화면에서 이미 연 통합 문서를 다시 여는 것(사이드카가 죽었을 때)"만 받고 다른 경로는 이 오류를 냄. 1.0.13부터 xlsx · csv · xls 모두 영향. 자동 점검은 글자 수(>40)만 봐서 오류 화면도 통과했음.
+- 고침: `workbook:select`를 그대로 부르고(원래 열기 흐름: CSV · XLS 가져오기 변환 포함), 그 안의 파일 고르기 창(`dialog.showOpenDialog`)이 이 파일을 한 번 바로 돌려주게 함(`session.forcedOpenPath`, fake-electron).
+- 재발 방지: 셈 자동 점검이 화면에 뜬 `Error invoking remote method` 문구를 실패로 셈. 점검 문서에 `7-sheets.csv` · `8-sheets.xls` 추가(8개 모두 통과해야 함).
+- 로컬 확인: xlsx · csv · xls 모두 내용이 보이고 오류 문구 없음(보기 모드 포함). 로컬에서 엑셀을 열려면 `IEUM_SIDECAR=<AppImage>/resources/native/xlsx-sidecar`.
+
 ## 1.0.14에서 더한 것 (2026-12-03) — 엑셀 보기 모드 · 버전 표시 · Ctrl+휠 확대
 
 요청(사용자 의견): 엑셀을 뷰어로 볼 때가 많은데 편집이 먼저라 불편 / 쓰는 버전을 앱에서 확인 / PC처럼 Ctrl+휠로 확대 · 축소

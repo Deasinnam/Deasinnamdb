@@ -291,6 +291,12 @@ function createElectron(session) {
   const dialog = lenient({
     async showOpenDialog(win, options) {
       if (!(win instanceof BrowserWindow) && win && !win.webContents) options = win;
+      // 첫 화면에서 고른 파일로 편집기를 열 때(엑셀): 파일 고르기 창 대신 그 파일을 한 번 돌려줌
+      if (session.forcedOpenPath) {
+        const p = session.forcedOpenPath;
+        session.forcedOpenPath = null;
+        return { canceled: false, filePaths: [p] };
+      }
       return session.askRenderer("dialog.showOpenDialog", [options || {}]);
     },
     async showSaveDialog(win, options) {

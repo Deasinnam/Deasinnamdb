@@ -43,8 +43,9 @@ if echo "$nc" | grep -qiE "CERT|certificate|SELF_SIGNED|UNABLE_TO|issuer"; then 
 echo "===== 문서 편집 ====="
 grep -E "IEUM_SELFTEST" selftest-office${SUF}.txt || true
 ok=$(grep -c "IEUM_SELFTEST.* ok " selftest-office${SUF}.txt || true)
-if grep -q "DONE all" selftest-office${SUF}.txt && [ "$ok" -ge 6 ]; then echo "문서 편집 통과 ($ok/6)"; else
-  echo "문서 편집 실패 ($ok/6)"; fail=1
+# 점검 문서 8개: 워드 · 엑셀 · 파워포인트 · EPUB · 마인드맵 · 다이어그램 + CSV · XLS (1.0.15 — 엑셀 열기 오류 재발 방지)
+if grep -q "DONE all" selftest-office${SUF}.txt && [ "$ok" -ge 8 ]; then echo "문서 편집 통과 ($ok/8)"; else
+  echo "문서 편집 실패 ($ok/8)"; fail=1
   grep IeumNode selftest-office${SUF}.txt | tail -40
   adb logcat -d -b crash | tail -40
 fi
