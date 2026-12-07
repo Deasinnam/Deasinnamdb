@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T11:51:07+09:00",
+ "updated": "2026-12-07T12:11:48+09:00",
  "apps": {
   "mypc": {
    "version": "1.0.1",
@@ -44,9 +44,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "work": {
-   "version": "1.0.14",
-   "date": "2026.12.03",
-   "note": "보내 주신 의견 반영: 엑셀 보기 모드(셀을 눌러도 키보드가 뜨지 않고 실수로 고쳐지지 않음, 위쪽 [편집하기]로 바로 편집, 설정에서 끌 수 있음), 앱 · 문서 첫 화면에 쓰는 버전 표시, DeX · 마우스에서 Ctrl + 휠 확대 · 축소(한글 · 엑셀 · 워드 · 사진 · 동영상)",
+   "version": "1.0.15",
+   "date": "2026.12.07",
+   "note": "오류 고침: 엑셀(xlsx) · CSV · XLS 파일을 열면 아래에 \\",
    "page": "https://deolnureum.com/work/",
    "changes": "https://deolnureum.com/releases/"
   },
