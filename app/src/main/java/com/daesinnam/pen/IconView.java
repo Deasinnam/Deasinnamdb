@@ -101,7 +101,10 @@ final class IconView extends View {
                     case Stroke.FOUNTAIN: width = s * 0.09f; break;
                     default: width = s * 0.06f;
                 }
-                int col = penTool == Stroke.HIGHLIGHTER ? (penColor & 0x00FFFFFF) | 0xC0000000 : penColor;
+                // 어두운 도구 줄에서도 보이게: 어두운 색(검정 등)은 밝은 회색으로, 형광펜은 불투명하게
+                int rgb = penColor;
+                float lum = (0.299f * ((rgb >> 16) & 255) + 0.587f * ((rgb >> 8) & 255) + 0.114f * (rgb & 255)) / 255f;
+                int col = penTool == Stroke.HIGHLIGHTER ? (penColor | 0xFF000000) : lum < 0.3f ? 0xFFE8EAF2 : penColor;
                 c.save();
                 c.translate(cx, cy);
                 Renderer.draw(c, new Stroke(penTool, col, width, pts, 24));

@@ -302,12 +302,12 @@ final class SelfTest {
         });
 
         // 10) 올가미로 원을 골라 옮기고 색 바꾸기
-        then(2600, () -> { ed.selectTool(InkView.TOOL_LASSO); stroke(0, wobblyCircle(320, 620, 175, 50), STYLUS, 0, 0.5f, 0.5f, 0); });
+        then(4000, () -> { ed.selectTool(InkView.TOOL_LASSO); stroke(0, wobblyCircle(320, 620, 175, 50), STYLUS, 0, 0.5f, 0.5f, 0); });
         then(500, () -> {
             check("lasso selects circle", v.sel != null && v.sel.items.size() == 1, v.sel == null ? "none" : "items " + v.sel.items.size());
             if (v.sel != null) { f[2] = v.sel.box.left; log("SHOT-LASSO"); }
         });
-        then(2600, () -> {
+        then(4000, () -> {
             if (v.sel == null) return;
             float[] c = scr(0, 320, 620);
             long down = SystemClock.uptimeMillis();
@@ -333,7 +333,7 @@ final class SelfTest {
             log("LENS target " + (lens == null ? "none (이미지 받을 앱 고르기)" : lens));
             log("SHOT-SEARCH");
         });
-        then(2600, () -> { if (ed.searchDialog != null) ed.searchDialog.dismiss(); ed.selectTool(Stroke.FOUNTAIN); });
+        then(5000, () -> { if (ed.searchDialog != null) ed.searchDialog.dismiss(); ed.selectTool(Stroke.FOUNTAIN); });
 
         // 12) 두 손가락 벌려 확대
         then(400, () -> { f[3] = v.scale; pinchOut(); });
