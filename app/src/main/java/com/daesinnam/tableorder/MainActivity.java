@@ -882,6 +882,46 @@ public class MainActivity extends Activity {
                 http("POST", base + "/api/admin/clear", "{\"table\":3}", key);
                 JSONObject t3c = new JSONObject(http("GET", base + "/api/state?table=3", null, null));
                 check(emptyPay.startsWith("ERR 400") && !t3c.has("payReq") && t3c.getJSONArray("orders").length() == 0, "pay done clears table");
+                // 계산하기: 결제 방식 기록(나눠 내기 · 할인 · 현금영수증 · 받은 돈) → 결제 기록 · 결제 방식별 합계 · 할인은 매출에서 빠짐
+                long beforeSales = new JSONObject(http("GET", base + "/api/admin", null, key)).getLong("todaySales");
+                http("POST", base + "/api/order", "{\"table\":6,\"items\":[{\"id\":\"americano\",\"qty\":2},{\"id\":\"cake\",\"qty\":1}]}", null);
+                http("POST", base + "/api/order", "{\"table\":6,\"items\":[{\"id\":\"americano\",\"qty\":1}]}", null);
+                String wrongSum = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 6).put("pay", new JSONObject().put("discount", 1000)
+                        .put("parts", new JSONArray().put(new JSONObject().put("m", "card").put("amount", 5000)))).toString(), key);
+                JSONObject still6 = new JSONObject(http("GET", base + "/api/state?table=6", null, null));
+                String co = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 6).put("pay", new JSONObject().put("discount", 1000)
+                        .put("parts", new JSONArray().put(new JSONObject().put("m", "card").put("amount", 12000)).put(new JSONObject().put("m", "cash").put("amount", 7000)))
+                        .put("inst", 3).put("received", 10000).put("cashReceipt", new JSONObject().put("kind", "income").put("no", "010-1234-5678")).put("memo", "단체").put("car", "12가3456")).toString(), key);
+                JSONObject cp = new JSONObject(co).getJSONObject("payment");
+                JSONObject afterAd = new JSONObject(http("GET", base + "/api/admin", null, key));
+                JSONObject plist = new JSONObject(http("GET", base + "/api/admin/payments", null, key));
+                int qty6 = 0;
+                for (int i = 0; i < cp.getJSONArray("items").length(); i++) qty6 += cp.getJSONArray("items").getJSONObject(i).getInt("qty");
+                check(wrongSum != null && wrongSum.startsWith("ERR 400") && still6.getJSONArray("orders").length() == 2
+                        && cp.getLong("total") == 20000 && cp.getLong("paid") == 19000 && cp.getLong("change") == 3000 && cp.getInt("inst") == 3 && qty6 == 4 && cp.getJSONArray("items").length() == 2
+                        && "income".equals(cp.getJSONObject("cashReceipt").getString("kind")) && cp.getJSONArray("orders").length() == 2
+                        && afterAd.getLong("todaySales") == beforeSales + 19000 && !afterAd.has("payments")
+                        && plist.getJSONObject("methods").getLong("카드") == 12000 && plist.getJSONObject("methods").getLong("현금") == 7000, "checkout split · discount · change " + cp.getLong("paid"));
+                // 외상: 이름 없으면 막힘 → 외상 장부 → 받음 처리 · 서브 기기는 결제 기록을 못 봄
+                http("POST", base + "/api/order", "{\"table\":7,\"items\":[{\"id\":\"cake\",\"qty\":2}]}", null);
+                String noName = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 7).put("pay", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("m", "credit").put("amount", 13000)))).toString(), key);
+                String cr = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 7).put("pay", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("m", "credit").put("amount", 13000)))
+                        .put("credit", new JSONObject().put("name", "김단골").put("phone", "010-2222-3333"))).toString(), key);
+                String crId = new JSONObject(cr).getJSONObject("payment").getString("id");
+                JSONObject ad7 = new JSONObject(http("GET", base + "/api/admin", null, key));
+                String subPay = http("GET", base + "/api/admin/payments", null, kt);
+                String settle = http("POST", base + "/api/admin/credit/settle", new JSONObject().put("id", crId).put("m", "transfer").toString(), key);
+                String settle2 = http("POST", base + "/api/admin/credit/settle", new JSONObject().put("id", crId).put("m", "cash").toString(), key);
+                JSONObject pl2 = new JSONObject(http("GET", base + "/api/admin/payments", null, key));
+                check(noName != null && noName.startsWith("ERR 400") && ad7.getLong("creditSum") == 13000 && ad7.getInt("creditCount") == 1 && subPay != null && subPay.startsWith("ERR 403")
+                        && settle != null && settle.contains("계좌이체") && settle2 != null && settle2.startsWith("ERR 400") && pl2.getLong("creditSum") == 0 && pl2.getJSONArray("list").length() == 2, "credit book · settle");
+                // 장부의 결제 방식별 · 할인
+                JSONObject sa2 = new JSONObject(http("GET", base + "/api/admin/sales", null, key, new JSONObject(http("POST", base + "/api/owner/login", "{\"pw\":\"11223\"}", null)).getString("owner")));
+                check(sa2.getJSONObject("dayMethods").getLong("외상") == 13000 && sa2.getJSONObject("daySummary").getLong("discount") == 1000
+                        && sa2.getJSONObject("daySummary").getLong("total") == new JSONObject(http("GET", base + "/api/admin", null, key)).getLong("todaySales"), "sales by method · discount");
+                http("POST", base + "/api/admin/settings", "{\"parkHours\":1.5,\"parkNote\":\"지하 1층\",\"bizNo\":\"123-45-67890 x\"}", key);
+                JSONObject ps = new JSONObject(http("GET", base + "/api/admin", null, key)).getJSONObject("settings");
+                check(ps.getDouble("parkHours") == 1.5 && "지하 1층".equals(ps.getString("parkNote")) && "123-45-67890".equals(ps.getString("bizNo")), "parking · receipt settings");
                 HttpURLConnection ql = (HttpURLConnection) new URL(base + "/lib/qrcode.js").openConnection();
                 check(ql.getResponseCode() == 200 && ql.getContentLength() > 20000, "qr library served");
 
@@ -928,6 +968,16 @@ public class MainActivity extends Activity {
                 Thread.sleep(1000);
                 st("SHOT admin");
                 Thread.sleep(7000);
+                // 계산하기 화면(따로 열리는 화면): 테이블 탭 → 계산하기
+                http("POST", base + "/api/order", "{\"table\":2,\"items\":[{\"id\":\"latte\",\"qty\":2},{\"id\":\"croffle\",\"qty\":1}],\"note\":\"포장\"}", null);
+                Thread.sleep(2500);
+                js("go('tables');setTimeout(function(){openCheckout(2)},800)");
+                Thread.sleep(2500);
+                probe("checkout", "JSON.stringify({loaded:!!document.querySelector('.co .co-ln')&&!!document.getElementById('coPay')&&document.querySelectorAll('#coM [data-m]').length===7,errs:(window.__errs||[]).slice(0,3)})");
+                Thread.sleep(1000);
+                st("SHOT checkout");
+                Thread.sleep(6000);
+                js("closeCheckout()");
                 load(base + "/table.html?t=3");
                 Thread.sleep(5000);
                 probe("table", "JSON.stringify({loaded:document.querySelectorAll('.card').length>0})");

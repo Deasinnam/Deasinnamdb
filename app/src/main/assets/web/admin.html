@@ -273,6 +273,58 @@ ol.how{margin:8px 0 0;padding-left:20px;line-height:1.8;color:var(--sub)}
 .prdev.on{border-color:#1D1B18}
 .rcode{margin:16px 0;padding:18px;border-radius:16px;background:var(--soft);text-align:center;font-size:32px;font-weight:900;letter-spacing:4px;-webkit-user-select:text;user-select:text}
 .rcbar{margin-bottom:12px}
+/* 계산 화면 */
+.co{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.co-top{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line);flex:0 0 auto}
+.co-top h2{margin:0;font-size:22px;flex:1;min-width:0}
+.co-body{flex:1;overflow:auto;padding:16px 18px;display:flex;gap:16px;align-items:flex-start;-webkit-overflow-scrolling:touch}
+.co-body>.card{padding:18px}
+.co-l{flex:1 1 0;min-width:0;position:sticky;top:0}.co-r{flex:1.15 1 0;min-width:0}
+.co h3{margin:0 0 10px;font-size:18px}
+.co-od{border-bottom:1px dashed var(--line);padding:8px 0 10px}
+.co-od:last-child{border-bottom:0}
+.co-oh{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--sub);font-weight:700;margin-bottom:4px}
+.co-ln{display:flex;align-items:baseline;gap:10px;padding:5px 0;font-size:17px}
+.co-ln .q{min-width:38px;font-weight:900;color:var(--accent)}
+.co-ln .n{flex:1;min-width:0;font-weight:700}
+.co-ln .n small{display:block;font-weight:500;color:var(--sub);font-size:13px}
+.co-ln .a{white-space:nowrap;font-weight:800}
+.co-note{background:var(--warn-soft);color:#8a4b00;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;margin-top:4px}
+.co-sum{display:flex;justify-content:space-between;padding:7px 0;font-size:17px;font-weight:700}
+.co-sum.due{font-size:26px;font-weight:900;border-top:2px solid var(--ink);margin-top:6px;padding-top:12px}
+.co-sum.dc{color:var(--bad)}
+.co-sec{padding:14px 0;border-bottom:1px solid var(--line)}
+.co-sec:last-child{border-bottom:0}
+.co-sec>label{display:block;font-weight:800;font-size:15px;margin-bottom:8px}
+.co-sec>label small{font-weight:600;color:var(--sub);font-size:12px;margin-left:6px}
+.mth{display:flex;flex-wrap:wrap;gap:8px}
+.mth button{flex:1 1 calc(25% - 8px);min-width:84px;min-height:58px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mth button i{font-style:normal;font-size:20px}
+.mth button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.mth.sm button{min-height:44px;flex:0 1 auto;padding:0 14px;font-size:14px}
+.co input.in{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:18px;background:#fff}
+.co .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.co .row2>*{flex:1 1 140px}
+.co .row2 .btn{flex:0 0 auto}
+.part{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.part select{min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font-size:16px;background:#fff;font-weight:700}
+.part input{flex:1;min-width:120px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:17px;text-align:right}
+.left{font-weight:800;padding:8px 0;font-size:15px}
+.left.ok{color:var(--ok)}.left.no{color:var(--bad)}
+.chg{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--ok-soft);color:var(--ok);font-weight:900;font-size:20px;display:flex;justify-content:space-between}
+.chg.no{background:#FFF5F5;color:var(--bad)}
+.co-bot{flex:0 0 auto;display:flex;gap:10px;padding:12px 18px;background:#fff;border-top:1px solid var(--line);flex-wrap:wrap}
+.co-bot .btn{min-height:60px;font-size:17px}
+.co-bot .pay{flex:1 1 260px;font-size:20px}
+.co-done{background:var(--ok-soft);color:var(--ok);border-radius:14px;padding:14px 16px;font-weight:800;font-size:17px;margin-bottom:12px;line-height:1.5}
+.co-hint{background:#FFF4D6;color:#8a5a00;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px;margin-bottom:10px}
+.pl{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pl .tx{flex:1;min-width:0}.pl .tx b{display:block;font-size:16px}.pl .tx small{color:var(--sub);font-size:13px}
+.pl .amt{font-weight:900;white-space:nowrap}
+.mtag{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--soft);margin:2px 4px 0 0}
+.mtag.credit{background:#FFE3E3;color:#C92A2A}
+@media (max-width:899px){.co-body{flex-direction:column}.co-l,.co-r{flex:0 0 auto;width:100%}.co-l{position:static}}
+@media (max-width:600px){.co-body{padding:12px}.co-bot{padding:10px 12px}.co-bot .btn{flex:1 1 40%;min-height:54px;font-size:15px}.co-bot .pay{flex-basis:100%}}
 </style></head>
 <body>
 <div class="app" id="app">
@@ -305,6 +357,7 @@ ol.how{margin:8px 0 0;padding-left:20px;line-height:1.8;color:var(--sub)}
   </div>
 </div>
 <button class="bellstop hide" id="bellStop" onclick="stopBell()">🔕 벨 멈추기</button>
+<div id="co"></div>
 <div id="modal"></div>
 <script>
 window.__errs=[];window.onerror=function(m,u,l){window.__errs.push(m+" @"+l);console.error("JS "+m+" @"+l)};
@@ -399,6 +452,9 @@ function draw(fresh){
   if(view==="menu"&&!menuDirty)drawMenu();
   if(view==="settings"&&!$("vSettings").contains(document.activeElement))drawSettings();
   if(view==="sales"&&fresh&&fresh.length&&OWN&&BK==="sales")loadSales();
+  // 계산 화면을 연 채로 그 테이블에 주문이 더 들어오거나 취소되면 내역을 다시 읽음
+  if(CO&&!CO.done){var nos=coOrders(CO.t),a=nos.map(function(o){return o.id+o.total}).join(),b=CO.os.map(function(o){return o.id+o.total}).join();
+    if(a!==b){if(!nos.length){closeCheckout();toast("계산할 주문이 없어졌어요");return}CO.os=nos;coFix();drawCheckout();toast("🔔 "+CO.t+"번 주문이 바뀌어 내역을 다시 읽었어요")}}
 }
 
 function drawCalls(){
@@ -452,21 +508,13 @@ function drawTables(){
     h+='<div class="tc card'+(os.length?" busy":"")+'"><div class="tn">'+t+'번'+(call?' <span class="badge" style="background:var(--accent);color:#fff">🔔 호출</span>':'')+(os.length?'':' <span class="badge">빈 테이블</span>')+'</div>'+
       '<div class="ls">'+(ls.join(" · ")||"주문 없음")+'</div>'+
       (pr?'<div class="payreq">💳 '+(pr.counter?'카운터에서 결제할게요':esc(pr.method)+'로 '+won(pr.amount)+'원 보냈어요')+'<br><span>'+(pr.counter?'카드 · 현금을 받아 주세요':'입금 알림을 확인한 뒤 결제 완료를 눌러 주세요')+'</span></div>':'')+
-      (os.length?'<div class="tot">'+won(sum)+'원</div><button class="btn pri" data-t="'+t+'" data-s="'+sum+'">'+(pr&&!pr.counter?'입금 확인 · 결제 완료':'결제 완료 · 비우기')+'</button>':'')+'</div>';
+      (os.length?'<div class="tot">'+won(sum)+'원</div><button class="btn pri" data-t="'+t+'">'+(pr&&!pr.counter?'입금 확인 · 계산하기':'계산하기')+'</button>':'')+'</div>';
   }
   $("tgrid").innerHTML=h;
-  if($("rcbar"))$("rcbar").innerHTML=canPrint()&&RECENT.length?'<button class="btn ghost" id="rcList">🧾 지난 영수증 다시 출력</button>':'';
-  if($("rcList"))$("rcList").onclick=rcRecent;
-  [].forEach.call($("tgrid").querySelectorAll("[data-t]"),function(b){b.onclick=function(){
-    var t=+b.getAttribute("data-t");
-    modal('<h2>'+t+'번 테이블 결제 완료</h2><p class="muted">합계 <b style="color:var(--ink);font-size:20px">'+won(+b.getAttribute("data-s"))+'원</b> · 결제를 받으셨으면 테이블을 비웁니다. 손님 화면의 주문 내역도 비워집니다.</p><div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" id="mNo">닫기</button><button class="btn pri" style="flex:1" id="mYes">결제 완료</button></div>');
-    $("mNo").onclick=function(){modal()};$("mYes").onclick=function(){
-      modal();
-      // 비우기 전에 영수증 자료를 잡아 둠(비우면 주문이 결제됨으로 바뀜)
-      var rc=rcFrom(t,(D.orders||[]).filter(function(o){return o.table===t&&!o.paid&&o.status!=="canceled"}),(D.payReq||{})[String(t)]);
-      api("POST","/api/admin/clear",{table:t},function(st){if(st===200){toast(t+"번 테이블을 비웠습니다");if(rc.items.length){rcKeep(rc);paidDone(rc)}}});
-    };
-  }});
+  if($("rcbar"))$("rcbar").innerHTML=ROLE==="main"?'<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="rcList">🧾 오늘 결제 기록</button><button class="btn ghost" id="crList">📒 외상 장부'+(D.creditCount?' <span class="badge" style="background:var(--bad);color:#fff">'+D.creditCount+'건 · '+won(D.creditSum)+'원</span>':'')+'</button></div>':'';
+  if($("rcList"))$("rcList").onclick=function(){payList("")};
+  if($("crList"))$("crList").onclick=creditBook;
+  [].forEach.call($("tgrid").querySelectorAll("[data-t]"),function(b){b.onclick=function(){openCheckout(+b.getAttribute("data-t"))}});
 }
 
 // ----- 메뉴 관리 -----
@@ -897,7 +945,8 @@ function drawSales(j){
   '<div class="mhead"><h3>일일 매출 · '+dl+'</h3>'+(j.day!==j.today?'<button class="btn ghost" id="sToday">오늘로</button>':'')+'</div>'+
   '<div class="sgrid"><div class="card kp"><small>매출</small><b>'+won(ds.total)+'원</b></div><div class="card kp"><small>주문</small><b>'+ds.count+'건</b></div><div class="card kp"><small>주문당 평균</small><b>'+won(avg)+'원</b></div></div>'+
   '<div class="scols"><div class="card"><h3 style="margin:0 0 4px">시간대별 매출</h3><div class="bars h">'+ds.hours.map(function(v,i){return '<div class="b'+(v?'':' zero')+'" title="'+i+'시 '+won(v)+'원"><i style="height:'+Math.round(v/maxH*100)+'%"></i><em>'+(i%3===0?i:"")+'</em></div>'}).join("")+'</div></div>'+
-  '<div class="card"><h3 style="margin:0 0 8px">이날 많이 팔린 메뉴</h3><table class="rank">'+rankRows(ds.items,8)+'</table></div></div>'+
+  '<div class="card"><h3 style="margin:0 0 8px">이날 많이 팔린 메뉴</h3><table class="rank">'+rankRows(ds.items,8)+'</table></div>'+
+  '<div class="card"><h3 style="margin:0 0 8px">결제 방식별 <span class="muted" style="font-size:13px;font-weight:600">· 계산하기에서 기록한 것</span></h3><table class="rank">'+(function(){var m=j.dayMethods||{},k=Object.keys(m);if(!k.length)return '<tr><td></td><td class="muted">기록이 없어요</td><td></td><td></td></tr>';return k.sort(function(a,b){return m[b]-m[a]}).map(function(n){return '<tr><td></td><td>'+esc(n)+'</td><td></td><td><b>'+won(m[n])+'원</b></td></tr>'}).join("")})()+(ds.discount?'<tr><td></td><td>할인 (매출에서 뺌)</td><td></td><td><b style="color:var(--bad)">-'+won(ds.discount)+'원</b></td></tr>':'')+'</table></div></div>'+
   '<div class="mhead" style="margin-top:26px"><button class="btn ghost" id="mPrev">◀</button><h3 style="text-align:center">'+j.month.slice(0,4)+'년 '+(+j.month.slice(5,7))+'월 월간 매출</h3><button class="btn ghost" id="mNext"'+(j.month>=j.today.slice(0,7)?' disabled':'')+'>▶</button></div>'+
   '<div class="sgrid"><div class="card kp"><small>이달 매출</small><b>'+won(j.monthTotal)+'원</b>'+(diff!==null?'<span>지난달보다 '+(diff>=0?'▲ ':'▼ ')+Math.abs(diff)+'%</span>':'<span>지난달 기록 없음</span>')+'</div>'+
   '<div class="card kp"><small>주문</small><b>'+j.monthCount+'건</b></div><div class="card kp"><small>영업일 평균</small><b>'+won(mAvg)+'원</b><span>주문 있던 날 '+j.openDays+'일</span></div></div>'+
@@ -1114,81 +1163,308 @@ var PR={addr:"",name:"",dots:384,auto:false};
 try{var _pr=JSON.parse(localStorage.getItem("dnPrinter")||"null");if(_pr&&typeof _pr==="object")for(var _k in PR)if(_pr[_k]!=null)PR[_k]=_pr[_k]}catch(e){}
 function prSave(){try{localStorage.setItem("dnPrinter",JSON.stringify(PR))}catch(e){}}
 function canPrint(){return ROLE==="main"&&!!(T&&T.print&&T.printers)}
-var RECENT=[];try{RECENT=JSON.parse(localStorage.getItem("dnReceipts")||"[]")||[]}catch(e){RECENT=[]}
-function rcKeep(r){RECENT.unshift(r);RECENT=RECENT.slice(0,20);try{localStorage.setItem("dnReceipts",JSON.stringify(RECENT))}catch(e){}}
-function p2(n){return ("0"+n).slice(-2)}
-function rcAgain(r){var o={};for(var k in r)o[k]=r[k];o.reprint=true;return o}
-/** 결제 완료 직전 주문들 → 영수증 자료(같은 메뉴 · 같은 값은 한 줄로) */
-function rcFrom(t,os,pr){
-  var lines={},keys=[],sum=0;
-  os.forEach(function(o){sum+=o.total||0;(o.items||[]).forEach(function(l){var k=l.name+"|"+l.price;if(!lines[k]){lines[k]={name:l.name,price:l.price||0,qty:0};keys.push(k)}lines[k].qty+=l.qty||1})});
-  return {id:"r"+Date.now(),table:t,time:Date.now(),shop:(D.settings&&D.settings.shop)||"",items:keys.map(function(k){return lines[k]}),total:sum,
-    method:pr&&!pr.counter&&pr.method?pr.method:"카운터 결제"};
+// ===== 계산하기 화면 =====
+// 결제 방식은 기록만(실제 카드 승인 · 현금영수증 발급은 카드 단말기 · 홈택스에서). 결제 완료를 누르면 기록하고 테이블을 비워요.
+var MTH=[["card","카드","💳"],["cash","현금","💵"],["transfer","계좌이체","🏦"],["easy","간편결제","📱"],["credit","외상","📒"],["voucher","상품권","🎟"],["etc","기타","•••"]];
+function mName(m){for(var i=0;i<MTH.length;i++)if(MTH[i][0]===m)return MTH[i][1];return "기타"}
+var CO=null;
+function coOrders(t){return (D.orders||[]).filter(function(o){return o.table===t&&!o.paid&&o.status!=="canceled"})}
+function coTotal(){var s=0;CO.os.forEach(function(o){s+=(o.total||0)-(o.discount||0)});return s}
+function coDisc(){var tot=coTotal(),d=0;if(CO.dk==="pct")d=Math.round(tot*Math.min(100,CO.dv)/100/10)*10;else d=CO.dv;return Math.max(0,Math.min(tot,Math.round(d||0)))}
+function coDue(){return coTotal()-coDisc()}
+function coParts(){var due=coDue();if(!CO.split)return [{m:CO.m,amount:due}];return CO.parts.map(function(p){return {m:p.m,amount:Math.max(0,Math.round(p.amount||0))}}).filter(function(p){return p.amount>0})}
+function coHas(m){return coParts().some(function(p){return p.m===m})}
+function coCash(){var c=0;coParts().forEach(function(p){if(p.m==="cash")c+=p.amount});return c}
+function openCheckout(t){
+  if(ROLE!=="main"){toast("계산은 메인 카운터에서 해요");return}
+  var os=coOrders(t);if(!os.length){toast(t+"번 테이블에 계산할 주문이 없어요");return}
+  var pr=(D.payReq||{})[String(t)],m="card";
+  if(pr&&!pr.counter)m=/계좌|은행|bank/i.test(pr.method||"")?"transfer":"easy";
+  CO={t:t,os:os,pr:pr,m:m,split:false,parts:[],dk:"won",dv:0,cr:"",crNo:"",inst:1,cdName:"",cdPhone:"",recv:0,memo:"",car:"",done:null};
+  drawCheckout();
 }
+function closeCheckout(){CO=null;$("co").innerHTML="";if(D)drawTables()}
+function coFmt(n){return won(n)+"원"}
+function coSums(){var tot=coTotal(),disc=coDisc(),cnt=0;CO.os.forEach(function(o){o.items.forEach(function(l){cnt+=l.qty})});
+  return '<div class="co-sum"><span>메뉴 '+cnt+'개 · 합계</span><span>'+coFmt(tot)+'</span></div>'+(disc?'<div class="co-sum dc"><span>할인</span><span>-'+coFmt(disc)+'</span></div>':'')+
+    '<div class="co-sum due"><span>받을 금액</span><span>'+coFmt(tot-disc)+'</span></div>'}
+function coLeftH(){var due=coDue(),sum=0;CO.parts.forEach(function(p){sum+=Math.round(p.amount||0)});
+  return '<div class="left '+(sum===due?'ok':'no')+'">'+(sum===due?'✔ 금액이 딱 맞아요':(sum<due?'남은 금액 '+coFmt(due-sum):'받을 금액보다 '+coFmt(sum-due)+' 많아요'))+'</div>'}
+function coChgH(){if(!CO.recv)return "";var chg=CO.recv-coCash();return '<div class="chg'+(chg<0?' no':'')+'"><span>'+(chg<0?'모자라요':'거스름돈')+'</span><span>'+coFmt(Math.abs(chg))+'</span></div>'}
+/** 글자를 넣는 동안에는 화면을 다시 그리지 않고 숫자만 바꿈(넣다가 「결제 완료」를 눌러도 눌림이 사라지지 않게) */
+function coSoft(){if(!CO||CO.done)return;if($("coSums"))$("coSums").innerHTML=coSums();if($("coLeft"))$("coLeft").innerHTML=coLeftH();if($("coChg"))$("coChg").innerHTML=coChgH();if($("coPay"))$("coPay").textContent="결제 완료 · "+coFmt(coDue())}
+function drawCheckout(){
+  if(!CO){$("co").innerHTML="";return}
+  var tot=coTotal(),disc=coDisc(),due=tot-disc,done=CO.done;
+  var L='<div class="card co-l"><h3>주문 내역 <span class="muted" style="font-size:13px;font-weight:600">'+CO.os.length+'건</span></h3>';
+  CO.os.forEach(function(o){var d=new Date(o.time);
+    L+='<div class="co-od"><div class="co-oh"><span>#'+o.no+'</span><span>'+p2(d.getHours())+':'+p2(d.getMinutes())+'</span><span>'+(LABEL[o.status]||"")+'</span></div>';
+    o.items.forEach(function(l){L+='<div class="co-ln"><span class="q">'+l.qty+'</span><span class="n">'+esc(l.name)+'<small>'+coFmt(l.price)+' × '+l.qty+'</small></span><span class="a">'+coFmt((l.price||0)*l.qty)+'</span></div>'});
+    if(o.note)L+='<div class="co-note">💬 '+esc(o.note)+'</div>';
+    if(o.discount)L+='<div class="co-sum dc"><span>먼저 한 할인</span><span>-'+coFmt(o.discount)+'</span></div>';
+    L+='</div>'});
+  var cnt=0;CO.os.forEach(function(o){o.items.forEach(function(l){cnt+=l.qty})});
+  L+='<div id="coSums">'+coSums()+'</div></div>';
+  var R='<div class="card co-r">';
+  if(done)R+='<div class="co-done">✅ 결제 완료 · 기록했어요<br><span style="font-weight:600;font-size:14px">'+done.parts.map(function(p){return esc(p.name)+' '+coFmt(p.amount)}).join(" · ")+(done.change?' · 거스름돈 '+coFmt(done.change):'')+'<br>아래에서 영수증 · 주차 등록증을 출력할 수 있어요.</span></div>';
+  if(!done&&CO.pr)R+='<div class="co-hint">💳 손님 요청: '+(CO.pr.counter?'카운터에서 결제할게요':esc(CO.pr.method)+'로 '+coFmt(CO.pr.amount)+' 보냈어요 · 입금 알림을 확인해 주세요')+'</div>';
+  if(!done){
+    R+='<div class="co-sec"><label>결제 방식 <small>기록용이에요 · 실제 결제는 카드 단말기 · 앱에서</small></label>'+
+      (CO.split?'':'<div class="mth" id="coM">'+MTH.map(function(x){return '<button data-m="'+x[0]+'"'+(x[0]===CO.m?' class="on"':'')+'><i>'+x[2]+'</i>'+x[1]+'</button>'}).join("")+'</div>')+
+      '<div class="rowt" style="margin-top:8px"><div class="tx"><b>나눠 내기</b><div class="muted" style="font-size:13px">카드 + 현금처럼 여러 방식 · 여러 사람이 나눠 낼 때</div></div><button class="toggle'+(CO.split?" on":"")+'" id="coSplit"></button></div>';
+    if(CO.split){
+      R+='<div id="coParts">'+CO.parts.map(function(p,i){return '<div class="part"><select data-pm="'+i+'">'+MTH.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===p.m?' selected':'')+'>'+x[2]+' '+x[1]+'</option>'}).join("")+'</select><input data-pa="'+i+'" inputmode="numeric" value="'+(p.amount?won(p.amount):"")+'" placeholder="금액"><button class="ib" data-pr="'+i+'">✕</button></div>'}).join("")+'</div>'+
+        '<div id="coLeft">'+coLeftH()+'</div>'+
+        '<div class="row2"><button class="btn ghost" id="coAdd">+ 결제 추가</button><button class="btn ghost" id="coRest">남은 금액 채우기</button><span class="row2" style="flex:1 1 220px;flex-wrap:nowrap"><input class="in" id="coN" inputmode="numeric" placeholder="인원" style="max-width:90px"><button class="btn ghost" id="coNBtn">명이 똑같이(N빵)</button></span></div>';
+    }
+    R+='</div>';
+    // 할인
+    R+='<div class="co-sec"><label>할인 <small>할인한 만큼 매출에서 빠져요</small></label><div class="mth sm" id="coD">'+
+      [["0","없음"],["p5","5%"],["p10","10%"],["p20","20%"],["w1000","1,000원"],["w5000","5,000원"]].map(function(x){var on=(x[0]==="0"&&!CO.dv)||(x[0]==="p"+CO.dv&&CO.dk==="pct")||(x[0]==="w"+CO.dv&&CO.dk==="won");return '<button data-d="'+x[0]+'"'+(on?' class="on"':'')+'>'+x[1]+'</button>'}).join("")+
+      '</div><div class="row2" style="margin-top:8px"><input class="in" id="coDv" inputmode="numeric" placeholder="직접 입력 (원)" value="'+(CO.dk==="won"&&CO.dv&&[1000,5000].indexOf(CO.dv)<0?won(CO.dv):"")+'"></div></div>';
+    // 방식별 자세히
+    if(coHas("card"))R+='<div class="co-sec"><label>카드 할부</label><div class="mth sm" id="coInst">'+[1,2,3,6,12].map(function(n){return '<button data-i="'+n+'"'+(CO.inst===n?' class="on"':'')+'>'+(n===1?"일시불":n+"개월")+'</button>'}).join("")+'</div></div>';
+    if(coHas("cash")||coHas("transfer")){
+      R+='<div class="co-sec"><label>현금영수증 <small>기록용 · 발급은 단말기 · 홈택스에서</small></label><div class="mth sm" id="coCr">'+[["","안 함"],["income","소득공제 (개인)"],["expense","지출증빙 (사업자)"]].map(function(x){return '<button data-c="'+x[0]+'"'+(CO.cr===x[0]?' class="on"':'')+'>'+x[1]+'</button>'}).join("")+'</div>'+
+        (CO.cr?'<input class="in" id="coCrNo" inputmode="tel" style="margin-top:8px" value="'+esc(CO.crNo)+'" placeholder="'+(CO.cr==="income"?"휴대폰 번호 (예: 010-1234-5678)":"사업자등록번호 (예: 123-45-67890)")+'">':'')+'</div>';
+    }
+    if(coHas("cash")){
+      R+='<div class="co-sec"><label>받은 현금 · 거스름돈</label><div class="row2"><input class="in" id="coRecv" inputmode="numeric" placeholder="받은 돈 (원)" value="'+(CO.recv?won(CO.recv):"")+'"></div>'+
+        '<div class="mth sm" style="margin-top:8px" id="coQ"><button data-q="exact">딱 맞게</button><button data-q="10000">+1만</button><button data-q="50000">+5만</button><button data-q="100000">+10만</button><button data-q="0">지우기</button></div>'+
+        '<div id="coChg">'+coChgH()+'</div></div>';
+    }
+    if(coHas("credit"))R+='<div class="co-sec"><label>외상 <small>누가 언제 갚을지 기록해요 · 외상 장부에서 「받음」 처리</small></label><div class="row2"><input class="in" id="coCdN" value="'+esc(CO.cdName)+'" placeholder="이름 (꼭 적어 주세요)"><input class="in" id="coCdP" inputmode="tel" value="'+esc(CO.cdPhone)+'" placeholder="연락처 (선택)"></div></div>';
+    R+='<div class="co-sec"><label>메모 · 차량번호 <small>차량번호는 주차 등록증에 찍혀요</small></label><div class="row2"><input class="in" id="coMemo" value="'+esc(CO.memo)+'" placeholder="메모 (선택)"><input class="in" id="coCar" value="'+esc(CO.car)+'" placeholder="차량번호 (예: 12가 3456)"></div></div>';
+  } else {
+    R+='<div class="co-sec"><label>차량번호 <small>주차 등록증에 찍혀요</small></label><input class="in" id="coCar" value="'+esc(CO.car)+'" placeholder="차량번호 (예: 12가 3456)"></div>';
+  }
+  R+='</div>';
+  var bot='<button class="btn ghost" id="coPr">🧾 '+(done?'영수증 출력':'계산서 출력')+'</button><button class="btn ghost" id="coPk">🅿 주차 등록증</button>'+
+    (done?'<button class="btn pri pay" id="coClose">닫기</button>':'<button class="btn pri pay" id="coPay">결제 완료 · '+coFmt(due)+'</button>');
+  var y=$("coBody")?$("coBody").scrollTop:0;
+  $("co").innerHTML='<div class="co"><div class="co-top"><h2>'+CO.t+'번 테이블 계산</h2><button class="btn ghost" id="coX">'+(done?'닫기':'✕ 닫기')+'</button></div><div class="co-body" id="coBody">'+L+R+'</div><div class="co-bot">'+bot+'</div></div>';
+  $("coBody").scrollTop=y;
+  coWire();
+}
+function num(v){return parseInt(String(v||"").replace(/[^0-9]/g,""),10)||0}
+function coWire(){
+  $("coX").onclick=closeCheckout;
+  if($("coClose"))$("coClose").onclick=closeCheckout;
+  $("coPr").onclick=function(){rcPrint(coReceipt())};
+  $("coPk").onclick=function(){if($("coCar"))CO.car=$("coCar").value.trim();parkPrint(coReceipt())};
+  if($("coCar"))$("coCar").oninput=function(){CO.car=this.value.trim()};
+  if(CO.done)return;
+  var redraw=function(){drawCheckout()};
+  if($("coM"))[].forEach.call($("coM").querySelectorAll("[data-m]"),function(b){b.onclick=function(){CO.m=b.getAttribute("data-m");redraw()}});
+  $("coSplit").onclick=function(){CO.split=!CO.split;if(CO.split&&!CO.parts.length)CO.parts=[{m:CO.m,amount:coDue()},{m:CO.m==="cash"?"card":"cash",amount:0}];redraw()};
+  if(CO.split){
+    [].forEach.call(document.querySelectorAll("#coParts [data-pm]"),function(e){e.onchange=function(){CO.parts[+e.getAttribute("data-pm")].m=e.value;redraw()}});
+    [].forEach.call(document.querySelectorAll("#coParts [data-pa]"),function(e){e.oninput=function(){CO.parts[+e.getAttribute("data-pa")].amount=num(e.value);coSoft()};e.onblur=function(){if(num(e.value))e.value=won(num(e.value))}});
+    [].forEach.call(document.querySelectorAll("#coParts [data-pr]"),function(e){e.onclick=function(){CO.parts.splice(+e.getAttribute("data-pr"),1);if(!CO.parts.length)CO.split=false;redraw()}});
+    $("coAdd").onclick=function(){if(CO.parts.length>=8){toast("8개까지 나눌 수 있어요");return}CO.parts.push({m:"card",amount:0});redraw()};
+    $("coRest").onclick=function(){var s=0;CO.parts.forEach(function(p){s+=p.amount||0});var r=coDue()-s;if(r<=0){toast("남은 금액이 없어요");return}var e=CO.parts.filter(function(p){return !p.amount})[0];if(e)e.amount=r;else CO.parts.push({m:"card",amount:r});redraw()};
+    $("coNBtn").onclick=function(){var n=num($("coN").value);if(n<2||n>8){toast("2~8명까지 나눌 수 있어요");return}var due=coDue(),each=Math.floor(due/n/100)*100,m=CO.parts[0]?CO.parts[0].m:"card";CO.parts=[];for(var i=0;i<n;i++)CO.parts.push({m:m,amount:i===n-1?due-each*(n-1):each});redraw()};
+  }
+  [].forEach.call($("coD").querySelectorAll("[data-d]"),function(b){b.onclick=function(){var v=b.getAttribute("data-d");if(v==="0"){CO.dv=0;CO.dk="won"}else{CO.dk=v.charAt(0)==="p"?"pct":"won";CO.dv=+v.slice(1)}coFix();redraw()}});
+  $("coDv").oninput=function(){CO.dk="won";CO.dv=num(this.value);coFix();coSoft();[].forEach.call($("coD").querySelectorAll("button"),function(b){b.classList.toggle("on",b.getAttribute("data-d")==="0"&&!CO.dv)})};
+  if($("coInst"))[].forEach.call($("coInst").querySelectorAll("[data-i]"),function(b){b.onclick=function(){CO.inst=+b.getAttribute("data-i");redraw()}});
+  if($("coCr"))[].forEach.call($("coCr").querySelectorAll("[data-c]"),function(b){b.onclick=function(){CO.cr=b.getAttribute("data-c");redraw()}});
+  if($("coCrNo"))$("coCrNo").oninput=function(){CO.crNo=this.value.trim()};
+  if($("coRecv"))$("coRecv").oninput=function(){CO.recv=num(this.value);coSoft()};
+  if($("coQ"))[].forEach.call($("coQ").querySelectorAll("[data-q]"),function(b){b.onclick=function(){var q=b.getAttribute("data-q");if(q==="exact")CO.recv=coCash();else if(q==="0")CO.recv=0;else CO.recv+=(+q);redraw()}});
+  if($("coCdN"))$("coCdN").oninput=function(){CO.cdName=this.value.trim()};
+  if($("coCdP"))$("coCdP").oninput=function(){CO.cdPhone=this.value.trim()};
+  $("coMemo").oninput=function(){CO.memo=this.value.trim()};
+  $("coPay").onclick=coPay;
+}
+/** 할인을 바꾸면 나눠 내기 첫 줄을 받을 금액에 맞춤(한 줄일 때) */
+function coFix(){if(CO.split&&CO.parts.length===1)CO.parts[0].amount=coDue()}
+function coRead(){["coCrNo","coCdN","coCdP","coMemo","coCar"].forEach(function(id){var e=$(id);if(!e)return;var v=e.value.trim();if(id==="coCrNo")CO.crNo=v;if(id==="coCdN")CO.cdName=v;if(id==="coCdP")CO.cdPhone=v;if(id==="coMemo")CO.memo=v;if(id==="coCar")CO.car=v});
+  if($("coRecv"))CO.recv=num($("coRecv").value)}
+function coPay(){
+  coRead();
+  var due=coDue(),parts=coParts(),sum=0;parts.forEach(function(p){sum+=p.amount});
+  if(sum!==due){toast("나눠 낸 금액 합계가 받을 금액과 달라요 ("+coFmt(sum)+" / "+coFmt(due)+")");return}
+  if(coHas("credit")&&!CO.cdName){toast("외상은 누구인지 이름을 적어 주세요");$("coCdN")&&$("coCdN").focus();return}
+  if(coHas("cash")&&CO.recv&&CO.recv<coCash()){toast("받은 현금이 모자라요");return}
+  var pay={discount:coDisc(),parts:parts,inst:coHas("card")?CO.inst:1,received:coHas("cash")?CO.recv:0,memo:CO.memo,car:CO.car};
+  if(CO.cr&&(coHas("cash")||coHas("transfer")))pay.cashReceipt={kind:CO.cr,no:CO.crNo};
+  if(coHas("credit"))pay.credit={name:CO.cdName,phone:CO.cdPhone};
+  $("coPay").disabled=true;
+  var keepOs=CO.os;
+  api("POST","/api/admin/clear",{table:CO.t,pay:pay},function(st,j){
+    if(!CO)return;
+    if(st!==200||!j||!j.payment){$("coPay")&&($("coPay").disabled=false);return}
+    CO.done=j.payment;CO.os=keepOs;toast("✅ "+CO.t+"번 결제 완료 · 기록했어요");
+    drawCheckout();
+    var rr=document.querySelector(".co-r");if(rr&&window.innerWidth<900)$("coBody").scrollTop=rr.offsetTop-10;
+    if(canPrint()&&PR.addr&&PR.auto)rcPrint(coReceipt());
+  });
+}
+/** 계산 화면 → 영수증 자료(결제 전이면 「계산서」) */
+function coReceipt(){
+  if(CO.done)return rcFromPay(CO.done);
+  var lines={},keys=[];
+  CO.os.forEach(function(o){o.items.forEach(function(l){var k=l.name+"|"+l.price;if(!lines[k]){lines[k]={name:l.name,price:l.price||0,qty:0};keys.push(k)}lines[k].qty+=l.qty})});
+  return {kind:"bill",table:CO.t,time:Date.now(),items:keys.map(function(k){return lines[k]}),total:coTotal(),discount:coDisc(),paid:coDue(),parts:[],car:CO.car};
+}
+function rcFromPay(p){var o={};for(var k in p)o[k]=p[k];o.kind="receipt";if(CO&&CO.car)o.car=CO.car;return o}
 /** 영수증 그림: 58mm = 384점, 80mm = 576점 폭. 흰 바탕 검은 글씨(프린터에서 흑백 점으로 바뀜) */
-function rcPng(r,W){
+function rcCanvas(W,body){
   var c=document.createElement("canvas");c.width=W;c.height=4000;var g=c.getContext("2d");
   g.fillStyle="#fff";g.fillRect(0,0,W,4000);g.fillStyle="#000";g.textBaseline="top";
-  var P=6,y=10,k=W>400?1.3:1,F="sans-serif";
-  function f(px,b){g.font=(b?"bold ":"")+Math.round(px*k)+"px "+F}
-  function lh(px){return Math.round(px*k*1.38)}
-  function text(t,al,px,b){f(px,b);g.textAlign=al;g.fillText(t,al==="center"?W/2:al==="right"?W-P:P,y)}
-  function rule(){y+=4;g.fillRect(P,y,W-2*P,2);y+=10}
-  function wrap(t,max){var out=[],cur="";for(var i=0;i<t.length;i++){var n=cur+t.charAt(i);if(cur&&g.measureText(n).width>max){out.push(cur);cur=t.charAt(i)}else cur=n}if(cur)out.push(cur);return out.length?out:[""]}
-  if(r.shop){f(30,true);wrap(r.shop,W-2*P).forEach(function(s){text(s,"center",30,true);y+=lh(30)})}
-  text(r.reprint?"영수증 (다시 출력)":"영수증","center",20,false);y+=lh(20)+6;
-  var d=new Date(r.time);
-  text(d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes()),"left",20,false);
-  if(r.table)text(r.table+"번 테이블","right",20,true);
-  y+=lh(20);rule();
-  r.items.forEach(function(l){
-    f(22,false);
-    var amt=won(l.price*l.qty),q=" x"+l.qty;
-    var names=wrap(l.name,W-2*P-g.measureText(amt).width-g.measureText(q).width-16);
-    names.forEach(function(s,i){text(s+(i===names.length-1?q:""),"left",22,false);if(i===0)text(amt,"right",22,false);y+=lh(22)});
-  });
-  rule();
-  text("합계","left",28,true);text(won(r.total)+"원","right",28,true);y+=lh(28);
-  text("결제","left",20,false);text(r.method||"","right",20,false);y+=lh(20);
-  rule();
-  text("감사합니다","center",22,true);y+=lh(22);
-  text("덜누름 테이블","center",16,false);y+=lh(16)+8;
-  var o=document.createElement("canvas");o.width=W;o.height=y;o.getContext("2d").drawImage(c,0,0);
+  var P=6,k=W>400?1.3:1,F="sans-serif";
+  var x={g:g,W:W,P:P,y:10,
+    f:function(px,b){g.font=(b?"bold ":"")+Math.round(px*k)+"px "+F},
+    lh:function(px){return Math.round(px*k*1.38)},
+    text:function(t,al,px,b){x.f(px,b);g.textAlign=al;g.fillText(t,al==="center"?W/2:al==="right"?W-P:P,x.y)},
+    line:function(l,r,px,b){x.text(l,"left",px,b);if(r!=null&&r!=="")x.text(r,"right",px,b);x.y+=x.lh(px)},
+    rule:function(dash){x.y+=4;if(dash){for(var i=P;i<W-P;i+=10)g.fillRect(i,x.y,6,2)}else g.fillRect(P,x.y,W-2*P,2);x.y+=10},
+    wrap:function(t,max){var out=[],cur="";for(var i=0;i<t.length;i++){var n=cur+t.charAt(i);if(cur&&g.measureText(n).width>max){out.push(cur);cur=t.charAt(i)}else cur=n}if(cur)out.push(cur);return out.length?out:[""]},
+    center:function(t,px,b){x.f(px,b);x.wrap(t,W-2*P).forEach(function(s){x.text(s,"center",px,b);x.y+=x.lh(px)})}};
+  body(x);
+  var o=document.createElement("canvas");o.width=W;o.height=x.y+8;o.getContext("2d").drawImage(c,0,0);
   return o.toDataURL("image/png");
 }
+function dstr(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())}
+function maskNo(n){n=String(n||"");return n.length>6?n.slice(0,n.length-4).replace(/[0-9]/g,"*").replace(/^\*{3}/,n.slice(0,3))+n.slice(-4):n}
+function shopHead(x){var s=D.settings||{};
+  if(s.shop)x.center(s.shop,30,true);
+  if(s.bizNo)x.center("사업자 "+s.bizNo,16,false);
+  if(s.shopAddr)x.center(s.shopAddr,16,false);
+  if(s.shopTel)x.center("☎ "+s.shopTel,16,false);
+  x.y+=4}
+function rcPng(r,W){
+  return rcCanvas(W,function(x){
+    shopHead(x);
+    x.center(r.kind==="test"?"시험 인쇄":r.kind==="bill"?"계산서 (결제 전)":r.reprint?"영수증 (다시 출력)":"영수증",22,true);
+    x.y+=4;x.text(dstr(r.time),"left",20,false);if(r.table)x.text(r.table+"번 테이블","right",20,true);x.y+=x.lh(20);
+    if(r.orders&&r.orders.length)x.line("주문 #"+r.orders.join(", #"),"",16,false);
+    x.rule();
+    r.items.forEach(function(l){
+      x.f(22,false);var amt=won(l.price*l.qty),q=" x"+l.qty;
+      var names=x.wrap(l.name,x.W-2*x.P-x.g.measureText(amt).width-x.g.measureText(q).width-16);
+      names.forEach(function(s,i){x.text(s+(i===names.length-1?q:""),"left",22,false);if(i===0)x.text(amt,"right",22,false);x.y+=x.lh(22)});
+    });
+    x.rule();
+    if(r.discount){x.line("합계",won(r.total)+"원",20,false);x.line("할인","-"+won(r.discount)+"원",20,false)}
+    x.line(r.kind==="bill"?"받을 금액":"결제 금액",won(r.paid!=null?r.paid:r.total)+"원",28,true);
+    if(r.parts&&r.parts.length){x.rule(true);
+      r.parts.forEach(function(p){x.line(p.name+(p.m==="card"&&r.inst>1?" ("+r.inst+"개월)":p.m==="card"?" (일시불)":""),won(p.amount)+"원",20,false)});
+      if(r.received){x.line("받은 현금",won(r.received)+"원",20,false);x.line("거스름돈",won(r.change||0)+"원",20,true)}
+      if(r.cashReceipt)x.line("현금영수증 "+(r.cashReceipt.kind==="income"?"소득공제":"지출증빙"),maskNo(r.cashReceipt.no),18,false);
+      if(r.credit)x.line("외상 · "+r.credit.name,r.credit.settled?"받음":"",18,true);
+    } else if(r.method)x.line("결제",r.method,20,false);
+    if(r.memo){x.rule(true);x.center("메모: "+r.memo,16,false)}
+    x.rule();
+    x.center(r.kind==="bill"?"결제 전 금액 확인용이에요":"감사합니다",22,true);
+    x.center("덜누름 테이블",14,false);
+  });
+}
+/** 주차 등록증: 무료 주차 시간 · 차량번호(없으면 적는 칸) · 직원 확인 칸 */
+function parkPng(r,W){
+  var s=D.settings||{},h=s.parkHours!=null?+s.parkHours:1,until=r.time+h*3600000;
+  return rcCanvas(W,function(x){
+    shopHead(x);
+    x.center("주차 등록증",34,true);x.y+=6;x.rule();
+    x.line("발행",dstr(r.time),20,false);
+    if(r.table)x.line("테이블",r.table+"번",20,false);
+    x.line("이용 금액",won(r.paid!=null?r.paid:r.total)+"원",20,true);
+    x.rule(true);
+    if(r.car){x.center("차량번호",18,false);x.center(r.car,40,true)}
+    else{x.line("차량번호","",20,false);x.y+=40;x.g.fillRect(x.P,x.y,x.W-2*x.P,2);x.y+=14}
+    x.rule(true);
+    if(h>0){x.center("무료 주차 "+(h%1?h.toFixed(1):h)+"시간",28,true);x.center(dstr(until).slice(11)+" 까지 ("+dstr(until).slice(5,10)+")",22,false)}
+    else x.center("주차 등록 확인",28,true);
+    if(s.parkNote){x.y+=4;x.center(s.parkNote,18,false)}
+    x.y+=10;x.text("직원 확인","left",18,false);x.g.strokeStyle="#000";x.g.lineWidth=2;x.g.strokeRect(x.W-x.P-110,x.y-6,110,56);x.y+=60;
+    x.rule();
+    x.center("주차 정산기 · 관리실에 보여 주세요",16,false);
+  });
+}
 var PRCB={};
-window.onPrinted=function(id,ok,msg){var cb=PRCB[id];delete PRCB[id];toast(ok?"🧾 영수증을 출력했어요":(msg||"인쇄하지 못했어요"));cb&&cb(ok)};
-function rcPrint(r,cb){
-  if(!canPrint()){toast("메인 카운터 기기에서만 출력할 수 있어요");return}
-  if(!PR.addr){toast("설정 › 영수증 프린터에서 프린터를 먼저 골라 주세요");go("settings");return}
-  var id="p"+Date.now()+Math.floor(Math.random()*1000);PRCB[id]=cb;toast("🧾 출력하는 중…");
-  T.print(id,PR.addr,rcPng(r,PR.dots===576?576:384),PR.dots===576?576:384,4);
+window.onPrinted=function(id,ok,msg){var cb=PRCB[id];delete PRCB[id];var w=cb&&cb.what||"🧾 영수증";toast(ok?w+(/서$/.test(w)?"를":"을")+" 출력했어요":(msg||"인쇄하지 못했어요"));cb&&cb.fn&&cb.fn(ok)};
+function prSend(png,what,cb){
+  if(!canPrint()){toast("메인 카운터 기기(덜누름 테이블 앱)에서만 출력할 수 있어요");return false}
+  if(!PR.addr){toast("설정 › 영수증 프린터에서 프린터를 먼저 골라 주세요");return false}
+  var id="p"+Date.now()+Math.floor(Math.random()*1000);PRCB[id]={what:what,fn:cb};toast(what+" 출력하는 중…");
+  T.print(id,PR.addr,png,PR.dots===576?576:384,4);return true;
 }
-/** 결제 완료 뒤: 자동 출력이면 바로 찍고, 아니면 「영수증 출력」 버튼 */
-function paidDone(rc){
-  if(!canPrint())return;
-  var auto=PR.addr&&PR.auto;
-  modal('<h2>✅ '+rc.table+'번 결제 완료</h2><p class="muted">합계 <b style="color:var(--ink);font-size:20px">'+won(rc.total)+'원</b> · '+esc(rc.method)+(auto?' · 영수증을 출력하고 있어요':'')+'</p>'+
-    (PR.addr?'':'<p class="muted" style="font-size:13px">아직 영수증 프린터를 고르지 않았어요. 설정 › 영수증 프린터에서 골라 주세요.</p>')+
-    '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" id="mNo">닫기</button><button class="btn pri" style="flex:1" id="mPr">🧾 '+(auto?'한 장 더':'영수증 출력')+'</button></div>');
-  $("mNo").onclick=function(){modal()};
-  $("mPr").onclick=function(){modal();rcPrint(auto?rcAgain(rc):rc)};
-  if(auto)rcPrint(rc);
+function rcPrint(r,cb){var W=PR.dots===576?576:384;if(!canPrint()||!PR.addr){prSend("",r.kind==="bill"?"🧾 계산서":"🧾 영수증");return}prSend(rcPng(r,W),r.kind==="bill"?"🧾 계산서":"🧾 영수증",cb)}
+function parkPrint(r,cb){var W=PR.dots===576?576:384;if(!canPrint()||!PR.addr){prSend("","🅿 주차 등록증");return}prSend(parkPng(r,W),"🅿 주차 등록증",cb)}
+function rcAgain(r){var o={};for(var k in r)o[k]=r[k];o.reprint=true;o.kind="receipt";return o}
+function p2(n){return ("0"+n).slice(-2)}
+function ptags(p){return (p.parts||[]).map(function(x){return '<span class="mtag'+(x.m==="credit"?" credit":"")+'">'+esc(x.name)+' '+won(x.amount)+'</span>'}).join("")}
+/** 결제 기록(그날): 누르면 자세히 · 다시 출력 */
+function payList(day){
+  api("GET","/api/admin/payments"+(day?"?day="+day:""),null,function(st,j){
+    if(st!==200||!j)return;
+    var d=new Date(j.day+"T00:00:00"),sum=0;j.list.forEach(function(p){sum+=p.paid});
+    var mt=[];for(var k in j.methods)mt.push(esc(k)+" "+won(j.methods[k])+"원");
+    modal('<h2>🧾 결제 기록</h2><div class="mhead" style="margin:0 0 6px"><button class="btn ghost" id="plP">◀</button><h3 style="text-align:center;font-size:18px">'+(d.getMonth()+1)+'월 '+d.getDate()+'일'+(j.day===j.today?' · 오늘':'')+'</h3><button class="btn ghost" id="plN"'+(j.day>=j.today?' disabled':'')+'>▶</button></div>'+
+      '<p class="muted" style="margin:0 0 6px">'+j.list.length+'건 · '+won(sum)+'원'+(mt.length?'<br>'+mt.join(" · "):'')+'</p>'+
+      '<div style="max-height:55vh;overflow:auto">'+(j.list.length?j.list.slice().reverse().map(function(p){var t=new Date(p.time);return '<div class="pl" data-id="'+p.id+'" style="cursor:pointer"><div class="tx"><b>'+p.table+'번 · '+p2(t.getHours())+':'+p2(t.getMinutes())+(p.credit?' · 외상 '+esc(p.credit.name)+(p.credit.settled?' (받음)':''):'')+'</b><small>'+ptags(p)+(p.discount?'<span class="mtag">할인 -'+won(p.discount)+'</span>':'')+(p.cashReceipt?'<span class="mtag">현금영수증</span>':'')+(p.memo?' '+esc(p.memo):'')+'</small></div><span class="amt">'+won(p.paid)+'원</span></div>'}).join(""):'<div class="muted" style="padding:20px 0;text-align:center">이날 계산 기록이 없어요</div>')+'</div>'+
+      '<button class="btn ghost" style="width:100%;margin-top:14px" id="mNo">닫기</button>');
+    $("modal").querySelector(".box").style.maxWidth="640px";
+    $("mNo").onclick=function(){modal()};
+    var sh=function(n){var t=new Date(j.day+"T12:00:00");t.setDate(t.getDate()+n);return t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate())};
+    $("plP").onclick=function(){payList(sh(-1))};$("plN").onclick=function(){if(j.day<j.today)payList(sh(1))};
+    [].forEach.call(document.querySelectorAll("#modal [data-id]"),function(b){b.onclick=function(){var p=j.list.filter(function(x){return x.id===b.getAttribute("data-id")})[0];if(p)payDetail(p,function(){payList(j.day)})}});
+  });
 }
-function rcRecent(){
-  modal('<h2>🧾 지난 영수증</h2><p class="muted">이 카운터에서 결제 완료한 최근 20건이에요. 누르면 「다시 출력」 표시와 함께 찍어요.</p><div class="prlist">'+
-    RECENT.map(function(r,i){var d=new Date(r.time);return '<button class="prdev" data-i="'+i+'">'+r.table+'번 · '+won(r.total)+'원<small>'+(d.getMonth()+1)+'/'+d.getDate()+' '+p2(d.getHours())+':'+p2(d.getMinutes())+' · '+esc(r.method||"")+'</small></button>'}).join("")+
-    '</div><button class="btn ghost" style="width:100%;margin-top:14px" id="mNo">닫기</button>');
-  $("mNo").onclick=function(){modal()};
-  [].forEach.call(document.querySelectorAll("#modal [data-i]"),function(b){b.onclick=function(){var r=RECENT[+b.getAttribute("data-i")];modal();if(r)rcPrint(rcAgain(r))}});
+function payDetail(p,back){
+  var t=new Date(p.time);
+  modal('<h2>'+p.table+'번 테이블 · '+dstr(p.time).slice(5)+'</h2>'+
+    '<div style="max-height:45vh;overflow:auto">'+p.items.map(function(l){return '<div class="co-ln"><span class="q">'+l.qty+'</span><span class="n">'+esc(l.name)+'<small>'+won(l.price)+'원 × '+l.qty+'</small></span><span class="a">'+won(l.price*l.qty)+'원</span></div>'}).join("")+'</div>'+
+    '<div class="co-sum"><span>합계</span><span>'+won(p.total)+'원</span></div>'+(p.discount?'<div class="co-sum dc"><span>할인</span><span>-'+won(p.discount)+'원</span></div>':'')+
+    '<div class="co-sum due" style="font-size:22px"><span>결제</span><span>'+won(p.paid)+'원</span></div><div style="margin:8px 0">'+ptags(p)+(p.inst>1?'<span class="mtag">'+p.inst+'개월 할부</span>':'')+'</div>'+
+    (p.received?'<p class="muted" style="margin:4px 0">받은 현금 '+won(p.received)+'원 · 거스름돈 '+won(p.change)+'원</p>':'')+
+    (p.cashReceipt?'<p class="muted" style="margin:4px 0">현금영수증 '+(p.cashReceipt.kind==="income"?"소득공제":"지출증빙")+' '+esc(maskNo(p.cashReceipt.no))+'</p>':'')+
+    (p.credit?'<p class="muted" style="margin:4px 0">외상 '+esc(p.credit.name)+(p.credit.phone?' · '+esc(p.credit.phone):'')+' · '+(p.credit.settled?'받음 ('+esc(p.credit.settledBy||"")+')':'<b style="color:var(--bad)">아직 안 받음</b>')+'</p>':'')+
+    (p.memo?'<p class="muted" style="margin:4px 0">메모: '+esc(p.memo)+'</p>':'')+(p.car?'<p class="muted" style="margin:4px 0">차량 '+esc(p.car)+'</p>':'')+
+    '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn ghost" id="mNo">뒤로</button><span style="flex:1"></span><button class="btn ghost" id="pdPk">🅿 주차 등록증</button><button class="btn pri" id="pdPr">🧾 다시 출력</button></div>');
+  $("mNo").onclick=function(){back?back():modal()};
+  $("pdPr").onclick=function(){rcPrint(rcAgain(p))};
+  $("pdPk").onclick=function(){parkPrint(p)};
+}
+/** 외상 장부: 아직 받지 않은 외상 → 「받음」(받은 방식 기록) */
+function creditBook(){
+  api("GET","/api/admin/payments",null,function(st,j){
+    if(st!==200||!j)return;
+    modal('<h2>📒 외상 장부</h2><p class="muted" style="margin:0 0 6px">아직 받지 않은 외상 '+j.credits.length+'건 · <b style="color:var(--bad)">'+won(j.creditSum)+'원</b><br><span style="font-size:13px">외상도 판 날 매출에 들어가 있어요. 돈을 받으면 「받음」을 눌러 기록해 주세요.</span></p>'+
+      '<div style="max-height:55vh;overflow:auto">'+(j.credits.length?j.credits.map(function(p){return '<div class="pl"><div class="tx"><b>'+esc(p.credit.name)+(p.credit.phone?' · '+esc(p.credit.phone):'')+'</b><small>'+dstr(p.time).slice(0,10)+' · '+p.table+'번 테이블'+(p.memo?' · '+esc(p.memo):'')+'</small></div><span class="amt">'+won(Store_creditOf(p))+'원</span><button class="btn ghost" data-v="'+p.id+'">보기</button><button class="btn pri" data-s="'+p.id+'">받음</button></div>'}).join(""):'<div class="muted" style="padding:20px 0;text-align:center">받을 외상이 없어요 👍</div>')+'</div>'+
+      '<button class="btn ghost" style="width:100%;margin-top:14px" id="mNo">닫기</button>');
+    $("modal").querySelector(".box").style.maxWidth="640px";
+    $("mNo").onclick=function(){modal()};
+    [].forEach.call(document.querySelectorAll("#modal [data-v]"),function(b){b.onclick=function(){var p=j.credits.filter(function(x){return x.id===b.getAttribute("data-v")})[0];if(p)payDetail(p,creditBook)}});
+    [].forEach.call(document.querySelectorAll("#modal [data-s]"),function(b){b.onclick=function(){var p=j.credits.filter(function(x){return x.id===b.getAttribute("data-s")})[0];if(p)creditSettle(p)}});
+  });
+}
+function Store_creditOf(p){var c=0;(p.parts||[]).forEach(function(x){if(x.m==="credit")c+=x.amount});return c}
+function creditSettle(p){
+  var m="cash";
+  function d(){modal('<h2>'+esc(p.credit.name)+' 외상 받음</h2><p class="muted">'+won(Store_creditOf(p))+'원 · 어떻게 받았나요? (기록용)</p><div class="mth" id="csM">'+MTH.filter(function(x){return x[0]!=="credit"}).map(function(x){return '<button data-m="'+x[0]+'"'+(x[0]===m?' class="on"':'')+'><i>'+x[2]+'</i>'+x[1]+'</button>'}).join("")+'</div>'+
+    '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" id="mNo">뒤로</button><button class="btn pri" style="flex:1" id="mYes">받음으로 기록</button></div>');
+    [].forEach.call(document.querySelectorAll("#csM [data-m]"),function(b){b.onclick=function(){m=b.getAttribute("data-m");d()}});
+    $("mNo").onclick=creditBook;
+    $("mYes").onclick=function(){api("POST","/api/admin/credit/settle",{id:p.id,m:m},function(st){if(st===200){toast("✅ "+p.credit.name+" 외상을 받음으로 기록했어요");creditBook()}})};
+  }
+  d();
 }
 function printerCard(){
   if(!canPrint())return "";
-  return '<div class="card"><h3>🧾 영수증 프린터 (블루투스)</h3><div class="muted" style="margin-bottom:12px">먼저 휴대폰 설정 › 블루투스에서 영수증 프린터와 짝지어 주세요(비밀번호를 물으면 보통 0000 또는 1234). 그다음 여기서 프린터를 고르면, 테이블 현황에서 결제 완료한 뒤 「영수증 출력」으로 찍을 수 있어요. 한글은 그림으로 찍어서 어떤 프린터에서도 깨지지 않아요.</div>'+
+  return '<div class="card"><h3>🧾 영수증 프린터 (블루투스)</h3><div class="muted" style="margin-bottom:12px">먼저 휴대폰 설정 › 블루투스에서 영수증 프린터와 짝지어 주세요(비밀번호를 물으면 보통 0000 또는 1234). 그다음 여기서 프린터를 고르면, 테이블 › 계산하기 화면에서 영수증 · 주차 등록증을 찍을 수 있어요. 한글은 그림으로 찍어서 어떤 프린터에서도 깨지지 않아요.</div>'+
     '<div id="prBox"><div class="muted">불러오는 중…</div></div>'+
     '<div class="reps" id="prDots"><span class="muted" style="font-weight:700;margin-right:4px">종이 폭</span><button data-d="384">58mm</button><button data-d="576">80mm</button></div>'+
-    '<div class="rowt" style="margin-top:10px"><div class="tx"><b>결제 완료 때 바로 출력</b><div class="muted" style="font-size:13px">끄면 결제 완료 창의 「영수증 출력」을 눌렀을 때만 찍어요</div></div><button class="toggle'+(PR.auto?" on":"")+'" id="prAuto"></button></div>'+
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="prRe">↻ 목록 다시 읽기</button><button class="btn pri" id="prTest">시험 인쇄</button></div></div>';
+    '<div class="rowt" style="margin-top:10px"><div class="tx"><b>결제 완료 때 영수증 바로 출력</b><div class="muted" style="font-size:13px">끄면 계산 화면의 「영수증 출력」을 눌렀을 때만 찍어요</div></div><button class="toggle'+(PR.auto?" on":"")+'" id="prAuto"></button></div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="prRe">↻ 목록 다시 읽기</button><button class="btn ghost" id="prPark">🅿 주차 등록증 시험</button><button class="btn pri" id="prTest">시험 인쇄</button></div></div>'+
+    '<div class="card"><h3>🧾 영수증 · 🅿 주차 등록증에 찍을 내용</h3><div class="muted" style="margin-bottom:10px">비워 두면 찍지 않아요. 가게 이름은 위 「가게」에서 바꿔요.</div>'+
+    '<div class="field"><label>사업자등록번호</label><input id="rBiz" inputmode="numeric" value="'+esc(D.settings.bizNo||"")+'" placeholder="123-45-67890"></div>'+
+    '<div class="field"><label>가게 전화</label><input id="rTel" inputmode="tel" value="'+esc(D.settings.shopTel||"")+'" placeholder="02-123-4567"></div>'+
+    '<div class="field"><label>가게 주소</label><input id="rAddr" value="'+esc(D.settings.shopAddr||"")+'"></div>'+
+    '<div class="reps" id="rPark"><span class="muted" style="font-weight:700;margin-right:4px">무료 주차</span>'+[0,0.5,1,1.5,2,3].map(function(h){return '<button data-h="'+h+'">'+(h?h+"시간":"시간 안 찍음")+'</button>'}).join("")+'</div>'+
+    '<div class="field" style="margin-top:12px"><label>주차 등록증 안내 문구</label><input id="rNote" value="'+esc(D.settings.parkNote||"")+'" placeholder="예: 건물 지하 1~3층 · 출차 시 정산기에 넣어 주세요"></div>'+
+    '<button class="btn pri" id="rSave">저장</button></div>';
 }
 function printerWire(){
   if(!$("prBox"))return;
@@ -1210,8 +1486,12 @@ function printerWire(){
   dots();
   $("prAuto").onclick=function(){PR.auto=!PR.auto;prSave();this.classList.toggle("on",PR.auto)};
   $("prRe").onclick=draw;
+  var ph=D.settings.parkHours!=null?+D.settings.parkHours:1;
+  var pk=function(){[].forEach.call($("rPark").querySelectorAll("[data-h]"),function(b){b.classList.toggle("on",+b.getAttribute("data-h")===ph);b.onclick=function(){ph=+b.getAttribute("data-h");pk()}})};pk();
+  $("rSave").onclick=function(){api("POST","/api/admin/settings",{bizNo:$("rBiz").value,shopTel:$("rTel").value,shopAddr:$("rAddr").value,parkHours:ph,parkNote:$("rNote").value},function(st){if(st===200)toast("저장했어요")})};
   $("prTest").onclick=function(){rcPrint({table:0,time:Date.now(),shop:(D.settings&&D.settings.shop)||"덜누름 테이블",
-    items:[{name:"시험 인쇄 · 아메리카노",price:4500,qty:2},{name:"한글이 잘 나오는지 확인해요 (긴 메뉴 이름은 다음 줄로)",price:12000,qty:1}],total:21000,method:"시험 인쇄"})};
+    items:[{name:"시험 인쇄 · 아메리카노",price:4500,qty:2},{name:"한글이 잘 나오는지 확인해요 (긴 메뉴 이름은 다음 줄로)",price:12000,qty:1}],total:21000,paid:21000,kind:"test",parts:[{m:"card",name:"카드",amount:21000}]})};
+  $("prPark").onclick=function(){parkPrint({table:0,time:Date.now(),total:21000,paid:21000,car:"12가 3456"})};
 }
 
 // ----- 탭 -----

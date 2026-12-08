@@ -316,6 +316,13 @@ final class OrderServer {
                         default: send(out, 404, "text/plain", bytes("없음")); return;
                     }
                 }
+                if (a.equals("/clear") && b.has("pay")) { // 계산하기: 결제 방식 기록과 함께 비우기
+                    JSONObject rec = store.clearTable(b.getInt("table"), b.getJSONObject("pay"));
+                    json(out, new JSONObject().put("ok", true).put("rev", store.rev()).put("payment", rec == null ? JSONObject.NULL : rec));
+                    return;
+                }
+                if (a.equals("/payments")) { json(out, store.payments(qs.get("day"))); return; } // 결제 기록 · 외상 목록(메인 전용)
+                if (a.equals("/credit/settle") && "POST".equals(method)) { json(out, new JSONObject().put("ok", true).put("payment", store.settleCredit(b.optString("id"), b.optString("m")))); return; }
                 switch (a) {
                     case "/status": store.setStatus(b.getString("id"), b.getString("status")); break;
                     case "/clear": store.clearTable(b.getInt("table")); break;

@@ -88,6 +88,12 @@ final class Store {
         o.remove("sales"); // 매출 기록은 따로(/api/admin/sales) — 주문판이 가볍게
         o.remove("purchases"); // 매입 · 관리자 비밀번호는 관리자 비밀번호를 아는 사람만(/api/admin/books)
         o.remove("owner");
+        o.remove("payments"); // 결제 기록은 따로(/api/admin/payments)
+        long cs = 0;
+        int cn = 0;
+        JSONArray pays = s.getJSONArray("payments");
+        for (int i = 0; i < pays.length(); i++) { JSONObject cd = pays.getJSONObject(i).optJSONObject("credit"); if (cd != null && !cd.optBoolean("settled")) { cs += creditOf(pays.getJSONObject(i)); cn++; } }
+        o.put("creditSum", cs).put("creditCount", cn);
         o.put("ownerSet", s.optJSONObject("owner") != null && !s.optJSONObject("owner").optString("hash").isEmpty());
         o.put("ownerCode", s.optJSONObject("owner") != null && !s.optJSONObject("owner").optString("rhash").isEmpty());
         o.put("rev", rev);
@@ -97,7 +103,7 @@ final class Store {
         JSONArray orders = s.getJSONArray("orders");
         for (int i = 0; i < orders.length(); i++) {
             JSONObject od = orders.getJSONObject(i);
-            if (today.equals(od.optString("day")) && !"canceled".equals(od.optString("status"))) { sum += od.optLong("total"); cnt++; }
+            if (today.equals(od.optString("day")) && !"canceled".equals(od.optString("status"))) { sum += od.optLong("total") - od.optLong("discount"); cnt++; }
         }
         o.put("todaySales", sum);
         o.put("todayCount", cnt);
@@ -178,14 +184,152 @@ final class Store {
     }
 
     /** 결제 끝: 그 테이블의 주문을 모두 결제 완료로(목록에서 내려감, 매출에는 남음) */
-    synchronized void clearTable(int table) throws JSONException {
+    synchronized void clearTable(int table) throws JSONException { clearTable(table, null); }
+
+    static final String[] PAY_METHODS = {"card", "cash", "transfer", "easy", "credit", "voucher", "etc"};
+
+    static String payName(String m) {
+        switch (m) {
+            case "card": return "카드";
+            case "cash": return "현금";
+            case "transfer": return "계좌이체";
+            case "easy": return "간편결제";
+            case "credit": return "외상";
+            case "voucher": return "상품권";
+            default: return "기타";
+        }
+    }
+
+    /**
+     * 계산하기: 그 테이블의 주문을 결제 완료로 바꾸고, pay(결제 방식 기록)가 있으면 결제 기록을 남김.
+     * 결제 방식은 「기록」만 해요(카드 승인 · 현금영수증 발급은 카드 단말기 · 홈택스에서).
+     * pay = {discount, parts:[{m, amount}], inst, cashReceipt:{kind, no}, credit:{name, phone}, received, memo, car}
+     */
+    synchronized JSONObject clearTable(int table, JSONObject pay) throws JSONException {
         JSONArray orders = s.getJSONArray("orders");
+        java.util.ArrayList<JSONObject> mine = new java.util.ArrayList<>();
+        long total = 0;
         for (int i = 0; i < orders.length(); i++) {
             JSONObject od = orders.getJSONObject(i);
-            if (od.optInt("table") == table) od.put("paid", true);
+            if (od.optInt("table") == table && !od.optBoolean("paid") && !"canceled".equals(od.optString("status"))) { mine.add(od); total += od.optLong("total") - od.optLong("discount"); }
         }
+        JSONObject rec = null;
+        if (pay != null && !mine.isEmpty()) {
+            long disc = Math.max(0, Math.min(total, pay.optLong("discount")));
+            long due = total - disc;
+            JSONArray in = pay.optJSONArray("parts"), parts = new JSONArray();
+            long sum = 0;
+            for (int i = 0; in != null && i < in.length() && i < 8; i++) {
+                JSONObject p = in.getJSONObject(i);
+                String m = p.optString("m");
+                if (!java.util.Arrays.asList(PAY_METHODS).contains(m)) m = "etc";
+                long a = p.optLong("amount");
+                if (a <= 0) continue;
+                parts.put(new JSONObject().put("m", m).put("name", payName(m)).put("amount", a));
+                sum += a;
+            }
+            if (parts.length() == 0 && due > 0) { parts.put(new JSONObject().put("m", "etc").put("name", "기타").put("amount", due)); sum = due; }
+            if (sum != due) throw new IllegalArgumentException("결제 금액 합계(" + String.format(Locale.KOREA, "%,d", sum) + "원)가 받을 금액(" + String.format(Locale.KOREA, "%,d", due) + "원)과 달라요");
+            // 메뉴 줄(같은 메뉴 · 같은 값은 한 줄로)
+            JSONObject byKey = new JSONObject();
+            JSONArray lines = new JSONArray();
+            for (JSONObject od : mine) {
+                JSONArray ls = od.optJSONArray("items");
+                for (int j = 0; ls != null && j < ls.length(); j++) {
+                    JSONObject l = ls.getJSONObject(j);
+                    String k = l.optString("name") + "|" + l.optLong("price");
+                    JSONObject e = byKey.optJSONObject(k);
+                    if (e == null) { e = new JSONObject().put("name", l.optString("name")).put("price", l.optLong("price")).put("qty", 0); byKey.put(k, e); lines.put(e); }
+                    e.put("qty", e.optInt("qty") + l.optInt("qty"));
+                }
+            }
+            JSONArray nos = new JSONArray();
+            for (JSONObject od : mine) nos.put(od.optInt("no"));
+            rec = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 10)).put("time", System.currentTimeMillis()).put("day", today())
+                    .put("table", table).put("orders", nos).put("items", lines).put("total", total).put("discount", disc).put("paid", due).put("parts", parts);
+            if (pay.optInt("inst") > 1) rec.put("inst", Math.min(36, pay.optInt("inst")));
+            JSONObject cr = pay.optJSONObject("cashReceipt");
+            if (cr != null && cr.optString("kind").matches("income|expense")) rec.put("cashReceipt", new JSONObject().put("kind", cr.optString("kind")).put("no", clip(cr.optString("no").replaceAll("[^0-9-]", ""), 20)));
+            JSONObject cd = pay.optJSONObject("credit");
+            boolean hasCredit = false;
+            for (int i = 0; i < parts.length(); i++) if ("credit".equals(parts.getJSONObject(i).optString("m"))) hasCredit = true;
+            if (hasCredit) {
+                String who = cd == null ? "" : clip(cd.optString("name").trim(), 20);
+                if (who.isEmpty()) throw new IllegalArgumentException("외상은 누구인지 이름을 적어 주세요");
+                rec.put("credit", new JSONObject().put("name", who).put("phone", cd == null ? "" : clip(cd.optString("phone"), 20)).put("settled", false));
+            }
+            if (pay.optLong("received") > 0) rec.put("received", pay.optLong("received")).put("change", Math.max(0, pay.optLong("received") - cashOf(parts)));
+            if (!pay.optString("memo").trim().isEmpty()) rec.put("memo", clip(pay.optString("memo").trim(), 60));
+            if (!pay.optString("car").trim().isEmpty()) rec.put("car", clip(pay.optString("car").trim(), 16));
+            if (disc > 0) { JSONObject last = mine.get(mine.size() - 1); last.put("discount", last.optLong("discount") + disc); }
+            s.getJSONArray("payments").put(rec);
+            prunePayments();
+        }
+        for (JSONObject od : mine) od.put("paid", true);
+        for (int i = 0; i < orders.length(); i++) { JSONObject od = orders.getJSONObject(i); if (od.optInt("table") == table) od.put("paid", true); }
         s.getJSONObject("payReq").remove(String.valueOf(table)); // 결제 확인 요청도 끝
         changed();
+        return rec;
+    }
+
+    private static long cashOf(JSONArray parts) {
+        long c = 0;
+        for (int i = 0; i < parts.length(); i++) if ("cash".equals(parts.optJSONObject(i).optString("m"))) c += parts.optJSONObject(i).optLong("amount");
+        return c;
+    }
+
+    /** 결제 기록은 400일, 다 받지 않은 외상은 계속 남김 */
+    private void prunePayments() throws JSONException {
+        String cut = new SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(new Date(System.currentTimeMillis() - 400L * 24 * 3600 * 1000));
+        JSONArray a = s.getJSONArray("payments"), keep = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject p = a.getJSONObject(i);
+            JSONObject cd = p.optJSONObject("credit");
+            if (p.optString("day").compareTo(cut) >= 0 || (cd != null && !cd.optBoolean("settled"))) keep.put(p);
+        }
+        s.put("payments", keep);
+    }
+
+    /** 결제 기록(그날) + 아직 받지 않은 외상 */
+    synchronized JSONObject payments(String day) throws JSONException {
+        if (day == null || !day.matches("\\d{4}-\\d{2}-\\d{2}")) day = today();
+        JSONArray a = s.getJSONArray("payments"), list = new JSONArray(), credits = new JSONArray();
+        JSONObject methods = new JSONObject();
+        long creditSum = 0;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject p = a.getJSONObject(i);
+            if (day.equals(p.optString("day"))) {
+                list.put(p);
+                JSONArray ps = p.optJSONArray("parts");
+                for (int j = 0; ps != null && j < ps.length(); j++) { String n = ps.getJSONObject(j).optString("name"); methods.put(n, methods.optLong(n) + ps.getJSONObject(j).optLong("amount")); }
+            }
+            JSONObject cd = p.optJSONObject("credit");
+            if (cd != null && !cd.optBoolean("settled")) { credits.put(p); creditSum += creditOf(p); }
+        }
+        return new JSONObject().put("ok", true).put("day", day).put("today", today()).put("list", list).put("methods", methods).put("credits", credits).put("creditSum", creditSum);
+    }
+
+    static long creditOf(JSONObject p) {
+        long c = 0;
+        JSONArray ps = p.optJSONArray("parts");
+        for (int j = 0; ps != null && j < ps.length(); j++) if ("credit".equals(ps.optJSONObject(j).optString("m"))) c += ps.optJSONObject(j).optLong("amount");
+        return c;
+    }
+
+    /** 외상 받음: 받은 방식과 시간을 남김(매출은 판 날에 이미 들어가 있음) */
+    synchronized JSONObject settleCredit(String id, String method) throws JSONException {
+        JSONArray a = s.getJSONArray("payments");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject p = a.getJSONObject(i);
+            if (!id.equals(p.optString("id")) || p.optJSONObject("credit") == null) continue;
+            JSONObject cd = p.getJSONObject("credit");
+            if (cd.optBoolean("settled")) throw new IllegalArgumentException("이미 받은 외상이에요");
+            String m = java.util.Arrays.asList(PAY_METHODS).contains(method) && !"credit".equals(method) ? method : "etc";
+            cd.put("settled", true).put("settledAt", System.currentTimeMillis()).put("settledBy", payName(m));
+            changed();
+            return p;
+        }
+        throw new IllegalArgumentException("외상 기록을 찾지 못했어요");
     }
 
     /** 손님이 「보냈어요」 · 「카운터에서 결제할게요」를 누름 → 카운터에 확인 요청(금액은 카운터가 다시 계산) */
@@ -277,6 +421,11 @@ final class Store {
             }
             st.put("pay", out);
         }
+        if (in.has("parkHours")) st.put("parkHours", Math.max(0, Math.min(24, in.optDouble("parkHours", 1))));
+        if (in.has("parkNote")) st.put("parkNote", clip(in.optString("parkNote"), 60));
+        if (in.has("bizNo")) st.put("bizNo", clip(in.optString("bizNo").replaceAll("[^0-9-]", ""), 14));
+        if (in.has("shopTel")) st.put("shopTel", clip(in.optString("shopTel").replaceAll("[^0-9-]", ""), 16));
+        if (in.has("shopAddr")) st.put("shopAddr", clip(in.optString("shopAddr"), 50));
         if (in.has("bellCustomName")) st.put("bellCustomName", clip(in.optString("bellCustomName"), 40));
         changed();
     }
@@ -287,6 +436,9 @@ final class Store {
         s.put("orders", new JSONArray());
         s.put("calls", new JSONArray());
         s.put("payReq", new JSONObject());
+        JSONArray pk = new JSONArray(), pa = s.getJSONArray("payments");
+        for (int i = 0; i < pa.length(); i++) if (!today().equals(pa.getJSONObject(i).optString("day"))) pk.put(pa.get(i));
+        s.put("payments", pk);
         s.getJSONObject("seq").put("no", 0);
         changed();
     }
@@ -327,7 +479,7 @@ final class Store {
 
     /** 주문 목록에서 날짜별 요약(취소 제외): 건수 · 합계 · 메뉴별 수량/금액 · 시간대별 금액 */
     private static JSONObject summarize(JSONArray orders, String day) throws JSONException {
-        long total = 0;
+        long total = 0, disc = 0;
         int count = 0;
         long[] hours = new long[24];
         JSONObject items = new JSONObject();
@@ -336,9 +488,11 @@ final class Store {
             JSONObject od = orders.getJSONObject(i);
             if (!day.equals(od.optString("day")) || "canceled".equals(od.optString("status"))) continue;
             count++;
-            total += od.optLong("total");
+            long net = od.optLong("total") - od.optLong("discount"); // 계산할 때 할인한 만큼 뺌
+            total += net;
+            disc += od.optLong("discount");
             cal.setTimeInMillis(od.optLong("time"));
-            hours[cal.get(java.util.Calendar.HOUR_OF_DAY)] += od.optLong("total");
+            hours[cal.get(java.util.Calendar.HOUR_OF_DAY)] += net;
             JSONArray ls = od.optJSONArray("items");
             for (int j = 0; ls != null && j < ls.length(); j++) {
                 JSONObject l = ls.getJSONObject(j);
@@ -351,7 +505,7 @@ final class Store {
         }
         JSONArray h = new JSONArray();
         for (long v : hours) h.put(v);
-        return new JSONObject().put("count", count).put("total", total).put("items", items).put("hours", h);
+        return new JSONObject().put("count", count).put("total", total).put("discount", disc).put("items", items).put("hours", h);
     }
 
     /** 오늘(except)이 아닌 날들의 매출을 sales에 저장. 400일 넘은 기록은 정리 */
@@ -410,7 +564,7 @@ final class Store {
         for (String d : live) if (d.startsWith(pm)) prev += summarize(os, d).optLong("total");
         return new JSONObject().put("ok", true).put("today", t).put("month", month).put("days", days)
                 .put("monthTotal", mTotal).put("monthCount", mCount).put("openDays", open).put("monthItems", mItems).put("prevMonthTotal", prev)
-                .put("day", day).put("daySummary", dsum);
+                .put("day", day).put("daySummary", dsum).put("dayMethods", payments(day).getJSONObject("methods"));
     }
 
     private void changed() {
@@ -435,6 +589,7 @@ final class Store {
             if (!s.has("sales")) s.put("sales", new JSONObject());
             if (!s.has("payReq")) s.put("payReq", new JSONObject());
             if (!s.has("purchases")) s.put("purchases", new JSONArray());
+            if (!s.has("payments")) s.put("payments", new JSONArray());
             if (!s.has("seq")) s.put("seq", new JSONObject().put("no", 0).put("day", today()));
             JSONObject st = s.getJSONObject("settings");
             if (!st.has("shop")) st.put("shop", "우리 가게");
