@@ -4,7 +4,7 @@
   // 확장자 → 편집기 모듈
   const ROUTES = {
     hwp: "hwp", hwpx: "hwp", md: "markdown", markdown: "markdown", txt: "markdown", html: "html", htm: "html", pdf: "pdf",
-    docx: "docs", odt: "docs", xlsx: "sheets", xlsm: "sheets", xls: "sheets", csv: "sheets", tsv: "sheets",
+    docx: "docs", odt: "docs", doc: "docs", dot: "docs", xlsx: "sheets", xlsm: "sheets", xls: "sheets", csv: "sheets", tsv: "sheets",
     pptx: "slides", epub: "epub", xmind: "mindmap", mm: "mindmap", drawio: "diagram", dio: "diagram", vsdx: "diagram", whiteboard: "whiteboard", excalidraw: "whiteboard",
   };
   // 데스크톱판 메인 코드를 앱 안 Node(문서 엔진)에서 돌리는 편집기

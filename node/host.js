@@ -102,6 +102,21 @@ const activeByModule = new Map(); // 모듈 → sid (모듈마다 한 번에 문
 
 // 독립 실행용 메인 코드가 명령줄로 파일을 받지 않는 모듈: 첫 "열기" 요청을 그 문서로 돌립니다
 const OPEN_HOOKS = {
+  docs(session, ch) {
+    // 예전 워드를 바꾼 사본: 워드 편집기가 처음 문서를 물을 때 "제목 없는 사본"으로 한 번 넘김
+    if (ch !== "docs:consume-copy" || !session.importCopy) return null;
+    const c = session.importCopy;
+    session.importCopy = null;
+    return { value: {
+      path: c.name,
+      name: c.name,
+      dataUrl: "data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64," + c.bytes.toString("base64"),
+      hash: "",
+      untitledCopy: true,
+      saveAsDefaultPath: c.name,
+      importedFrom: c.importedFrom,
+    } };
+  },
   sheets(session, ch) {
     if (!session.docPath || session.docOpened) return null;
     if (ch === "sheets:has-queued-workbook") return { value: true };
@@ -116,6 +131,24 @@ const OPEN_HOOKS = {
     return null;
   },
 };
+
+// ---------- 예전 워드(.doc) 가져오기 (1.0.16) ----------
+async function convertLegacyDoc(file) {
+  const { convertLegacyDocToDocx, isLegacyDocError } = require("@genoffice/doc2docx");
+  const from = path.extname(file).slice(1).toLowerCase();
+  const name = path.basename(file);
+  const stem = name.slice(0, name.length - from.length - 1) || name;
+  let docx;
+  try {
+    docx = (await convertLegacyDocToDocx(new Uint8Array(fs.readFileSync(file)))).docx;
+  } catch (err) {
+    log(`.${from} 변환 실패: ${err && err.stack || err}`);
+    if (isLegacyDocError(err) && err.code === "encrypted") throw new Error(`암호가 걸린 .${from} 파일은 열 수 없습니다. PC에서 암호를 푼 뒤 다시 열어 주세요.`);
+    throw new Error(`이 .${from} 파일을 읽지 못했습니다(손상되었거나 지원하지 않는 형식). PC에서 .docx 로 저장해 열어 주세요.`);
+  }
+  log(`.${from} → .docx 변환: ${name} (${docx.length} bytes)`);
+  return { name: stem + ".docx", bytes: Buffer.from(docx), importedFrom: from };
+}
 
 class Session {
   constructor(moduleName, docPath) {
@@ -452,7 +485,18 @@ function onSocket(ws, url) {
       if (msg.t === "open") {
         if (!MODULES.includes(msg.module)) throw new Error("모르는 모듈: " + msg.module);
         if (msg.path && !fs.existsSync(msg.path)) throw new Error("파일이 없습니다: " + msg.path);
-        const s = new Session(msg.module, msg.path || null);
+        let docPath = msg.path || null;
+        // 예전 워드(.doc · .dot, Word 97-2003): 데스크톱판에서는 껍데기 앱이 .docx 사본으로 바꿔 "제목 없는 사본"으로 열어 줌.
+        // 앱 안에서는 그 껍데기가 없어 워드 편집기가 .doc 를 그대로 받아 "읽을 수 없음"이 떴음 (1.0.16)
+        // → 같은 변환기(이음오피스 packages/doc2docx)로 바꾼 뒤 docs:consume-copy 로 넘김. 원본은 읽기만 하고,
+        //   첫 저장 때 저장 위치를 묻습니다(원본 .doc 를 덮어쓰지 않음).
+        let importCopy = null;
+        if (msg.module === "docs" && docPath && /\.(doc|dot)$/i.test(docPath)) {
+          importCopy = await convertLegacyDoc(docPath);
+          docPath = null;
+        }
+        const s = new Session(msg.module, docPath);
+        if (importCopy) s.importCopy = importCopy;
         const wcId = await s.start();
         reply({ ok: true, v: { session: s.sid, wcId } });
       } else if (msg.t === "close") {

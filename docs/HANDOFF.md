@@ -164,6 +164,15 @@ tools/                      빌드·점검 스크립트 (아래)
 - 배포: 빌드가 `work-latest`와 함께 `work-v<버전>` 릴리스를 만들고, `work-latest`를 바꾸기 전에 이전 버전이 `work-v<이전 버전>`에 없으면 옮겨 둡니다(사이트에서 버전을 골라 받게).
 - 서명은 그대로 저장소 비밀값 `AMP_KEYSTORE_*` → 기존 앱 위에 덮어 설치됩니다.
 
+## 1.0.16에서 고친 것 (2026-12-08) — 예전 워드(.doc) 열기
+
+신고: ".DOC 파일을 열면 읽을 수 없다고 나옴". 원인: 데스크톱판은 껍데기 앱(shell)이 .doc · .dot 를 `packages/doc2docx`로 .docx 사본으로 바꿔 "제목 없는 사본"으로 워드 탭에 넘기는데, 덜누름 워크에는 그 껍데기가 없고 첫 화면도 .doc 를 몰랐음.
+
+- `node/vendor/local/@genoffice/doc2docx.js`: 이음오피스 변환기를 한 파일로 묶어 넣음(README에 다시 만드는 법).
+- `host.js`: 워드 세션을 .doc · .dot 로 열면 먼저 변환(암호 · 손상은 한국어 안내), 세션은 파일 없이 시작하고 `docs:consume-copy`(OPEN_HOOKS.docs)에서 `untitledCopy: true` 사본으로 넘김 → 원본 .doc 는 읽기만, 첫 저장은 저장 위치를 물음(이름 제안: 같은 이름.docx).
+- `home.js` ROUTES에 doc · dot → docs. 점검 문서 `9-docs.doc` 추가(9개 모두 통과해야 함).
+- 예전 파워포인트(.ppt)는 아직 못 엶: 슬라이드 편집기는 변환 사본을 내부 큐(queueSlidesSeedFor)로만 받아 앱 안에서 넘길 길이 없음 — 할 때는 slides 메인 코드에 큐를 여는 패치가 필요.
+
 ## 1.0.15에서 고친 것 (2026-12-07) — 엑셀 · CSV · XLS 열기 오류
 
 신고: "하단에 오류 뜨면서 csv, xls 열리지 않아요" — 화면 아래 `Error invoking remote method: Workbook is not open in this view.`, 빈 시트.
