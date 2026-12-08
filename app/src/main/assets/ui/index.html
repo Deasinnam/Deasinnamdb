@@ -1,217 +1,64 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>덜누름 게임</title>
-<link rel="stylesheet" href="game.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>덜누름 펜</title>
+  <link rel="stylesheet" href="lib.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="mark" aria-hidden="true"></span>덜누름 게임</div>
-  <nav class="tabs" role="tablist">
-    <span class="bumper" aria-hidden="true">L1</span>
-    <button role="tab" data-tab="home" class="on" data-f>홈</button>
-    <button role="tab" data-tab="games" data-f>라이브러리</button>
-    <button role="tab" data-tab="apps" data-f>게임 앱</button>
-    <button role="tab" data-tab="tools" data-f>도구</button>
-    <span class="bumper" aria-hidden="true">R1</span>
-  </nav>
-  <div class="status"><span id="recDot" class="rec-dot" hidden>● REC</span><span id="bat"></span><span id="clock"></span></div>
-</header>
+  <header class="top">
+    <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+    <h1>덜누름 펜</h1>
+    <small id="ver"></small>
+    <span class="sp"></span>
+    <input id="q" type="search" placeholder="노트 찾기" aria-label="노트 찾기">
+  </header>
 
-<main>
-  <!-- 홈: 큰 화면 + 줄 단위 선반 -->
-  <section id="home" class="pane on">
-    <div class="upd" id="updBar" hidden>
-      <div class="upd-tx"><b id="updTitle">새 버전이 나왔어요</b><small id="updNote"></small></div>
-      <div class="upd-btn">
-        <button class="primary" id="updGet" data-f>받으러 가기</button>
-        <button class="ghost" id="updLog" data-f>바뀐 점</button>
-        <button class="ghost" id="updClose" data-f aria-label="닫기">닫기</button>
-      </div>
-    </div>
-    <div class="hero" id="hero">
-      <div class="hero-bg" id="heroBg"></div>
-      <div class="hero-in">
-        <img id="heroIcon" alt="">
-        <div class="hero-txt">
-          <small id="heroKind">최근 플레이</small>
-          <h1 id="heroTitle">게임을 추가해 보세요</h1>
-          <p id="heroSub"></p>
-          <div class="row">
-            <button class="play" id="heroPlay" data-f>▶ 플레이</button>
-            <button class="ghost" id="heroSet" data-f>게임 설정</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <h2 class="shelf-t">최근 플레이</h2>
-    <div class="shelf" id="recentShelf"></div>
-    <h2 class="shelf-t">게임 앱</h2>
-    <div class="shelf" id="appShelf"></div>
-    <h2 class="shelf-t">빠른 도구</h2>
-    <div class="shelf quick" id="quickShelf">
-      <button class="qt" id="qRec" data-f><b>●</b><span>녹화 시작</span></button>
-      <button class="qt" id="qOpt" data-f><b>⚡</b><span id="qOptTxt">최적화</span></button>
-      <button class="qt" id="qDnd" data-f><b>🔕</b><span id="qDndTxt">방해 금지</span></button>
-      <button class="qt" id="qVids" data-f><b>▤</b><span>녹화 영상</span></button>
-    </div>
-  </section>
-
-  <!-- 라이브러리 -->
-  <section id="games" class="pane">
-    <div class="bar">
-      <p class="hint">설치된 게임이 여기에 모입니다. 누르면 최적화를 켜고 바로 시작, 길게 누르면 게임 설정.</p>
-      <button class="ghost" id="addGame" data-f>+ 게임 추가</button>
-    </div>
-    <div id="gameGrid" class="grid"></div>
-    <p id="gameEmpty" class="empty" hidden>아직 찾은 게임이 없어요. "+ 게임 추가"로 직접 넣을 수 있어요.</p>
-  </section>
-
-  <section id="apps" class="pane">
-    <button class="pc-entry" id="pcEntry" data-f><span class="pc-ic">PC</span><span class="pc-tx"><b>스팀 · 배틀넷 PC 게임 시작하기</b><small id="pcEntrySub">DroidDeck 설치부터 게임 실행까지 차례대로 안내해요</small></span><span class="pc-go">›</span></button>
-    <p class="hint">게임 앱을 한곳에서 열어요. 설치되지 않은 앱은 원작 공식 배포처로 안내합니다. 덜누름은 각 앱과 제휴 관계가 아닙니다.</p>
-    <div id="appList" class="list"></div>
-  </section>
-
-  <section id="tools" class="pane">
-    <div class="card" id="recCard">
-      <h2>게임 녹화</h2>
-      <p>게임 화면을 동영상으로 남겨요. 저장 위치: 동영상 › 덜누름 게임</p>
-      <label class="check"><input type="checkbox" id="recMic" data-f> 마이크 소리도 함께</label>
-      <div class="row">
-        <button class="primary" id="recBtn" data-f>녹화 시작</button>
-        <button class="ghost" id="recOpen" data-f>녹화한 영상 보기</button>
-      </div>
-      <p class="sub" id="recState"></p>
-    </div>
-
-    <div class="card wide" id="optCard">
-      <h2>게임 최적화 · 기기 맞춤 설정</h2>
-      <p class="sub" id="devInfo"></p>
-      <div class="levels" id="levelBtns"></div>
-      <div class="rec-box" id="recBox"></div>
-      <p class="sub">게임을 길게 누르면 그 게임만 따로 정할 수 있어요.</p>
-    </div>
-
-    <div class="card" id="kmCard">
-      <h2>키 매핑</h2>
-      <p>게임패드·키보드 버튼을 누르면 게임 화면의 정해 둔 자리를 대신 눌러 줘요. 패드를 지원하지 않는 게임도 패드로 할 수 있어요.</p>
-      <ol class="steps">
-        <li>아래에서 <b>키 매핑 권한 켜기</b> → 설정의 "덜누름 게임 키 매핑"을 켜요 <span id="kmState" class="pill"></span></li>
-        <li>게임을 길게 눌러 <b>이 게임에서 키 매핑 쓰기</b>를 켜요</li>
-        <li>게임 화면 왼쪽 위 <b>🎮</b> 단추 → 빈 곳을 눌러 자리를 정하고 패드 버튼을 누르면 연결돼요</li>
-      </ol>
-      <div class="row"><button class="primary" id="kmSettings" data-f>키 매핑 권한 켜기</button></div>
-      <p class="sub">표시를 짧게 누르면 톡(한 번) / 꾹(누르는 동안) 바뀌고, 길게 누르면 지워져요. 아날로그 스틱과 두 버튼 동시 누르기는 다음 업데이트예요.</p>
-    </div>
-
-    <div class="card">
-      <h2>게임하는 동안</h2>
-      <label class="check"><input type="checkbox" id="optDnd" data-f> 게임하는 동안 방해 금지 (돌아오면 꺼짐)</label>
-      <p class="sub" id="dndState"></p>
-      <div class="row" id="samsungRow" hidden>
-        <button class="ghost" id="samsungBtn" data-f>삼성 게임 부스터 열기</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>화면 주사율</h2>
-      <p id="hzNow">—</p>
-      <p class="sub" id="hzModes"></p>
-    </div>
-
-    <div class="card wide" id="fpsCard">
-      <h2>FPS 보기</h2>
-      <p class="sub">게임하는 동안 FPS를 어떻게 볼지 골라요.</p>
-      <div class="levels" id="fpsModes">
-        <button data-f data-mode="off">끄기<small>보지 않음</small></button>
-        <button data-f data-mode="deolnureum">덜누름 표시<small>Shizuku 필요</small></button>
-        <button data-f data-mode="samsung">삼성 게임 부스터<small>설치 없이</small></button>
-      </div>
-
-      <div id="fpsDeol" class="rec-box" hidden>
-        <p>게임 위 작은 창에 <b>FPS · 기기 온도 · 배터리</b>를 띄워요. 창은 끌어서 옮기고, 길게 누르면 닫혀요. 덜누름 게임으로 돌아오면 저절로 닫혀요.</p>
-        <ol class="steps">
-          <li>도우미 앱 <b>Shizuku</b> 설치 <span id="szInst" class="pill"></span></li>
-          <li>Shizuku에서 <b>시작</b> (무선 디버깅으로 · 재부팅하면 다시) <span id="szRun" class="pill"></span></li>
-          <li>덜누름 게임 <b>허용</b> <span id="szOk" class="pill"></span></li>
-        </ol>
-        <div class="row">
-          <button class="primary" id="szBtn" data-f>Shizuku 연결</button>
-          <button class="ghost" id="fpsTry" data-f>지금 FPS 표시 켜기</button>
-          <button class="ghost" id="szHow" data-f>설정 방법 (그림)</button>
-        </div>
-        <label class="check"><input type="checkbox" id="applyAdv" data-f> 게임 시작할 때 맞춤 설정(FPS 상한 · 게임 해상도 · 게임 모드)도 실제 적용</label>
-        <p class="sub" id="fpsInfo"></p>
-      </div>
-
-      <div id="fpsSam" class="rec-box" hidden>
-        <p>삼성 기본 기능이라 따로 설치할 것이 없어요.</p>
-        <ol class="steps">
-          <li>게임을 시작해요</li>
-          <li>화면 아래(내비게이션 바)의 <b>게임 부스터</b> 아이콘을 눌러요 — 제스처 사용 중이면 아래에서 밀어 올려요</li>
-          <li><b>성능 모니터</b>(FPS · 온도)를 켜요 · One UI 버전에 따라 이름이 조금 달라요</li>
-        </ol>
-        <div class="row"><button class="ghost" id="samBtn" data-f>삼성 게임 런처 열기</button></div>
-        <p class="sub" id="samInfo"></p>
-      </div>
-    </div>
-
-    <div class="upd-set">
-      <label class="upd-sw"><input type="checkbox" id="updAuto" checked> <span>새 버전 알림 받기 <small>하루 한 번 덜누름 사이트에서 최신 버전을 확인해요. 보내는 정보는 없어요.</small></span></label>
-      <button class="ghost" id="updNow" data-f>지금 확인</button>
-      <p class="upd-state" id="updState"></p>
-    </div>
-    <p class="about">덜누름 게임 <span id="ver"></span> · deolnureum.com</p>
-  </section>
-</main>
-
-<footer class="hints" id="hints">
-  <button class="hint-b" data-pad="a"><i class="g ga">A</i>선택</button>
-  <button class="hint-b" data-pad="y"><i class="g gy">Y</i>설정</button>
-  <button class="hint-b" data-pad="b"><i class="g gb">B</i>뒤로</button>
-</footer>
-
-<div id="picker" class="sheet" hidden>
-  <div class="sheet-in">
-    <div class="sheet-top"><h2>게임으로 보여 줄 앱</h2><button class="ghost" id="pickClose" data-f>닫기</button></div>
-    <div id="pickList" class="list"></div>
+  <div class="actions">
+    <button class="primary" id="newBtn">+ 새 노트</button>
+    <button id="pdfBtn">PDF 불러오기</button>
   </div>
-</div>
 
-<div id="gameSheet" class="sheet" hidden>
-  <div class="sheet-in">
-    <div class="sheet-top"><h2 id="gsTitle">게임 설정</h2><button class="ghost" id="gsClose" data-f>닫기</button></div>
-    <label class="check km-row"><input type="checkbox" id="gsKm" data-f> 이 게임에서 키 매핑 쓰기 <span class="sub" id="gsKmInfo"></span></label>
-    <div class="row" id="gsKmRow"><button class="ghost" id="gsKmClear" data-f>키 배치 지우기</button></div>
-    <div class="levels" id="gsLevels"></div>
-    <div class="rec-box" id="gsBox"></div>
-    <div class="row"><button class="play" id="gsPlay" data-f>▶ 이 설정으로 시작</button><button class="ghost" id="gsHide" data-f>목록에서 빼기</button></div>
-  </div>
-</div>
+  <main id="grid" class="grid" aria-live="polite"></main>
+  <p id="empty" class="empty" hidden>아직 노트가 없어요. <b>+ 새 노트</b>로 시작하거나 PDF를 불러와 바로 필기해 보세요.</p>
 
-<div id="pcGuide" class="sheet" hidden>
-  <div class="sheet-in">
-    <div class="sheet-top"><h2>PC 게임 시작 안내</h2><button class="ghost" id="pgClose" data-f>닫기</button></div>
-    <p class="pg-lead">스팀 · 배틀넷 같은 PC 게임은 <b>DroidDeck</b>으로 폰에 직접 설치해 돌려요. 위에서부터 차례대로 하면 되고, 끝난 단계에는 <span class="pill ok">완료</span>가 붙어요.</p>
-    <ol class="pg-steps" id="pgSteps"></ol>
-    <div class="pg-note">
-      <b>알아 두세요</b>
-      <ul>
-        <li>스냅드래곤 칩 기기(갤럭시 Z 폴드7 · 폴드8 울트라 등)에서 동작해요.</li>
-        <li>DroidDeck과 스팀에 약 4GB, 게임마다 PC판 용량만큼 저장 공간이 더 필요해요. 처음엔 와이파이 · 충전기를 연결하세요.</li>
-        <li>안티치트를 쓰는 온라인 게임은 실행되지 않을 수 있어요. 이때는 게임 앱의 Moonlight · Steam Link로 집 PC 게임을 스트리밍하세요.</li>
-        <li>DroidDeck은 다른 개발팀의 무료 앱이에요. 덜누름은 공식 배포처로 안내하고 실행만 해요.</li>
-      </ul>
+  <!-- 새 노트 -->
+  <dialog id="newDlg">
+    <form method="dialog" id="newForm">
+      <h2>새 노트</h2>
+      <label class="field">이름 <input id="newTitle" maxlength="60" placeholder="새 노트"></label>
+      <p class="lbl">종이</p>
+      <div class="papers" id="papers">
+        <button type="button" data-paper="blank">무지</button>
+        <button type="button" data-paper="lined" class="on">줄</button>
+        <button type="button" data-paper="grid">모눈</button>
+        <button type="button" data-paper="dot">점</button>
+      </div>
+      <p class="lbl">종이 색</p>
+      <div class="papers" id="colors">
+        <button type="button" data-color="white" class="on">흰색</button>
+        <button type="button" data-color="cream">미색</button>
+      </div>
+      <div class="row end">
+        <button value="cancel" type="button" id="newCancel">취소</button>
+        <button class="primary" id="newOk" type="submit">만들기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 노트 메뉴 -->
+  <dialog id="menuDlg">
+    <h2 id="menuTitle"></h2>
+    <div class="menu">
+      <button id="mRename">이름 바꾸기</button>
+      <button id="mExport">PDF로 내보내기</button>
+      <button id="mDelete" class="danger">지우기</button>
+      <button id="mClose">닫기</button>
     </div>
-    <div class="row"><button class="ghost" id="pgWeb" data-f>사진으로 보는 자세한 사용법</button></div>
-  </div>
-</div>
+  </dialog>
 
-<div id="toast" class="toast" hidden></div>
-<script src="../shizuku/open.js"></script>
-<script src="game.js"></script>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="lib.js"></script>
 </body>
 </html>

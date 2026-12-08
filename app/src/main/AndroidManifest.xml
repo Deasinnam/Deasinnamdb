@@ -1,49 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 게임 녹화: 화면 녹화 서비스와 알림(녹화 멈추기 단추) -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- "마이크 소리도 함께" 를 고른 경우에만 묻습니다 -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- 게임 최적화: 게임하는 동안 방해 금지. 사용자가 허용해야만 동작합니다 -->
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <!-- FPS 표시: 게임 위에 작은 창을 띄움 (Shizuku로 켜거나 사용자가 설정에서 허용) -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- 인터넷 권한 없음: 노트는 기기 안에만 저장 -->
 
+    <!-- 동그라미 검색: 이미지를 받아 렌즈로 찾는 앱(구글 앱 · 구글 렌즈)이 있는지 확인 -->
     <queries>
-        <!-- 기기에 설치된 게임을 찾기 위해 앱 목록을 봅니다 -->
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.ar.lens" />
         <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="image/*" />
         </intent>
-        <!-- 연결해 두는 게임 앱 (원작 그대로 설치·실행만) -->
-        <package android:name="com.droiddeck.launcher" />
-        <package android:name="com.limelight" />
-        <package android:name="com.valvesoftware.steamlink" />
-        <package android:name="com.valvesoftware.android.steam.community" />
-        <package android:name="com.gamepass" />
-        <package android:name="com.samsung.android.game.gamehome" />
-        <package android:name="com.samsung.android.game.gametools" />
-        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
-        android:allowBackup="false"
+        android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:largeHeap="true"
+        android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- 노트 목록 (앱 아이콘) -->
         <activity
-            android:name=".MainActivity"
+            android:name=".LibraryActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -51,39 +35,22 @@
             </intent-filter>
         </activity>
 
-        <!-- 키 매핑 (접근성 서비스: 버튼 입력 받기 + 화면 누르기) -->
-        <service
-            android:name=".KeymapService"
-            android:exported="true"
-            android:label="@string/keymap_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/keymap_service" />
-        </service>
-
-        <service
-            android:name=".RecordService"
+        <!-- 필기 화면: 돌려도 다시 만들지 않음 (쓰던 획 · 확대 유지) -->
+        <activity
+            android:name=".EditorActivity"
             android:exported="false"
-            android:foregroundServiceType="mediaProjection|microphone" />
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustNothing" />
 
-        <!-- FPS 표시 창 (게임하는 동안만) -->
-        <service
-            android:name=".FpsService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="게임 위에 FPS·온도·배터리를 보여 주는 작은 창" />
-        </service>
-
-        <!-- 고급 기능(Shizuku) 연결 -->
+        <!-- 검색 · 공유용 그림과 PDF를 다른 앱에 잠깐 건넴 -->
         <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:multiprocess="false"
-            android:enabled="true"
-            android:exported="true"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

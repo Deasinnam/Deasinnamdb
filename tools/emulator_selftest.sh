@@ -1,65 +1,52 @@
-#!/usr/bin/env bash
-# 덜누름 게임 에뮬레이터 점검: 게임 목록·게임 추가 창·게임 앱·도구 화면, 녹화 5초 저장, 다른 앱 실행.
-set -u
+#!/bin/bash
+# 덜누름 펜 에뮬레이터 점검 (GitHub Actions)
+# 태블릿 크기 화면에서 노트를 만들고, 필기 화면에 펜 · 지우개 끝 · 펜 단추 · 손가락 · 손바닥 입력을 흉내 내
+# 필압 · 손바닥 무시 · 실행 취소 · 지우개 · 도형 보정 · 형광펜 · 올가미 · 동그라미 검색 · 확대 · 저장 · PDF 필기/내보내기를 확인.
+# 실제 시스템 입력 경로도 adb "input stylus swipe"로 한 번 그어 봄.
 APK="$1"
-PKG=com.daesinnam.game
-adb install -r -g "$APK" || exit 1
-# 화면 녹화 동의 창: 실제 기기에서는 매번 사용자가 허용합니다. 점검에서는 미리 허용해 둡니다.
-adb shell appops set "$PKG" PROJECT_MEDIA allow || true
-# FPS 표시 창(다른 앱 위에 표시): 실제 기기에서는 Shizuku가 켜 주거나 사용자가 허용합니다.
-adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow || true
-# 펼친 폴드처럼 넓은 화면에서 점검
-adb shell wm size 1600x1080; adb shell wm density 240; sleep 3
+PKG=com.daesinnam.pen
+set +e
+
+adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+# 태블릿처럼 (1600×2560, 320dpi)
+adb shell wm size 1600x2560
+adb shell wm density 320
+adb install -r -g "$APK" || { echo "설치 실패"; exit 1; }
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+sleep 2
 adb logcat -c
-# 키 매핑(접근성 서비스): 실제 기기에서는 사용자가 설정에서 켭니다. 점검에서는 미리 켜 둡니다.
-adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.KeymapService"
-adb shell settings put secure accessibility_enabled 1
-sleep 2
-adb shell am start -n "$PKG/.MainActivity" --ez game.selftest true
-for i in $(seq 1 60); do
+adb shell am start -n "$PKG/.LibraryActivity" --ez pen.selftest true
+
+real=0
+for i in $(seq 1 120); do
   sleep 2
-  L=$(adb logcat -d -s GAME_SELFTEST:I)
-  for s in HOME GAMES PICKER APPS GUIDE TOOLS FPS REC; do
-    if echo "$L" | grep -q "SHOT-$s" && [ ! -f "game-screen-$(echo $s | tr A-Z a-z).png" ]; then
-      adb exec-out screencap -p > "game-screen-$(echo $s | tr A-Z a-z).png"
-    fi
-  done
-  # FPS 표시 창이 떠 있는 동안: Shizuku가 셸 권한으로 돌릴 명령들을 그대로 돌려 보고 남김 (참고)
-  if echo "$L" | grep -q "SHOT-FPS" && [ ! -f fps-shell.txt ]; then
-    {
-      echo "--- 셸 권한 FPS 명령 시험 ---"
-      adb shell "dumpsys activity activities | grep -m3 -E 'topResumedActivity|mResumedActivity'"
-      adb shell dumpsys SurfaceFlinger --list | grep -F "$PKG" | head -6
-      adb shell dumpsys SurfaceFlinger --list | grep -F "$PKG" | grep -v -E 'Background|Bounds|ActivityRecord' | tr -d '\r' | while IFS= read -r LAYER; do
-        echo "LAYER [$LAYER] frames $(adb shell "dumpsys SurfaceFlinger --latency '$LAYER'" < /dev/null | awk 'NR>1 && $2>0' | wc -l)"
-      done
-    } > fps-shell.txt 2>&1
+  L=$(adb logcat -d -s PEN_SELFTEST:I)
+  if [ "$real" = 0 ] && echo "$L" | grep -q "REAL-READY"; then
+    real=1
+    set -- $(echo "$L" | grep -o "REAL-READY [0-9]* [0-9]* [0-9]* [0-9]*" | head -1)
+    echo "실제 입력: input stylus swipe $2 $3 $4 $5"
+    adb shell input stylus swipe "$2" "$3" "$4" "$5" 400
   fi
-  if echo "$L" | grep -q "DONE"; then break; fi
+  for s in INK LASSO SEARCH PDF LIBRARY; do
+    f="pen-screen-$(echo $s | tr A-Z a-z).png"
+    if [ ! -f "$f" ] && echo "$L" | grep -q "SHOT-$s"; then sleep 1; adb exec-out screencap -p > "$f"; echo "사진: $f"; fi
+  done
+  if echo "$L" | grep -q "PEN_SELFTEST: DONE"; then break; fi
 done
-sleep 3
-# 설정 앱이 앞에 뜬 상태에서 패드 A 버튼 → 키 매핑이 화면을 눌렀는지
-adb shell input keyevent KEYCODE_BUTTON_A
-sleep 2
-adb exec-out screencap -p > game-screen-launched.png
-adb logcat -d -s GAME_SELFTEST:I Game:* GameRec:* GameConsole:* GameKeymap:* GameFps:* GameShizuku:* > selftest-result.txt
-cat fps-shell.txt >> selftest-result.txt 2>/dev/null
+
+adb logcat -d -s PEN_SELFTEST:I PenInk:* PenEditor:* PenLibrary:* PenLibraryConsole:* PenPdf:* PenExport:* PenNotebook:* AndroidRuntime:E > selftest-result.txt
+echo "===== 점검 기록 ====="
+grep -E "PEN_SELFTEST|PenInk|AndroidRuntime" selftest-result.txt | cut -c1-220
 adb logcat -d -b crash > crash-1.txt 2>/dev/null
-echo "===== 점검 결과 ====="
-cat selftest-result.txt | cut -c1-300
-fail=0
-grep -q "DONE" selftest-result.txt || { echo "FAIL: 점검이 끝까지 가지 못함"; fail=1; }
-grep -q "APPS 5" selftest-result.txt || { echo "FAIL: 게임 앱 목록"; fail=1; }
-grep -q "PCGUIDE steps 7" selftest-result.txt || { echo "FAIL: PC 게임 시작 안내"; fail=1; }
-grep -q "HOME shelves" selftest-result.txt || { echo "FAIL: 홈 화면"; fail=1; }
-grep -q "TOOLS hz" selftest-result.txt || { echo "FAIL: 도구 화면"; fail=1; }
-grep -q "OPTIMIZE .* level [0-2]" selftest-result.txt || { echo "FAIL: 기기 맞춤 최적화"; fail=1; }
-grep -q "LAUNCH ok com.android.settings" selftest-result.txt || { echo "FAIL: 다른 앱 실행"; fail=1; }
-grep -q "$PKG" crash-1.txt && { echo "FAIL: 앱이 멈춤"; fail=1; }
-grep -q "FPS meter 60 0 com.example.game" selftest-result.txt || { echo "FAIL: FPS 계산"; fail=1; }
-grep -q "FPSMODE-UI deolnureum deol true sam false" selftest-result.txt || { echo "FAIL: FPS 보기 방식 고르기"; fail=1; }
-grep -q "FPS-PREVIEW shown" selftest-result.txt || { echo "FAIL: FPS 표시 창"; fail=1; }
-grep -q "KEYMAP service true" selftest-result.txt || { echo "FAIL: 키 매핑 권한 인식"; fail=1; }
-if grep -q "KEYMAP-TAP com.android.settings" selftest-result.txt; then echo "키 매핑: A 버튼 → 화면 누름 (PASS)"; else echo "키 매핑: 누름 확인 못 함 (참고)"; fi
-if grep -q "REC-SAVED" selftest-result.txt; then echo "녹화: 저장됨 (PASS)"; else echo "녹화: 저장 확인 못 함 (참고 — 에뮬레이터 인코더 한계일 수 있음)"; fi
-exit $fail
+pass=$(grep -c "PEN_SELFTEST: PASS" selftest-result.txt)
+fail=$(grep -c "PEN_SELFTEST: FAIL" selftest-result.txt)
+done_ok=$(grep -c "PEN_SELFTEST: DONE" selftest-result.txt)
+echo "PASS=$pass FAIL=$fail DONE=$done_ok"
+if [ -s crash-1.txt ]; then echo "===== 비정상 종료 ====="; head -40 crash-1.txt; fi
+if [ "$fail" = 0 ] && [ "$pass" -ge 22 ] && [ "$done_ok" -ge 1 ]; then echo "자동 점검 통과"; exit 0; fi
+echo "자동 점검 실패"
+exit 1
