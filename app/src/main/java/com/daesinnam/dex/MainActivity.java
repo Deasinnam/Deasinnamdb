@@ -200,6 +200,44 @@ public class MainActivity extends Activity {
         if (prefs != null) prefs.edit().putBoolean("dexFront", true).apply();
         if (!selftest) WindowBarService.sync(this);
         if (!selftest) worker.submit(() -> Kbd.apply(this)); // 키보드 덮개가 붙어 있으면 화면 자판 숨기기
+        if (!selftest) comeBack();
+    }
+
+    // ───────── PC 런처에서 나가기 · 다시 들어오기 ─────────
+    static final String PREF_EXITED = "exited";
+
+    private ComponentName homeAlias() { return new ComponentName(getPackageName(), getPackageName() + ".Home"); }
+
+    /** 홈 앱 등록을 끄고 원래 홈(삼성 One UI 홈 등)으로 돌아감. 창 막대 · ⊞ 단축키도 멈춤 */
+    void exitLauncher() {
+        prefs.edit().putBoolean(PREF_EXITED, true).apply();
+        PackageManager pm = getPackageManager();
+        ResolveInfo other = null;
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) {
+            String p = r.activityInfo.packageName;
+            if (p.equals(getPackageName()) || p.equals("com.android.settings")) continue;
+            if (other == null || p.equals("com.sec.android.app.launcher")) other = r;
+        }
+        pm.setComponentEnabledSetting(homeAlias(), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        WindowBarService.sync(this);
+        final ResolveInfo to = other;
+        if (to != null && Shizu.granted()) worker.submit(() -> Shizu.run("cmd package set-home-activity " + to.activityInfo.packageName + "/" + to.activityInfo.name, 3000));
+        Intent go = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (to != null) go.setClassName(to.activityInfo.packageName, to.activityInfo.name);
+        try { startActivity(go); } catch (Exception e) { Log.w(TAG, "exit home", e); }
+        main.postDelayed(this::finishAndRemoveTask, 400);
+    }
+
+    /** 나갔다가 앱 서랍에서 다시 열면: 홈 앱 등록을 되살리고, 홈 단추로도 뜨게 할지 물음 */
+    private void comeBack() {
+        if (prefs == null || !prefs.getBoolean(PREF_EXITED, false)) return;
+        prefs.edit().putBoolean(PREF_EXITED, false).apply();
+        getPackageManager().setComponentEnabledSetting(homeAlias(), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        WindowBarService.sync(this);
+        if (Shizu.granted()) {
+            worker.submit(() -> Shizu.run("cmd package set-home-activity " + getPackageName() + "/" + getPackageName() + ".Home", 3000));
+            push("home:back");
+        } else push("home:ask");
     }
 
     @Override
@@ -906,6 +944,12 @@ public class MainActivity extends Activity {
                 if (MainActivity.this.global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1) open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
                 else open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)); // 빌드 번호를 일곱 번 눌러 개발자 옵션 켜기
             });
+        }
+        @JavascriptInterface public void exitLauncher() { main.post(MainActivity.this::exitLauncher); }
+        /** 바탕화면 링크 바로가기 (http · https만) */
+        @JavascriptInterface public void openUrl(String u) {
+            if (u == null || !(u.startsWith("https://") || u.startsWith("http://"))) return;
+            main.post(() -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(u))));
         }
         @JavascriptInterface public void openHomeSettings() { main.post(() -> open(new Intent(Settings.ACTION_HOME_SETTINGS))); }
         @JavascriptInterface public void openSettings() { main.post(() -> open(new Intent(Settings.ACTION_SETTINGS))); }

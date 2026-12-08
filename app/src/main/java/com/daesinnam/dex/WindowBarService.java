@@ -30,7 +30,10 @@ public class WindowBarService extends Service {
     private WindowBar bar;
     private boolean polling, testing;
 
-    static boolean enabled(Context c) { return c.getSharedPreferences("dex", MODE_PRIVATE).getBoolean(PREF_ON, true); }
+    static boolean enabled(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("dex", MODE_PRIVATE);
+        return p.getBoolean(PREF_ON, true) && !p.getBoolean(MainActivity.PREF_EXITED, false);
+    }
 
     /** 접근성이 꺼져 있어도 '다른 앱 위에 표시'만 허용되면 막대를 띄움 (Shizuku가 있으면 창 위치까지 정확히) */
     static boolean canRun(Context c) {

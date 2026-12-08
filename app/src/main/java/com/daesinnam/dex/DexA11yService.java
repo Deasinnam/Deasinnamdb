@@ -172,6 +172,7 @@ public class DexA11yService extends AccessibilityService {
             return enterEaten;
         }
         if (!getSharedPreferences("dex", MODE_PRIVATE).getBoolean("shortcuts", true)) return false;
+        if (getSharedPreferences("dex", MODE_PRIVATE).getBoolean(MainActivity.PREF_EXITED, false)) return false; // PC 런처에서 나간 동안
         if (k == KeyEvent.KEYCODE_META_LEFT || k == KeyEvent.KEYCODE_META_RIGHT) {
             if (down) { if (!metaDown) { metaDown = true; metaAlone = true; } }
             else { metaDown = false; if (metaAlone) dexCmd("start"); metaAlone = false; }

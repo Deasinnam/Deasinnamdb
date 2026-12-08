@@ -48,6 +48,12 @@
 
   /* ───────── 키보드 단축키 · 시스템 신호 ───────── */
   WIN.event = function (e) {
+    if (e === "home:back") { D.toast("PC 런처로 돌아왔어요 · 홈 단추를 눌러도 PC 런처가 떠요"); return true; }
+    if (e === "home:ask") {
+      ask({ title: "PC 런처로 돌아왔어요", ok: "기본 홈 앱 고르기", text: "홈 단추를 눌렀을 때도 PC 런처가 뜨게 하려면 <b>기본 홈 앱</b>에서 <b>덜누름 PC 런처</b>를 골라 주세요." })
+        .then(function (v) { if (v != null) A.openHomeSettings(); });
+      return true;
+    }
     if (e === "windows") {
       refreshVis();
       if (vis.top) { track(vis.top); deskShown = false; restoreList = vis.list.slice(); }
@@ -218,12 +224,20 @@
   $("powerBtn").addEventListener("click", function (e) {
     e.stopPropagation();
     var r = this.getBoundingClientRect();
-    D.menu(r.left, r.top - 200, "전원", [
+    D.menu(r.left, r.top - 250, "전원", [
+      { t: "PC 런처에서 나가기", ic: "⇥", fn: exitAsk },
+      "-",
       { t: "화면 잠금", ic: "🔒", fn: function () { if (!A.global("lock")) needA11y(); } },
       { t: "전원 메뉴 (끄기 · 다시 시작)", ic: "⏻", fn: function () { if (!A.global("power")) needA11y(); } },
       { t: "바로 다시 시작", ic: "↻", off: !shz(), fn: function () { ask({ title: "태블릿을 다시 시작할까요?", ok: "다시 시작" }).then(function (v) { if (v != null) A.reboot(); }); } }
     ]);
   });
+  function exitAsk() {
+    ask({ title: "PC 런처에서 나갈까요?", ok: "나가기",
+      text: "원래 쓰던 태블릿 홈 화면으로 돌아가요. 창 막대와 ⊞ 단축키도 멈추고, Alt 한/영 · 카카오톡 Enter · 화면 자판 숨기기는 그대로 둬요.<br>다시 쓰려면 앱 목록에서 <b>덜누름 PC 런처</b>를 열면 돼요." })
+      .then(function (v) { if (v != null) { D.toast("원래 홈 화면으로 나가요"); A.exitLauncher(); } });
+  }
+  WIN.exitAsk = exitAsk;
   function needA11y() { D.toast("접근성에서 '덜누름 PC 런처 창 막대'를 켜면 쓸 수 있어요 (런처 설정)"); }
 
   /* 메뉴에 붙는 항목 */
@@ -243,12 +257,16 @@
   };
 
   /* ───────── 바탕화면: 자유 배치 · 폴더 ───────── */
+  var SITE = { t: "u", id: "site", url: "https://deolnureum.com", name: "덜누름 사이트" };
+  var LINK_ICON = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#5468ff"/><circle cx="48" cy="48" r="26" fill="none" stroke="#fff" stroke-width="5"/><ellipse cx="48" cy="48" rx="11" ry="26" fill="none" stroke="#fff" stroke-width="4"/><path d="M22 48h52M27 35h42M27 61h42" stroke="#fff" stroke-width="4"/></svg>');
   var items = load("deskItems", null);
   if (!items) items = D.pins.desk.map(function (k) { return { t: "a", k: k }; });
+  // 덜누름 사이트 바로가기는 한 번만 넣음 (지우면 다시 안 생김)
+  if (!load("siteLink", false)) { items.push(JSON.parse(JSON.stringify(SITE))); save("siteLink", true); save("deskItems", items); }
   function saveItems() { save("deskItems", items); }
   function allDeskKeys() {
     var s = [];
-    items.forEach(function (it) { if (it.t === "a") s.push(it.k); else it.items.forEach(function (k) { s.push(k); }); });
+    items.forEach(function (it) { if (it.t === "a") s.push(it.k); else if (it.t === "f") it.items.forEach(function (k) { s.push(k); }); });
     return s;
   }
   function syncPins() {
@@ -289,6 +307,7 @@
         var mini = it.items.slice(0, 4).map(function (k) { var a = D.byKey[k]; return a ? '<img src="' + D.icon(a) + '" alt="">' : ""; }).join("");
         return "<li" + pos + ' data-i="' + i + '"><button type="button" class="fold" data-folder="' + esc(it.id) + '" aria-label="폴더 ' + esc(it.name) + '"><div class="mini">' + mini + "</div><span>" + esc(it.name) + "</span></button></li>";
       }
+      if (it.t === "u") return "<li" + pos + ' data-i="' + i + '"><button type="button" data-url="' + esc(it.url) + '" data-link="' + esc(it.id) + '" title="' + esc(it.url) + '"><img src="' + LINK_ICON + '" alt=""><span>' + esc(it.name) + "</span></button></li>";
       var a = D.byKey[it.k];
       if (!a) return "";
       return "<li" + pos + ' data-i="' + i + '"><button type="button" data-k="' + esc(it.k) + '" data-src="desk"><img src="' + D.icon(a) + '" alt=""><span>' + esc(a.label) + "</span></button></li>";
@@ -297,6 +316,7 @@
   WIN.deskItems = function () {
     return [
       { t: "바탕화면에 앱 추가…", ic: "＋", fn: pickToDesk },
+      { t: "덜누름 사이트 바로가기", ic: "🌐", off: !!linkById("site"), fn: function () { items.push(JSON.parse(JSON.stringify(SITE))); saveItems(); WIN.renderDesk(); } },
       { t: "새 폴더", ic: "📁", fn: function () { items.push({ t: "f", id: "f" + Date.now(), name: "새 폴더", items: [] }); saveItems(); WIN.renderDesk(); } },
       { t: "이름순으로 정렬", ic: "⇅", fn: function () {
         items.sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b), "ko"); });
@@ -337,7 +357,7 @@
       }
     };
   }
-  function nameOf(it) { if (it.t === "f") return it.name; var a = D.byKey[it.k]; return a ? a.label : ""; }
+  function nameOf(it) { if (it.t === "f" || it.t === "u") return it.name; var a = D.byKey[it.k]; return a ? a.label : ""; }
 
   // 끌어서 옮기기 · 겹치면 폴더
   var drag = null, eatClick = 0;
@@ -492,6 +512,25 @@
     items.push({ t: "a", k: k });
     saveItems(); WIN.renderDesk(); $("folderPop").hidden = true;
   }
+  document.addEventListener("click", function (e) {
+    var lb = e.target.closest("[data-url]");
+    if (!lb || Date.now() - eatClick < 350) return;
+    e.stopPropagation();
+    A.openUrl(lb.getAttribute("data-url"));
+  });
+  function linkById(id) { return items.filter(function (it) { return it.t === "u" && it.id === id; })[0]; }
+  document.addEventListener("contextmenu", function (e) {
+    var lb = e.target.closest("[data-link]");
+    if (!lb) return;
+    e.preventDefault(); e.stopPropagation();
+    var L = linkById(lb.getAttribute("data-link"));
+    if (!L) return;
+    D.menu(e.clientX, e.clientY, L.name, [
+      { t: "열기", ic: "↗", fn: function () { A.openUrl(L.url); } },
+      { t: "이름 바꾸기", ic: "✎", fn: function () { ask({ title: "바로가기 이름", value: L.name, ok: "바꾸기" }).then(function (v) { if (v) { L.name = v.trim(); saveItems(); WIN.renderDesk(); } }); } },
+      { t: "바탕화면에서 지우기", ic: "✕", fn: function () { items.splice(items.indexOf(L), 1); saveItems(); WIN.renderDesk(); } }
+    ]);
+  }, true);
   document.addEventListener("contextmenu", function (e) {
     var fb = e.target.closest("[data-folder]");
     if (!fb) return;
@@ -1128,5 +1167,5 @@
   markBar();
   notiBadge();
   window.addEventListener("resize", function () { WIN.renderDesk(); });
-  if (/selftest=1/.test(location.search)) D.log("WIN READY desks=" + desks.length + " items=" + items.length);
+  if (/selftest=1/.test(location.search)) D.log("WIN READY desks=" + desks.length + " items=" + items.length + " site=" + !!linkById("site"));
 })();

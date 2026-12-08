@@ -24,7 +24,7 @@ ok=0; for i in 1 2 3 4; do adb install -r -g "$APK" && { ok=1; break; }; sleep 1
 [ $ok = 1 ] || { log "FAIL install"; exit 1; }
 adb shell appops set com.daesinnam.dex SYSTEM_ALERT_WINDOW allow
 # 홈 앱으로 지정 (모니터의 보조 홈도 우리 앱이 맡도록)
-adb shell cmd package set-home-activity $PKG/.MainActivity >/dev/null 2>&1 || true
+adb shell cmd package set-home-activity $PKG/.Home >/dev/null 2>&1 || true
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity --ez dex.selftest true
 for i in $(seq 1 60); do

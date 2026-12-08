@@ -19,6 +19,11 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <queries>
+        <!-- 나가기: 원래 쓰던 홈 앱 찾기 -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <!-- 앱 서랍에 보여 줄 앱 목록 -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -62,14 +67,22 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 홈 앱 등록은 별칭으로 따로 둡니다. [PC 런처에서 나가기]는 이 별칭만 꺼서 원래 홈으로 돌아가고,
+             앱 서랍에서 PC 런처를 다시 열면 별칭을 켭니다. -->
+        <activity-alias
+            android:name=".Home"
+            android:targetActivity=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- 외부 모니터의 PC 런처 화면 (보조 디스플레이 홈). 모니터마다 하나씩 뜨므로 singleTask가 아니어야 합니다. -->
         <activity
