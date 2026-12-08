@@ -149,6 +149,7 @@
     { key: "in:cal", label: "달력", glyph: "달", color: 2 },
     { key: "in:settings", label: "데스크 설정", glyph: "설", color: 3 },
     { key: "in:arrange", label: "창정리", glyph: "창", color: 2 },
+    { key: "in:site", label: "덜누름 앱센터", glyph: "덜", color: 3 }, // 1.7.1: 덜누름 사이트 앱센터 바로가기 (브라우저로 열림)
   ];
   const HIDDEN = [{ key: "in:wlog", label: "위젯 자리 기록", glyph: "기", color: 3 }]; // 목록에는 안 나오는 내부 창
   let apps = [];                 // 설치된 앱 {key, pkg, cls, label}
@@ -179,6 +180,8 @@
     // 1.7.0: 내 컴퓨터를 바탕화면 맨 앞과 작업 표시줄에 (한 번만, 그 뒤 빼면 그대로)
     if (!S.fxV) { S.fxV = 1; if (!S.desktop.includes("in:files")) S.desktop.unshift("in:files"); if (!S.pins.includes("in:files")) S.pins.unshift("in:files"); }
     if (!S.arrV) { S.arrV = 1; if (!S.desktop.includes("in:arrange")) S.desktop.push("in:arrange"); } // 1.6: 창정리를 바탕화면에
+    // 1.7.1: 덜누름 앱센터 바로가기를 바탕화면에 (한 번만, 그 뒤 빼면 그대로) — 덜누름 앱을 언제든 받을 수 있게
+    if (!S.siteV) { S.siteV = 1; if (!S.desktop.includes("in:site")) { const i = S.desktop.indexOf("in:files"); S.desktop.splice(i >= 0 ? i + 1 : 0, 0, "in:site"); } }
     save();
     renderDesk(); renderTaskbar();
     if (!$("start").hidden) renderStart();
@@ -1490,6 +1493,10 @@
 
   // ---------- 내부 앱 ----------
   function openBuiltin(key) {
+    if (key === "in:site") { // 창이 아니라 브라우저로 덜누름 앱센터(deolnureum.com/apps/)를 엶
+      call("openSite").then((ok) => { if (ok !== true) toast("브라우저를 열 수 없어요. 인터넷 앱(브라우저)이 있는지 확인해 주세요."); });
+      return null;
+    }
     if (key === "in:notes") return openWindow(key, { w: 420, h: 360 }, (body) => {
       const t = h("textarea", { class: "notes", placeholder: "여기에 적으면 저절로 저장됩니다.", spellcheck: "false" });
       t.value = S.notes || "";
@@ -2452,6 +2459,7 @@
       await wait(1500);
       for (const x of wins) { x.min = true; x.el.hidden = true; }
       const seed = await call("fsTestSeed");
+      log((S.siteV === 1 && S.desktop.includes("in:site") && [...document.querySelectorAll("#desk .dicon span")].some((e) => e.textContent === "덜누름 앱센터") ? "PASS" : "FAIL") + " desktop has 덜누름 앱센터 shortcut");
       const fw = openBuiltin("in:files");
       const fx = fw.el.querySelector(".win-body")._fx;
       await fx.ready();

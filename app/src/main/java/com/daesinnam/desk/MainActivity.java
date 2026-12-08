@@ -320,6 +320,9 @@ public class MainActivity extends ComponentActivity {
         main.postDelayed(this::showCrashNotice, 1200);
     }
 
+    /** 덜누름 앱센터: 덜누름 앱을 언제든 받는 곳 */
+    static final String SITE = "https://deolnureum.com/apps/";
+
     /** 안전 모드 (1.6.8): 다른 앱 위젯을 그리지 않고 Shizuku를 쓰지 않음 */
     private boolean safeMode;
 
@@ -544,6 +547,13 @@ public class MainActivity extends ComponentActivity {
                 return status();
             case "launch":
                 return launch(a.getString(0), a.getString(1), a.optString(2, "window"), a.optJSONArray(3), a.optDouble(4, 0));
+            case "openSite": // 바탕화면 "덜누름 앱센터" 바로가기 (주소는 고정, 인터넷 권한 없이 브라우저에 맡김)
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return true;
+                } catch (android.content.ActivityNotFoundException e) {
+                    return false;
+                }
             case "exitSplit":
                 return exitSplit();
             case "shizuku":
