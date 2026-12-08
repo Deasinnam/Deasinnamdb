@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T12:11:48+09:00",
+ "updated": "2026-12-08T16:20:35+09:00",
  "apps": {
   "mypc": {
    "version": "1.0.1",
@@ -44,9 +44,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "work": {
-   "version": "1.0.15",
-   "date": "2026.12.07",
-   "note": "오류 고침: 엑셀(xlsx) · CSV · XLS 파일을 열면 아래에 \\",
+   "version": "1.0.16",
+   "date": "2026.12.08",
+   "note": "오류 고침: 예전 워드(.doc · .dot, Word 97-2003) 파일을 열면 \\",
    "page": "https://deolnureum.com/work/",
    "changes": "https://deolnureum.com/releases/"
   },
