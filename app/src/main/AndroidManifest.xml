@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 카운터 옆 블루투스 영수증 프린터로 출력(짝지은 기기에 연결만, 주변 기기 찾기 · 위치는 쓰지 않음) -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <!-- 구독 중인 ChatGPT · Gemini 앱으로 메뉴 사진 만들기(앱이 깔려 있는지 확인) -->
     <queries>

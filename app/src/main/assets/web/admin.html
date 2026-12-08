@@ -266,6 +266,13 @@ ol.how{margin:8px 0 0;padding-left:20px;line-height:1.8;color:var(--sub)}
 #pCats .chip{padding:9px 13px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:14px}
 #pCats .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 @media (max-width:600px){.bk-top{flex-wrap:nowrap}.bk-seg{max-width:none}.bk-seg button{font-size:14px}.bk-lockbtn{flex:0 0 auto;padding:0 12px;min-height:56px}.sgrid .kp{flex:1 1 140px}.kp-profit{flex-basis:100%!important}.bk-t td{font-size:13px;padding:8px 3px}.kp b{font-size:22px}}
+/* 영수증 프린터 · 복구 코드 */
+.prlist{display:flex;flex-direction:column;gap:8px}
+.prdev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;min-height:52px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:16px;font-weight:800}
+.prdev small{flex-basis:100%;font-weight:500;color:var(--sub);font-size:12px}
+.prdev.on{border-color:#1D1B18}
+.rcode{margin:16px 0;padding:18px;border-radius:16px;background:var(--soft);text-align:center;font-size:32px;font-weight:900;letter-spacing:4px;-webkit-user-select:text;user-select:text}
+.rcbar{margin-bottom:12px}
 </style></head>
 <body>
 <div class="app" id="app">
@@ -291,7 +298,7 @@ ol.how{margin:8px 0 0;padding-left:20px;line-height:1.8;color:var(--sub)}
       <div class="seg" id="seg"><button data-s="new" class="on">새 주문</button><button data-s="cooking">만드는 중</button><button data-s="done">나간 주문</button></div>
       <div class="board" id="board"></div>
     </div>
-    <div class="view hide" id="vTables"><div class="callbar" id="calls2"></div><div class="tgrid" id="tgrid"></div></div>
+    <div class="view hide" id="vTables"><div class="callbar" id="calls2"></div><div class="rcbar" id="rcbar"></div><div class="tgrid" id="tgrid"></div></div>
     <div class="view hide" id="vMenu"></div>
     <div class="view hide" id="vSales"></div>
     <div class="view hide" id="vSettings"></div>
@@ -448,10 +455,17 @@ function drawTables(){
       (os.length?'<div class="tot">'+won(sum)+'원</div><button class="btn pri" data-t="'+t+'" data-s="'+sum+'">'+(pr&&!pr.counter?'입금 확인 · 결제 완료':'결제 완료 · 비우기')+'</button>':'')+'</div>';
   }
   $("tgrid").innerHTML=h;
+  if($("rcbar"))$("rcbar").innerHTML=canPrint()&&RECENT.length?'<button class="btn ghost" id="rcList">🧾 지난 영수증 다시 출력</button>':'';
+  if($("rcList"))$("rcList").onclick=rcRecent;
   [].forEach.call($("tgrid").querySelectorAll("[data-t]"),function(b){b.onclick=function(){
     var t=+b.getAttribute("data-t");
     modal('<h2>'+t+'번 테이블 결제 완료</h2><p class="muted">합계 <b style="color:var(--ink);font-size:20px">'+won(+b.getAttribute("data-s"))+'원</b> · 결제를 받으셨으면 테이블을 비웁니다. 손님 화면의 주문 내역도 비워집니다.</p><div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" id="mNo">닫기</button><button class="btn pri" style="flex:1" id="mYes">결제 완료</button></div>');
-    $("mNo").onclick=function(){modal()};$("mYes").onclick=function(){modal();api("POST","/api/admin/clear",{table:t},function(st){if(st===200)toast(t+"번 테이블을 비웠습니다")})};
+    $("mNo").onclick=function(){modal()};$("mYes").onclick=function(){
+      modal();
+      // 비우기 전에 영수증 자료를 잡아 둠(비우면 주문이 결제됨으로 바뀜)
+      var rc=rcFrom(t,(D.orders||[]).filter(function(o){return o.table===t&&!o.paid&&o.status!=="canceled"}),(D.payReq||{})[String(t)]);
+      api("POST","/api/admin/clear",{table:t},function(st){if(st===200){toast(t+"번 테이블을 비웠습니다");if(rc.items.length){rcKeep(rc);paidDone(rc)}}});
+    };
   }});
 }
 
@@ -837,12 +851,13 @@ function drawSettings(){
   '<div class="card"><h3>주방 · 계산대 기기</h3><div class="muted" style="margin-bottom:6px">메인 카운터 말고도 주방 요리대 폰, 두 번째 계산대 폰에서 같은 주문을 실시간으로 볼 수 있어요(보기 전용 · 처리와 수정은 메인에서만). 그 기기에서 덜누름 테이블를 열고 <b>주방 · 보조 계산대로 쓰기</b>를 누른 뒤, 여기서 「기기 추가」로 나오는 코드를 넣으면 됩니다.</div>'+
   '<div class="devs" id="devs"><div class="muted" style="padding:12px 0">불러오는 중…</div></div><button class="btn pri" id="sAddDev" style="margin-top:14px">+ 기기 추가</button>'+
   '<details style="margin-top:16px"><summary class="muted" style="cursor:pointer">PC 브라우저로 열기 (메인과 같은 권한)</summary><div class="code" style="margin-top:8px">http://'+esc(ip)+':8787/admin.html#key='+esc(KEY)+'</div></details></div>'+
+  printerCard()+
   ownerCard()+
   '<div class="card"><h3>정리</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn bad" id="sReset">오늘 주문 · 호출 모두 지우기</button>'+(T&&T.stopCounter?'<button class="btn ghost" id="sStop">카운터 끄기 (주문 그만 받기)</button>':'')+'</div>'+
   '<p class="muted" style="margin-top:14px">덜누름 테이블 '+esc(ver)+' · 주문은 이 매장 와이파이 안에서만 오가며, 이 기기에만 저장됩니다.</p></div></div>';
   $("vSettings").innerHTML=h;
   drawSkins(s.skin||"premium");
-  drawBells(s);loadDevs();drawPays(s);ownerWire();
+  drawBells(s);loadDevs();drawPays(s);ownerWire();printerWire();
   $("payAdd").onclick=function(){payEdit(s,-1)};
   $("payCounter").onclick=function(){var on=!this.classList.contains("on"),b=this;api("POST","/api/admin/settings",{payCounter:on},function(st){if(st===200){b.classList.toggle("on",on);s.payCounter=on;D.settings.payCounter=on}})};
   $("sAddDev").onclick=addDevice;
@@ -921,17 +936,18 @@ function bkLock(notSet){
   }else{
     h+='<p class="muted">관리자 비밀번호를 넣으면 이 기기에서 12시간 동안 매출 · 매입 · 이윤을 볼 수 있어요.</p>'+
       '<div class="field"><label>관리자 비밀번호</label><input id="ow1" type="password" autocomplete="current-password"></div>'+
-      '<button class="btn pri" id="owGo">장부 열기</button>';
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="owGo">장부 열기</button><button class="btn ghost" id="owForgot">비밀번호를 잊었어요</button></div>';
   }
   h+='</div>';
   $("vSales").innerHTML=h;
+  if($("owForgot"))$("owForgot").onclick=forgot;
   var go1=$("owGo");if(!go1)return;
   $("ow1").focus();
   var run=function(){
     var a=$("ow1").value;
     if(notSet&&main){
       if(a!==$("ow2").value){toast("두 칸의 비밀번호가 달라요");return}
-      api("POST","/api/admin/owner",{pw:a},function(st,j){if(st===200&&j.owner){ownSave(j.owner);D.ownerSet=true;toast("관리자 비밀번호를 정했어요");openBooks()}});
+      api("POST","/api/admin/owner",{pw:a},function(st,j){if(st===200&&j.owner){ownSave(j.owner);D.ownerSet=true;if(j.code)D.ownerCode=true;toast("관리자 비밀번호를 정했어요");showCode(j.code,openBooks)}});
     }else{
       ownLogin(a,function(ok){if(ok)openBooks();else{$("ow1").value="";$("ow1").focus()}});
     }
@@ -1032,14 +1048,170 @@ function ownerCard(){
     (D.ownerSet?'<div class="field"><label>지금 비밀번호</label><input id="oOld" type="password" autocomplete="current-password"></div>':'')+
     '<div class="field"><label>'+(D.ownerSet?'새 비밀번호':'관리자 비밀번호')+' (숫자 4~8자리, 또는 글자 섞어 6자 이상)</label><input id="oNew" type="password" autocomplete="new-password"></div>'+
     '<div class="field"><label>한 번 더</label><input id="oNew2" type="password" autocomplete="new-password"></div>'+
-    '<button class="btn pri" id="oSave">'+(D.ownerSet?'비밀번호 바꾸기':'비밀번호 정하기')+'</button>'+(D.ownerSet?'<span class="muted" style="margin-left:10px;font-size:13px">바꾸면 다른 기기에서는 장부를 다시 열어야 해요</span>':'')+'</div>';
+    '<button class="btn pri" id="oSave">'+(D.ownerSet?'비밀번호 바꾸기':'비밀번호 정하기')+'</button>'+(D.ownerSet?'<span class="muted" style="margin-left:10px;font-size:13px">바꾸면 다른 기기에서는 장부를 다시 열어야 해요</span>':'')+
+    (D.ownerSet?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn ghost" id="oForgot">비밀번호를 잊었어요</button><button class="btn ghost" id="oCode">'+(D.ownerCode?'복구 코드 새로 만들기':'🔑 복구 코드 만들기')+'</button></div>'+
+      (D.ownerCode?'<p class="muted" style="font-size:13px;margin:8px 0 0">비밀번호를 잊으면 「비밀번호를 잊었어요」에서 이 휴대폰 화면 잠금이나 복구 코드로 다시 정할 수 있어요.</p>':'<p style="font-size:13px;margin:8px 0 0;color:var(--accent);font-weight:700">⚠ 아직 복구 코드가 없어요. 비밀번호를 잊었을 때 쓰도록 지금 만들어 적어 두세요.</p>'):'')+'</div>';
 }
 function ownerWire(){
   if(!$("oSave"))return;
   $("oSave").onclick=function(){
     var n=$("oNew").value;if(n!==$("oNew2").value){toast("새 비밀번호 두 칸이 달라요");return}
-    api("POST","/api/admin/owner",{old:$("oOld")?$("oOld").value:"",pw:n},function(st,j){if(st===200&&j.owner){ownSave(j.owner);D.ownerSet=true;toast("관리자 비밀번호를 저장했어요");drawSettings()}});
+    api("POST","/api/admin/owner",{old:$("oOld")?$("oOld").value:"",pw:n},function(st,j){if(st===200&&j.owner){ownSave(j.owner);D.ownerSet=true;if(j.code)D.ownerCode=true;toast("관리자 비밀번호를 저장했어요");showCode(j.code,drawSettings)}});
   };
+  if($("oForgot"))$("oForgot").onclick=forgot;
+  if($("oCode"))$("oCode").onclick=function(){
+    modal('<h2>🔑 복구 코드 '+(D.ownerCode?'새로 ':'')+'만들기</h2><p class="muted">지금 관리자 비밀번호를 넣어 주세요.'+(D.ownerCode?' 새로 만들면 예전 복구 코드는 더 이상 쓸 수 없어요.':'')+'</p>'+
+      '<div class="field"><label>지금 관리자 비밀번호</label><input id="cPw" type="password" autocomplete="current-password"></div>'+
+      '<div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" id="cNo">닫기</button><button class="btn pri" style="flex:1" id="cGo">만들기</button></div>');
+    $("cPw").focus();$("cNo").onclick=function(){modal()};
+    $("cGo").onclick=function(){api("POST","/api/admin/owner/code",{pw:$("cPw").value},function(st,j){if(st===200&&j.code){D.ownerCode=true;modal();showCode(j.code,drawSettings)}})};
+  };
+}
+
+// ----- 관리자 비밀번호를 잊었을 때 -----
+// ① 메인 카운터 휴대폰의 화면 잠금(지문 · PIN · 패턴) 확인  ② 복구 코드(사장님 휴대폰 · 계산대 기기에서도)
+function showCode(code,after){
+  if(!code){after&&after();return}
+  modal('<h2>🔑 복구 코드</h2><p class="muted">관리자 비밀번호를 잊었을 때 이 코드로 다시 정할 수 있어요. <b style="color:var(--ink)">지금 한 번만 보여 드려요.</b> 종이에 적어 두거나 사진으로 찍어 두세요.</p>'+
+    '<div class="rcode">'+esc(code)+'</div><button class="btn pri" style="width:100%" id="kOk">적어 뒀어요</button>');
+  $("kOk").onclick=function(){modal();after&&after()};
+}
+function pwFields(){return '<div class="field"><label>새 관리자 비밀번호 (숫자 4~8자리, 또는 글자 섞어 6자 이상)</label><input id="fNew" type="password" autocomplete="new-password"></div><div class="field"><label>한 번 더</label><input id="fNew2" type="password" autocomplete="new-password"></div>'}
+function pwRead(){var n=$("fNew").value;if(n!==$("fNew2").value){toast("새 비밀번호 두 칸이 달라요");return null}return n}
+function ownDone(j){
+  ownSave(j.owner);D.ownerSet=true;D.ownerCode=true;modal();toast("관리자 비밀번호를 새로 정했어요");
+  showCode(j.code,function(){if(view==="settings")drawSettings();if(view==="sales")openBooks()});
+}
+function forgot(){
+  var main=ROLE==="main",lock=main&&T&&T.ownerResetByLock;
+  modal('<h2>관리자 비밀번호를 잊었어요</h2>'+
+    (lock?'<p class="muted">이 휴대폰의 화면 잠금(지문 · PIN · 패턴)을 확인하면 바로 새로 정할 수 있어요.</p><button class="btn pri" style="width:100%" id="fLock">📱 화면 잠금으로 확인하기</button><div class="muted" style="text-align:center;margin:16px 0 6px">또는 복구 코드로</div>':'<p class="muted">비밀번호를 정할 때 받은 <b>복구 코드</b>로 새로 정할 수 있어요.</p>')+
+    '<div class="field"><label>복구 코드 (8자리)</label><input id="fCode" placeholder="ABCD-2345" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>'+pwFields()+
+    '<div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" id="fNo">닫기</button><button class="btn pri" style="flex:1" id="fGo">복구 코드로 다시 정하기</button></div>'+
+    '<p class="muted" style="font-size:12px;margin:14px 0 0">'+(main?'화면 잠금도 없고 복구 코드도 잃어버렸다면 휴대폰 설정 › 애플리케이션 › 덜누름 테이블 › 저장공간 › 「데이터 삭제」로 처음부터 다시 시작해야 해요. 이때 메뉴 · 주문 · 장부가 모두 지워져요.'
+      :'복구 코드가 없으면 <b>메인 카운터</b> 기기의 설정 › 관리자 비밀번호 › 「비밀번호를 잊었어요」에서 그 휴대폰 화면 잠금으로 다시 정할 수 있어요.')+'</p>');
+  $("fNo").onclick=function(){modal()};
+  $("fGo").onclick=function(){var n=pwRead();if(n===null)return;
+    api("POST","/api/admin/owner/recover",{code:$("fCode").value,pw:n},function(st,j){if(st===200&&j.owner)ownDone(j)})};
+  if($("fLock"))$("fLock").onclick=function(){
+    var r=T.ownerResetByLock();
+    if(r==="nolock")toast("이 휴대폰에 화면 잠금이 없어요. 복구 코드로 해 주세요");else if(r!=="ok")toast("이 기기에서는 화면 잠금으로 확인할 수 없어요");
+  };
+}
+// 화면 잠금 확인이 끝나면 앱이 부름(허가는 5분 동안 한 번만)
+window.onOwnerLock=function(g){
+  if(!g){toast("화면 잠금을 확인하지 못했어요");return}
+  modal('<h2>새 관리자 비밀번호</h2><p class="muted">화면 잠금을 확인했어요. 5분 안에 새 비밀번호를 정해 주세요. 다른 기기에서 열려 있던 장부는 다시 비밀번호를 넣어야 해요.</p>'+pwFields()+
+    '<div style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" id="fNo">닫기</button><button class="btn pri" style="flex:1" id="fGo">새로 정하기</button></div>');
+  $("fNew").focus();$("fNo").onclick=function(){modal()};
+  $("fGo").onclick=function(){var n=pwRead();if(n===null)return;
+    api("POST","/api/admin/owner/reset",{grant:g,pw:n},function(st,j){if(st===200&&j.owner)ownDone(j)})};
+};
+
+// ----- 영수증 프린터(블루투스) · 메인 카운터 -----
+// 프린터 주소 · 종이 폭 · 자동 출력은 이 카운터 기기에만 저장(기기마다 짝지은 프린터가 다름)
+var PR={addr:"",name:"",dots:384,auto:false};
+try{var _pr=JSON.parse(localStorage.getItem("dnPrinter")||"null");if(_pr&&typeof _pr==="object")for(var _k in PR)if(_pr[_k]!=null)PR[_k]=_pr[_k]}catch(e){}
+function prSave(){try{localStorage.setItem("dnPrinter",JSON.stringify(PR))}catch(e){}}
+function canPrint(){return ROLE==="main"&&!!(T&&T.print&&T.printers)}
+var RECENT=[];try{RECENT=JSON.parse(localStorage.getItem("dnReceipts")||"[]")||[]}catch(e){RECENT=[]}
+function rcKeep(r){RECENT.unshift(r);RECENT=RECENT.slice(0,20);try{localStorage.setItem("dnReceipts",JSON.stringify(RECENT))}catch(e){}}
+function p2(n){return ("0"+n).slice(-2)}
+function rcAgain(r){var o={};for(var k in r)o[k]=r[k];o.reprint=true;return o}
+/** 결제 완료 직전 주문들 → 영수증 자료(같은 메뉴 · 같은 값은 한 줄로) */
+function rcFrom(t,os,pr){
+  var lines={},keys=[],sum=0;
+  os.forEach(function(o){sum+=o.total||0;(o.items||[]).forEach(function(l){var k=l.name+"|"+l.price;if(!lines[k]){lines[k]={name:l.name,price:l.price||0,qty:0};keys.push(k)}lines[k].qty+=l.qty||1})});
+  return {id:"r"+Date.now(),table:t,time:Date.now(),shop:(D.settings&&D.settings.shop)||"",items:keys.map(function(k){return lines[k]}),total:sum,
+    method:pr&&!pr.counter&&pr.method?pr.method:"카운터 결제"};
+}
+/** 영수증 그림: 58mm = 384점, 80mm = 576점 폭. 흰 바탕 검은 글씨(프린터에서 흑백 점으로 바뀜) */
+function rcPng(r,W){
+  var c=document.createElement("canvas");c.width=W;c.height=4000;var g=c.getContext("2d");
+  g.fillStyle="#fff";g.fillRect(0,0,W,4000);g.fillStyle="#000";g.textBaseline="top";
+  var P=6,y=10,k=W>400?1.3:1,F="sans-serif";
+  function f(px,b){g.font=(b?"bold ":"")+Math.round(px*k)+"px "+F}
+  function lh(px){return Math.round(px*k*1.38)}
+  function text(t,al,px,b){f(px,b);g.textAlign=al;g.fillText(t,al==="center"?W/2:al==="right"?W-P:P,y)}
+  function rule(){y+=4;g.fillRect(P,y,W-2*P,2);y+=10}
+  function wrap(t,max){var out=[],cur="";for(var i=0;i<t.length;i++){var n=cur+t.charAt(i);if(cur&&g.measureText(n).width>max){out.push(cur);cur=t.charAt(i)}else cur=n}if(cur)out.push(cur);return out.length?out:[""]}
+  if(r.shop){f(30,true);wrap(r.shop,W-2*P).forEach(function(s){text(s,"center",30,true);y+=lh(30)})}
+  text(r.reprint?"영수증 (다시 출력)":"영수증","center",20,false);y+=lh(20)+6;
+  var d=new Date(r.time);
+  text(d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes()),"left",20,false);
+  if(r.table)text(r.table+"번 테이블","right",20,true);
+  y+=lh(20);rule();
+  r.items.forEach(function(l){
+    f(22,false);
+    var amt=won(l.price*l.qty),q=" x"+l.qty;
+    var names=wrap(l.name,W-2*P-g.measureText(amt).width-g.measureText(q).width-16);
+    names.forEach(function(s,i){text(s+(i===names.length-1?q:""),"left",22,false);if(i===0)text(amt,"right",22,false);y+=lh(22)});
+  });
+  rule();
+  text("합계","left",28,true);text(won(r.total)+"원","right",28,true);y+=lh(28);
+  text("결제","left",20,false);text(r.method||"","right",20,false);y+=lh(20);
+  rule();
+  text("감사합니다","center",22,true);y+=lh(22);
+  text("덜누름 테이블","center",16,false);y+=lh(16)+8;
+  var o=document.createElement("canvas");o.width=W;o.height=y;o.getContext("2d").drawImage(c,0,0);
+  return o.toDataURL("image/png");
+}
+var PRCB={};
+window.onPrinted=function(id,ok,msg){var cb=PRCB[id];delete PRCB[id];toast(ok?"🧾 영수증을 출력했어요":(msg||"인쇄하지 못했어요"));cb&&cb(ok)};
+function rcPrint(r,cb){
+  if(!canPrint()){toast("메인 카운터 기기에서만 출력할 수 있어요");return}
+  if(!PR.addr){toast("설정 › 영수증 프린터에서 프린터를 먼저 골라 주세요");go("settings");return}
+  var id="p"+Date.now()+Math.floor(Math.random()*1000);PRCB[id]=cb;toast("🧾 출력하는 중…");
+  T.print(id,PR.addr,rcPng(r,PR.dots===576?576:384),PR.dots===576?576:384,4);
+}
+/** 결제 완료 뒤: 자동 출력이면 바로 찍고, 아니면 「영수증 출력」 버튼 */
+function paidDone(rc){
+  if(!canPrint())return;
+  var auto=PR.addr&&PR.auto;
+  modal('<h2>✅ '+rc.table+'번 결제 완료</h2><p class="muted">합계 <b style="color:var(--ink);font-size:20px">'+won(rc.total)+'원</b> · '+esc(rc.method)+(auto?' · 영수증을 출력하고 있어요':'')+'</p>'+
+    (PR.addr?'':'<p class="muted" style="font-size:13px">아직 영수증 프린터를 고르지 않았어요. 설정 › 영수증 프린터에서 골라 주세요.</p>')+
+    '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" id="mNo">닫기</button><button class="btn pri" style="flex:1" id="mPr">🧾 '+(auto?'한 장 더':'영수증 출력')+'</button></div>');
+  $("mNo").onclick=function(){modal()};
+  $("mPr").onclick=function(){modal();rcPrint(auto?rcAgain(rc):rc)};
+  if(auto)rcPrint(rc);
+}
+function rcRecent(){
+  modal('<h2>🧾 지난 영수증</h2><p class="muted">이 카운터에서 결제 완료한 최근 20건이에요. 누르면 「다시 출력」 표시와 함께 찍어요.</p><div class="prlist">'+
+    RECENT.map(function(r,i){var d=new Date(r.time);return '<button class="prdev" data-i="'+i+'">'+r.table+'번 · '+won(r.total)+'원<small>'+(d.getMonth()+1)+'/'+d.getDate()+' '+p2(d.getHours())+':'+p2(d.getMinutes())+' · '+esc(r.method||"")+'</small></button>'}).join("")+
+    '</div><button class="btn ghost" style="width:100%;margin-top:14px" id="mNo">닫기</button>');
+  $("mNo").onclick=function(){modal()};
+  [].forEach.call(document.querySelectorAll("#modal [data-i]"),function(b){b.onclick=function(){var r=RECENT[+b.getAttribute("data-i")];modal();if(r)rcPrint(rcAgain(r))}});
+}
+function printerCard(){
+  if(!canPrint())return "";
+  return '<div class="card"><h3>🧾 영수증 프린터 (블루투스)</h3><div class="muted" style="margin-bottom:12px">먼저 휴대폰 설정 › 블루투스에서 영수증 프린터와 짝지어 주세요(비밀번호를 물으면 보통 0000 또는 1234). 그다음 여기서 프린터를 고르면, 테이블 현황에서 결제 완료한 뒤 「영수증 출력」으로 찍을 수 있어요. 한글은 그림으로 찍어서 어떤 프린터에서도 깨지지 않아요.</div>'+
+    '<div id="prBox"><div class="muted">불러오는 중…</div></div>'+
+    '<div class="reps" id="prDots"><span class="muted" style="font-weight:700;margin-right:4px">종이 폭</span><button data-d="384">58mm</button><button data-d="576">80mm</button></div>'+
+    '<div class="rowt" style="margin-top:10px"><div class="tx"><b>결제 완료 때 바로 출력</b><div class="muted" style="font-size:13px">끄면 결제 완료 창의 「영수증 출력」을 눌렀을 때만 찍어요</div></div><button class="toggle'+(PR.auto?" on":"")+'" id="prAuto"></button></div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost" id="prRe">↻ 목록 다시 읽기</button><button class="btn pri" id="prTest">시험 인쇄</button></div></div>';
+}
+function printerWire(){
+  if(!$("prBox"))return;
+  var draw=function(){
+    if(!$("prBox"))return;
+    var j;try{j=JSON.parse(T.printers())}catch(e){j={ok:false,error:"블루투스를 읽지 못했어요"}}
+    var h;
+    if(!j.ok&&j.perm)h='<p class="muted">프린터에 연결하려면 「근처 기기」(블루투스) 권한이 필요해요.</p><button class="btn pri" id="prPerm">블루투스 권한 허용</button>';
+    else if(!j.ok)h='<p class="muted">'+esc(j.error||"블루투스를 읽지 못했어요")+'</p>';
+    else if(!j.list.length)h='<p class="muted">짝지은 블루투스 기기가 없어요. 휴대폰 설정 › 블루투스에서 프린터를 먼저 짝지어 주세요.</p>';
+    else h='<div class="prlist">'+j.list.map(function(d){var on=d.addr===PR.addr;return '<button class="prdev'+(on?" on":"")+'" data-a="'+esc(d.addr)+'" data-n="'+esc(d.name)+'">'+(on?"✔ ":"")+esc(d.name)+(d.printer?' <span class="badge">프린터</span>':'')+'<small>'+esc(d.addr)+'</small></button>'}).join("")+'</div>';
+    $("prBox").innerHTML=h;
+    if($("prPerm"))$("prPerm").onclick=function(){T.btAsk()};
+    [].forEach.call($("prBox").querySelectorAll("[data-a]"),function(b){b.onclick=function(){PR.addr=b.getAttribute("data-a");PR.name=b.getAttribute("data-n");prSave();toast(PR.name+" 프린터로 정했어요");draw()}});
+  };
+  window.onBtPerm=function(ok){if(!ok)toast("권한을 허용해야 프린터에 연결할 수 있어요");draw()};
+  draw();
+  var dots=function(){[].forEach.call($("prDots").querySelectorAll("[data-d]"),function(b){b.classList.toggle("on",+b.getAttribute("data-d")===(PR.dots===576?576:384));b.onclick=function(){PR.dots=+b.getAttribute("data-d");prSave();dots()}})};
+  dots();
+  $("prAuto").onclick=function(){PR.auto=!PR.auto;prSave();this.classList.toggle("on",PR.auto)};
+  $("prRe").onclick=draw;
+  $("prTest").onclick=function(){rcPrint({table:0,time:Date.now(),shop:(D.settings&&D.settings.shop)||"덜누름 테이블",
+    items:[{name:"시험 인쇄 · 아메리카노",price:4500,qty:2},{name:"한글이 잘 나오는지 확인해요 (긴 메뉴 이름은 다음 줄로)",price:12000,qty:1}],total:21000,method:"시험 인쇄"})};
 }
 
 // ----- 탭 -----

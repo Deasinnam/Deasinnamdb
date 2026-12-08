@@ -208,6 +208,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 8) { // 화면 잠금 확인 → 한 번 쓰는 허가(5분)를 카운터 화면에
+            String g = res == RESULT_OK ? OrderServer.newResetGrant() : "";
+            js("window.onOwnerLock && onOwnerLock(" + JSONObject.quote(g) + ")");
+            return;
+        }
         if (req == 7 && fileCb != null) {
             Uri u = res == RESULT_OK && data != null ? data.getData() : null;
             fileCb.onReceiveValue(u == null ? null : new Uri[]{u});
@@ -221,6 +226,17 @@ public class MainActivity extends Activity {
     private volatile boolean relockOnResume = false;
 
     private void js(String code) { ui.post(() -> web.evaluateJavascript(code, null)); }
+
+    /** 블루투스 연결 권한: 안드로이드 12(API 31)부터 BLUETOOTH_CONNECT, 그 아래는 설치할 때 받은 BLUETOOTH */
+    private boolean btAllowed() {
+        return Build.VERSION.SDK_INT < 31 || checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 9) js("window.onBtPerm && onBtPerm(" + btAllowed() + ")");
+    }
 
     private void kiosk(boolean on) {
         ui.post(() -> {
@@ -573,6 +589,58 @@ public class MainActivity extends Activity {
             ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
             return Build.VERSION.SDK_INT >= 23 && am.getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE;
         }
+
+        // ---------- 영수증 프린터(블루투스) · 메인 카운터 화면에서만 ----------
+
+        private boolean mainCounter() { return currentUrl.startsWith("http://127.0.0.1:"); }
+
+        /** 블루투스 연결 권한이 있는지(안드로이드 12부터 따로 물어봄) */
+        @JavascriptInterface public boolean btAllowed() { return MainActivity.this.btAllowed(); }
+
+        /** 블루투스 연결 권한 묻기. 답은 window.onBtPerm(true|false) */
+        @JavascriptInterface public void btAsk() {
+            if (!mainCounter()) return;
+            if (MainActivity.this.btAllowed()) { js("window.onBtPerm && onBtPerm(true)"); return; }
+            ui.post(() -> requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 9));
+        }
+
+        /** 짝지은 블루투스 기기 목록: {"ok":true,"list":[{addr,name,printer}]} 또는 {"ok":false,"perm":true|false,"error":…} */
+        @JavascriptInterface public String printers() {
+            try {
+                if (!mainCounter()) return "{\"ok\":false,\"error\":\"메인 카운터에서만 쓸 수 있어요\"}";
+                if (!MainActivity.this.btAllowed()) return "{\"ok\":false,\"perm\":true,\"error\":\"블루투스 연결 권한이 필요해요\"}";
+                return new JSONObject().put("ok", true).put("list", Printer.bonded()).toString();
+            } catch (Exception e) {
+                try { return new JSONObject().put("ok", false).put("error", e.getMessage() == null ? "블루투스를 읽지 못했어요" : e.getMessage()).toString(); } catch (Exception x) { return "{\"ok\":false}"; }
+            }
+        }
+
+        /** 영수증 그림(PNG base64)을 프린터로. 뒤에서 찍고 끝나면 window.onPrinted(id, true|false, "이유") */
+        @JavascriptInterface public void print(String id, String addr, String png, int dots, int feed) {
+            if (!mainCounter()) return;
+            final String jid = JSONObject.quote(id == null ? "" : id);
+            if (!MainActivity.this.btAllowed()) { js("window.onPrinted && onPrinted(" + jid + ",false," + JSONObject.quote("블루투스 연결 권한이 필요해요. 설정 › 영수증 프린터에서 허용해 주세요") + ")"); return; }
+            new Thread(() -> {
+                String err = "";
+                try { Printer.printPng(addr, png, dots, feed); }
+                catch (Throwable e) { err = e.getMessage() == null ? "인쇄하지 못했어요" : e.getMessage(); Log.w(TAG, "print: " + e); }
+                js("window.onPrinted && onPrinted(" + jid + "," + err.isEmpty() + "," + JSONObject.quote(err) + ")");
+            }, "print").start();
+        }
+
+        // ---------- 관리자 비밀번호를 잊었을 때: 이 기기 화면 잠금(지문 · PIN · 패턴)으로 확인 ----------
+
+        /** "ok"(확인 창을 띄움, 답은 window.onOwnerLock(허가 또는 "")) · "nolock"(화면 잠금이 없음) · "no" */
+        @JavascriptInterface public String ownerResetByLock() {
+            if (!mainCounter()) return "no";
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (km == null || !km.isKeyguardSecure()) return "nolock";
+            @SuppressWarnings("deprecation")
+            Intent i = km.createConfirmDeviceCredentialIntent("관리자 비밀번호 다시 정하기", "이 휴대폰의 화면 잠금(지문 · PIN · 패턴)을 확인하면 관리자 비밀번호를 새로 정할 수 있어요");
+            if (i == null) return "nolock";
+            ui.post(() -> { try { startActivityForResult(i, 8); } catch (Exception e) { js("window.onOwnerLock && onOwnerLock('')"); } });
+            return "ok";
+        }
     }
 
     // ---------- 에뮬레이터 자동 점검 ----------
@@ -725,7 +793,9 @@ public class MainActivity extends Activity {
                 String noOwn = http("GET", base + "/api/admin/sales", null, key);
                 check(noOwn != null && noOwn.startsWith("ERR 401") && !new JSONObject(http("GET", base + "/api/admin", null, key)).getBoolean("ownerSet"), "books need owner pw " + (noOwn == null ? "null" : noOwn.substring(0, Math.min(40, noOwn.length()))));
                 String subSet = http("POST", base + "/api/admin/owner", new JSONObject().put("pw", "4321").toString(), kt);
-                String own = new JSONObject(http("POST", base + "/api/admin/owner", new JSONObject().put("pw", "4321").toString(), key)).getString("owner");
+                JSONObject ownSet = new JSONObject(http("POST", base + "/api/admin/owner", new JSONObject().put("pw", "4321").toString(), key));
+                String own = ownSet.getString("owner");
+                String rcode = ownSet.optString("code"); // 처음 정할 때 복구 코드(한 번만)
                 String badLogin = http("POST", base + "/api/owner/login", new JSONObject().put("pw", "1111").toString(), null);
                 String subOwn = new JSONObject(http("POST", base + "/api/owner/login", new JSONObject().put("pw", "4321").toString(), null)).getString("owner");
                 String changeBad = http("POST", base + "/api/admin/owner", new JSONObject().put("old", "0000").put("pw", "5678").toString(), key);
@@ -758,6 +828,18 @@ public class MainActivity extends Activity {
                 for (int i = 0; i < 24; i++) hs += sa.getJSONObject("daySummary").getJSONArray("hours").getLong(i);
                 check(sa.getJSONObject("daySummary").getLong("total") == adm.getLong("todaySales") && sa.getLong("monthTotal") >= adm.getLong("todaySales") && hs == adm.getLong("todaySales")
                         && sa.getJSONArray("days").length() >= 28, "sales today " + sa.getJSONObject("daySummary").getLong("total") + " month " + sa.getLong("monthTotal"));
+                // 비밀번호를 잊었을 때: 복구 코드(서브 기기에서도) → 새 비밀번호, 쓴 코드는 버려짐 · 틀린 코드 · 화면 잠금 허가 없이 다시 정하기는 막힘
+                String rcBad = http("POST", base + "/api/admin/owner/recover", new JSONObject().put("code", "ZZZZ-ZZZZ").put("pw", "9999").toString(), kt);
+                String rcOk = http("POST", base + "/api/admin/owner/recover", new JSONObject().put("code", rcode.toLowerCase(java.util.Locale.ROOT)).put("pw", "13579").toString(), kt);
+                String rcAgain = http("POST", base + "/api/admin/owner/recover", new JSONObject().put("code", rcode).put("pw", "24680").toString(), kt);
+                String rsNo = http("POST", base + "/api/admin/owner/reset", new JSONObject().put("grant", "x").put("pw", "11223").toString(), key);
+                String rsSub = http("POST", base + "/api/admin/owner/reset", new JSONObject().put("grant", OrderServer.newResetGrant()).put("pw", "11223").toString(), kt);
+                String rsMain = http("POST", base + "/api/admin/owner/reset", new JSONObject().put("grant", OrderServer.newResetGrant()).put("pw", "11223").toString(), key);
+                String nl = http("POST", base + "/api/owner/login", new JSONObject().put("pw", "11223").toString(), null);
+                boolean newLogin = nl != null && nl.contains("\"owner\"");
+                check(rcode.matches("[2-9A-Z]{4}-[2-9A-Z]{4}") && rcBad != null && rcBad.startsWith("ERR 400") && rcOk != null && rcOk.contains("\"owner\"") && rcOk.contains("\"code\"")
+                        && rcAgain != null && rcAgain.startsWith("ERR 400") && rsNo != null && rsNo.startsWith("ERR 400") && rsSub != null && rsSub.startsWith("ERR 403")
+                        && rsMain != null && rsMain.contains("\"owner\"") && newLogin, "owner pw recover · reset " + rcode.length());
                 String subSales = http("GET", base + "/api/admin/sales", null, kt);
                 check(subSales != null && subSales.startsWith("ERR 401"), "sales need owner pw on sub too");
                 // 날이 바뀌면 지난 주문이 지워져도 매출 기록은 남는지(따로 만든 가게 파일로)

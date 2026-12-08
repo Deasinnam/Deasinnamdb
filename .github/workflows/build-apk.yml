@@ -2,7 +2,8 @@ name: Build 덜누름 테이블 APK
 
 on:
   push:
-    branches: [deolnureum-tableorder]
+    # preview-table-*: 관리자 확인용 미리보기. 사이트 받기 파일(tableorder-latest) · 버전별 릴리스는 건드리지 않고 tableorder-preview에만 올림
+    branches: [deolnureum-tableorder, 'preview-table-*']
   workflow_dispatch:
 
 permissions:
@@ -79,9 +80,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete tableorder-ci --yes --cleanup-tag || true
-          gh release create tableorder-ci $(ls tableorder-screen-*.png selftest-result.txt 2>/dev/null) --target "$GITHUB_SHA" --prerelease \
-            --title "덜누름 테이블 자동 점검 기록" --notes "빌드 ${{ github.run_number }}"
+          CI=tableorder-ci; [ "$GITHUB_REF" = refs/heads/deolnureum-tableorder ] || CI=tableorder-preview-ci
+          gh release delete $CI --yes --cleanup-tag || true
+          gh release create $CI $(ls tableorder-screen-*.png selftest-result.txt 2>/dev/null) --target "$GITHUB_SHA" --prerelease \
+            --title "덜누름 테이블 자동 점검 기록 (${GITHUB_REF_NAME})" --notes "빌드 ${{ github.run_number }}"
+
+      - name: 미리보기 APK 올리기 (tableorder-preview, 사이트에는 안 나감)
+        if: startsWith(github.ref, 'refs/heads/preview-table-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp DeolnureumTableOrder.apk DeolnureumTableOrder-preview.apk
+          gh release delete tableorder-preview --yes --cleanup-tag || true
+          gh release create tableorder-preview DeolnureumTableOrder-preview.apk --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "덜누름 테이블 미리보기 (${GITHUB_REF_NAME})" --notes "관리자 확인용 · 사이트에는 나가지 않아요. 빌드 ${{ github.run_number }} ($VARIANT)"
 
       - name: Releases에 APK 올리기
         if: github.ref == 'refs/heads/deolnureum-tableorder'

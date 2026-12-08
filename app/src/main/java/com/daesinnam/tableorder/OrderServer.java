@@ -50,6 +50,35 @@ final class OrderServer {
     private volatile long ownerLockUntil = 0;
     static final long OWNER_TTL = 12L * 3600 * 1000;
 
+    // 「비밀번호를 잊었어요」 → 이 기기 화면 잠금(지문 · PIN)을 확인하면 화면에 주는 한 번 쓰는 허가(5분)
+    private static String resetGrant = "";
+    private static long resetGrantUntil = 0;
+
+    static synchronized String newResetGrant() {
+        resetGrant = java.util.UUID.randomUUID().toString().replace("-", "");
+        resetGrantUntil = System.currentTimeMillis() + 5 * 60_000;
+        return resetGrant;
+    }
+
+    private static synchronized boolean useResetGrant(String g) {
+        boolean ok = g != null && !g.isEmpty() && !resetGrant.isEmpty() && System.currentTimeMillis() < resetGrantUntil
+                && java.security.MessageDigest.isEqual(g.getBytes(StandardCharsets.UTF_8), resetGrant.getBytes(StandardCharsets.UTF_8));
+        if (ok) { resetGrant = ""; resetGrantUntil = 0; }
+        return ok;
+    }
+
+    /** 복구 코드 확인(비밀번호와 같이 5번 틀리면 1분 잠금) */
+    private String ownerRecover(String code, String pw) throws org.json.JSONException {
+        long now = System.currentTimeMillis();
+        if (now < ownerLockUntil) throw new IllegalStateException("여러 번 틀렸어요. " + ((ownerLockUntil - now) / 1000 + 1) + "초 뒤에 다시 해 주세요");
+        if (!store.ownerCodeCheck(code)) {
+            if (++ownerFails >= 5) { ownerFails = 0; ownerLockUntil = now + 60_000; }
+            throw new IllegalArgumentException("복구 코드가 맞지 않아요");
+        }
+        ownerFails = 0;
+        return store.ownerRecover(code, pw);
+    }
+
     /** 관리자 비밀번호 확인(5번 틀리면 1분 잠금). 맞으면 열쇠, 아니면 예외 */
     String ownerLogin(String pw) {
         long now = System.currentTimeMillis();
@@ -206,7 +235,8 @@ final class OrderServer {
                             .put("error", store.ownerSet() ? "관리자 비밀번호를 넣어 주세요" : "메인 카운터 설정에서 관리자 비밀번호를 먼저 정해 주세요").toString()));
                     return;
                 }
-                boolean allowed = dev == null || books || ((a.equals("") || a.equals("/")) && "GET".equals(method));
+                boolean allowed = dev == null || books || ((a.equals("") || a.equals("/")) && "GET".equals(method))
+                        || (a.equals("/owner/recover") && "POST".equals(method)); // 사장님 휴대폰(서브)에서도 복구 코드로 다시 정하기
                 if (!allowed) { send(out, 403, "application/json", bytes("{\"ok\":false,\"error\":\"이 기기는 주문 보기 전용이에요. 처리 · 수정은 메인 카운터에서 해 주세요\"}")); return; }
                 if (a.equals("/image") && "POST".equals(method)) { // 메뉴 사진(화면에서 줄인 JPEG)
                     if (body.length < 100 || body.length > 3 * 1024 * 1024 || (body[0] & 0xff) != 0xFF || (body[1] & 0xff) != 0xD8) throw new IllegalArgumentException("사진을 읽지 못했습니다");
@@ -242,9 +272,29 @@ final class OrderServer {
                 if (a.equals("/purchase") && "POST".equals(method)) { json(out, new JSONObject().put("ok", true).put("purchase", store.purchase(b))); return; }
                 if (a.equals("/purchase/delete") && "POST".equals(method)) { store.deletePurchase(b.optString("id")); json(out, new JSONObject().put("ok", true)); return; }
                 if (a.equals("/owner") && "POST".equals(method)) { // 관리자 비밀번호 정하기 · 바꾸기(메인 전용). 바꾸면 다른 기기는 다시 넣어야 함
-                    store.ownerSetPw(b.optString("old"), b.optString("pw"));
+                    String code = store.ownerSetPw(b.optString("old"), b.optString("pw"));
                     ownerTokens.clear();
-                    json(out, new JSONObject().put("ok", true).put("owner", ownerLogin(b.optString("pw"))));
+                    json(out, new JSONObject().put("ok", true).put("owner", ownerLogin(b.optString("pw"))).put("code", code));
+                    return;
+                }
+                if (a.equals("/owner/code") && "POST".equals(method)) { // 복구 코드 새로 만들기(메인 전용, 지금 비밀번호 필요)
+                    long now = System.currentTimeMillis();
+                    if (now < ownerLockUntil) throw new IllegalStateException("여러 번 틀렸어요. " + ((ownerLockUntil - now) / 1000 + 1) + "초 뒤에 다시 해 주세요");
+                    if (store.ownerSet() && !store.ownerCheck(b.optString("pw")) && ++ownerFails >= 5) { ownerFails = 0; ownerLockUntil = now + 60_000; }
+                    json(out, new JSONObject().put("ok", true).put("code", store.ownerNewCode(b.optString("pw"))));
+                    return;
+                }
+                if (a.equals("/owner/recover") && "POST".equals(method)) { // 비밀번호를 잊었을 때: 복구 코드 → 새 비밀번호(새 복구 코드)
+                    String code = ownerRecover(b.optString("code"), b.optString("pw"));
+                    ownerTokens.clear();
+                    json(out, new JSONObject().put("ok", true).put("owner", ownerLogin(b.optString("pw"))).put("code", code));
+                    return;
+                }
+                if (a.equals("/owner/reset") && "POST".equals(method)) { // 비밀번호를 잊었을 때: 메인 카운터 기기의 화면 잠금 확인 → 새 비밀번호(새 복구 코드)
+                    if (!useResetGrant(b.optString("grant"))) throw new IllegalArgumentException("화면 잠금 확인이 끝났거나 시간이 지났어요. 다시 해 주세요");
+                    String code = store.ownerForceSet(b.optString("pw"));
+                    ownerTokens.clear();
+                    json(out, new JSONObject().put("ok", true).put("owner", ownerLogin(b.optString("pw"))).put("code", code));
                     return;
                 }
                 if (a.startsWith("/devices")) { // 메인 전용: 서브 기기 연결 코드 · 목록 · 끊기

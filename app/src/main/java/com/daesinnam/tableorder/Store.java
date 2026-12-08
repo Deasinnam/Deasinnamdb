@@ -89,6 +89,7 @@ final class Store {
         o.remove("purchases"); // 매입 · 관리자 비밀번호는 관리자 비밀번호를 아는 사람만(/api/admin/books)
         o.remove("owner");
         o.put("ownerSet", s.optJSONObject("owner") != null && !s.optJSONObject("owner").optString("hash").isEmpty());
+        o.put("ownerCode", s.optJSONObject("owner") != null && !s.optJSONObject("owner").optString("rhash").isEmpty());
         o.put("rev", rev);
         long sum = 0;
         int cnt = 0;
@@ -516,13 +517,83 @@ final class Store {
         return java.security.MessageDigest.isEqual(hash(o.optString("salt"), pw).getBytes(StandardCharsets.UTF_8), o.optString("hash").getBytes(StandardCharsets.UTF_8));
     }
 
-    /** 관리자 비밀번호 정하기 · 바꾸기. 이미 있으면 지금 비밀번호(old)가 맞아야 함 */
-    synchronized void ownerSetPw(String old, String pw) throws JSONException {
+    /** 관리자 비밀번호 정하기 · 바꾸기. 이미 있으면 지금 비밀번호(old)가 맞아야 함.
+     *  복구 코드가 아직 없으면 새로 만들어 돌려줌(한 번만 보여 줌), 있으면 그대로 두고 "" */
+    synchronized String ownerSetPw(String old, String pw) throws JSONException {
         if (ownerSet() && !ownerCheck(old)) throw new IllegalArgumentException("지금 쓰는 관리자 비밀번호가 맞지 않아요");
-        if (pw == null || !pw.matches("[0-9]{4,8}|.{6,32}")) throw new IllegalArgumentException("관리자 비밀번호는 숫자 4~8자리, 또는 글자 섞어 6자 이상으로 정해 주세요");
-        String salt = java.util.UUID.randomUUID().toString().replace("-", "");
-        s.put("owner", new JSONObject().put("salt", salt).put("hash", hash(salt, pw)).put("at", System.currentTimeMillis()));
+        checkPw(pw);
+        JSONObject prev = s.optJSONObject("owner");
+        JSONObject o = newOwner(pw);
+        String code = "";
+        if (prev != null && !prev.optString("rhash").isEmpty()) o.put("rsalt", prev.optString("rsalt")).put("rhash", prev.optString("rhash")).put("rat", prev.optLong("rat"));
+        else code = putCode(o);
+        s.put("owner", o);
         changed();
+        return code;
+    }
+
+    /** 복구 코드가 있는지(설정 화면 안내용) */
+    synchronized boolean ownerHasCode() {
+        JSONObject o = s.optJSONObject("owner");
+        return o != null && !o.optString("rhash").isEmpty();
+    }
+
+    /** 복구 코드 새로 만들기(지금 비밀번호 필요). 예전 코드는 더 이상 안 통함 */
+    synchronized String ownerNewCode(String pw) throws JSONException {
+        if (!ownerSet()) throw new IllegalArgumentException("관리자 비밀번호를 먼저 정해 주세요");
+        if (!ownerCheck(pw)) throw new IllegalArgumentException("관리자 비밀번호가 맞지 않아요");
+        String code = putCode(s.getJSONObject("owner"));
+        changed();
+        return code;
+    }
+
+    /** 복구 코드가 맞는지 */
+    synchronized boolean ownerCodeCheck(String code) {
+        JSONObject o = s.optJSONObject("owner");
+        String c = normCode(code);
+        if (o == null || o.optString("rhash").isEmpty() || c.length() != 8) return false;
+        return java.security.MessageDigest.isEqual(hash(o.optString("rsalt"), c).getBytes(StandardCharsets.UTF_8), o.optString("rhash").getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** 비밀번호를 잊었을 때: 복구 코드가 맞으면 새 비밀번호로. 쓴 복구 코드는 버리고 새 코드를 돌려줌 */
+    synchronized String ownerRecover(String code, String pw) throws JSONException {
+        if (!ownerCodeCheck(code)) throw new IllegalArgumentException("복구 코드가 맞지 않아요");
+        return ownerForceSet(pw);
+    }
+
+    /** 지금 비밀번호 없이 새로 정하기(복구 코드 · 이 기기 화면 잠금 확인을 거친 뒤에만 부름). 새 복구 코드를 돌려줌 */
+    synchronized String ownerForceSet(String pw) throws JSONException {
+        checkPw(pw);
+        JSONObject o = newOwner(pw);
+        String code = putCode(o);
+        s.put("owner", o);
+        changed();
+        return code;
+    }
+
+    private static void checkPw(String pw) {
+        if (pw == null || !pw.matches("[0-9]{4,8}|.{6,32}")) throw new IllegalArgumentException("관리자 비밀번호는 숫자 4~8자리, 또는 글자 섞어 6자 이상으로 정해 주세요");
+    }
+
+    private static JSONObject newOwner(String pw) throws JSONException {
+        String salt = java.util.UUID.randomUUID().toString().replace("-", "");
+        return new JSONObject().put("salt", salt).put("hash", hash(salt, pw)).put("at", System.currentTimeMillis());
+    }
+
+    // 헷갈리는 글자(0 · O · 1 · I · L)는 빼고 8자리: 「ABCD-2345」
+    private static final String CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+    private static String putCode(JSONObject o) throws JSONException {
+        java.security.SecureRandom r = new java.security.SecureRandom();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 8; i++) b.append(CODE_CHARS.charAt(r.nextInt(CODE_CHARS.length())));
+        String rsalt = java.util.UUID.randomUUID().toString().replace("-", "");
+        o.put("rsalt", rsalt).put("rhash", hash(rsalt, b.toString())).put("rat", System.currentTimeMillis());
+        return b.substring(0, 4) + "-" + b.substring(4);
+    }
+
+    static String normCode(String code) {
+        return code == null ? "" : code.toUpperCase(Locale.ROOT).replaceAll("[^0-9A-Z]", "");
     }
 
     // ---------- 매입(재료 · 물품 구입) ----------
