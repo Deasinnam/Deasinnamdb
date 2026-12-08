@@ -892,16 +892,16 @@ public class MainActivity extends Activity {
                 String co = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 6).put("pay", new JSONObject().put("discount", 1000)
                         .put("parts", new JSONArray().put(new JSONObject().put("m", "card").put("amount", 12000)).put(new JSONObject().put("m", "cash").put("amount", 7000)))
                         .put("inst", 3).put("received", 10000).put("cashReceipt", new JSONObject().put("kind", "income").put("no", "010-1234-5678")).put("memo", "단체").put("car", "12가3456")).toString(), key);
-                JSONObject cp = new JSONObject(co).getJSONObject("payment");
+                JSONObject payRec = new JSONObject(co).getJSONObject("payment");
                 JSONObject afterAd = new JSONObject(http("GET", base + "/api/admin", null, key));
                 JSONObject plist = new JSONObject(http("GET", base + "/api/admin/payments", null, key));
                 int qty6 = 0;
-                for (int i = 0; i < cp.getJSONArray("items").length(); i++) qty6 += cp.getJSONArray("items").getJSONObject(i).getInt("qty");
+                for (int i = 0; i < payRec.getJSONArray("items").length(); i++) qty6 += payRec.getJSONArray("items").getJSONObject(i).getInt("qty");
                 check(wrongSum != null && wrongSum.startsWith("ERR 400") && still6.getJSONArray("orders").length() == 2
-                        && cp.getLong("total") == 20000 && cp.getLong("paid") == 19000 && cp.getLong("change") == 3000 && cp.getInt("inst") == 3 && qty6 == 4 && cp.getJSONArray("items").length() == 2
-                        && "income".equals(cp.getJSONObject("cashReceipt").getString("kind")) && cp.getJSONArray("orders").length() == 2
+                        && payRec.getLong("total") == 20000 && payRec.getLong("paid") == 19000 && payRec.getLong("change") == 3000 && payRec.getInt("inst") == 3 && qty6 == 4 && payRec.getJSONArray("items").length() == 2
+                        && "income".equals(payRec.getJSONObject("cashReceipt").getString("kind")) && payRec.getJSONArray("orders").length() == 2
                         && afterAd.getLong("todaySales") == beforeSales + 19000 && !afterAd.has("payments")
-                        && plist.getJSONObject("methods").getLong("카드") == 12000 && plist.getJSONObject("methods").getLong("현금") == 7000, "checkout split · discount · change " + cp.getLong("paid"));
+                        && plist.getJSONObject("methods").getLong("카드") == 12000 && plist.getJSONObject("methods").getLong("현금") == 7000, "checkout split · discount · change " + payRec.getLong("paid"));
                 // 외상: 이름 없으면 막힘 → 외상 장부 → 받음 처리 · 서브 기기는 결제 기록을 못 봄
                 http("POST", base + "/api/order", "{\"table\":7,\"items\":[{\"id\":\"cake\",\"qty\":2}]}", null);
                 String noName = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 7).put("pay", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("m", "credit").put("amount", 13000)))).toString(), key);
