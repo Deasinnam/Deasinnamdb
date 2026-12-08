@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T16:20:35+09:00",
+ "updated": "2026-12-08T16:29:07+09:00",
  "apps": {
   "mypc": {
    "version": "1.0.1",
@@ -9,9 +9,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "pclauncher": {
-   "version": "0.8.3",
-   "date": "2026.12.04",
-   "note": "첫 공개 — 덜누름 PC 런처. 윈도우 11식 시작 메뉴 · 작업 표시줄, 앱 창 막대(최소화 · 나란히 · 창 · 닫기), 화면 분할 최대 3개, TV 무선 미러링과 송출 해상도(720p~4K), 키보드 연결 시 화면 자판 숨기기, Shizuku 연결 도우미",
+   "version": "0.8.4",
+   "date": "2026.12.08",
+   "note": "시작 메뉴 전원 단추에 [PC 런처에서 나가기] — 원래 태블릿 홈 화면으로 돌아가고, 앱 목록에서 다시 열면 PC 런처로 복귀. 바탕화면에 덜누름 사이트 바로가기",
    "page": "https://deolnureum.com/pclauncher/",
    "changes": "https://deolnureum.com/releases/"
   },

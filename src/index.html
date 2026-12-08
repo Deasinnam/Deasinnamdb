@@ -3314,13 +3314,14 @@ header.top nav a.nav-comm::after { opacity: .85; }
           <li><b>05</b><span>키보드 · 마우스: ⊞ 시작 · Alt+Tab · Alt+F4 · ⊞+방향키 창 배치, 실물 키보드가 붙으면 화면 자판 숨기기, Alt로 한/영</span></li>
           <li><b>06</b><span>파일 탐색기 · 빠른 설정 · 알림 센터 · 작업 보기 · 여러 데스크톱, 외부 모니터에는 따로 데스크톱</span></li>
           <li><b>07</b><span>배경화면 · 화면 크기(0.65~1.0) · 해상도 · 작업 표시줄 정렬을 내 태블릿에 맞게</span></li>
+          <li><b>08</b><span>언제든 나가기: 시작 메뉴 전원 단추 → <b>PC 런처에서 나가기</b>를 누르면 원래 태블릿 홈 화면으로. 앱 목록에서 다시 열면 PC 런처로 돌아와요</span></li>
         </ul>
         <div class="amp-cta"><span class="amp-soon">내려받기를 준비하고 있습니다</span></div>
         <div class="ap-fix"><a class="amp-btn ap-fix-btn" href="#post-install-guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>설치가 차단될 때 해결 방법 보기</a></div>
         <div class="ap-fb"><a class="amp-btn" href="#feedback" data-fb-app="덜누름 PC 런처">이 앱에 의견 보내기</a></div>
         <p class="ap-disc" role="note"><b>꼭 확인하세요</b>덜누름 PC 런처는 덜누름이 만든 앱으로 삼성전자 · Microsoft와 관계가 없습니다. 안드로이드가 다른 앱의 창을 다루는 것을 막아 두었기 때문에, 창 막대 · 창 옮기기 · 바로 닫기는 접근성 권한이나 Shizuku를 켜야 모두 동작합니다. 앱마다 창 크기 조절을 지원하지 않을 수 있고, 기기 제조사에 따라 일부 기능(무선 디스플레이, 자유 창)이 빠져 있을 수 있습니다.</p>
         <dl class="speed-req">
-          <div><dt>최신 버전</dt><dd>0.8.3 · 2026.12.04 — 첫 공개: 덜누름 PC 런처, 화면 분할 최대 3개, TV 무선 미러링 · 송출 해상도, Shizuku 연결 도우미</dd></div>
+          <div><dt>최신 버전</dt><dd>0.8.4 · 2026.12.08 — 전원 단추에서 PC 런처 나가기(원래 홈 화면으로), 바탕화면에 덜누름 사이트 바로가기 · 0.8.3: 첫 공개</dd></div>
           <div><dt>권장 기기</dt><dd>태블릿(8인치 이상) — 스마트폰보다 태블릿 권장</dd></div>
           <div><dt>필요한 것</dt><dd>안드로이드 10 이상 태블릿 · 블루투스 키보드와 마우스(권장) · TV 미러링은 화면 미러링(Miracast)을 지원하는 스마트 TV</dd></div>
           <div><dt>요금</dt><dd>무료 · 인터넷 권한이 없어 설정과 파일은 기기 밖으로 나가지 않습니다</dd></div>
@@ -5886,6 +5887,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
     "app-pclauncher":     { open: true,  min: 10, tag: "pclauncher-latest", file: "DeolnureumPCLauncher.apk", base: 0,
                      /* 버전별 내려받기: 새 버전을 내면 맨 위에 한 줄 추가 (릴리스 dex-v<버전>은 빌드가 자동으로 만듦) */
                      versions: [
+                       { v: "0.8.4", date: "2026.12.08", tag: "pclauncher-v0.8.4", file: "DeolnureumPCLauncher-0.8.4.apk", note: "시작 메뉴 전원 단추에 [PC 런처에서 나가기] — 원래 태블릿 홈 화면으로 돌아가고, 앱 목록에서 다시 열면 PC 런처로 복귀. 바탕화면에 덜누름 사이트 바로가기", kind: ["better"] },
                        { v: "0.8.3", date: "2026.12.04", tag: "pclauncher-v0.8.3", file: "DeolnureumPCLauncher-0.8.3.apk", note: "첫 공개 — 덜누름 PC 런처. 윈도우 11식 시작 메뉴 · 작업 표시줄, 앱 창 막대(최소화 · 나란히 · 창 · 닫기), 화면 분할 최대 3개, TV 무선 미러링과 송출 해상도(720p~4K), 키보드 연결 시 화면 자판 숨기기, Shizuku 연결 도우미", kind: ["new"] }
                      ] },
     "app-table":   { open: true,  min: 7, tag: "tableorder-latest", file: "DeolnureumTableOrder.apk", base: 0,
