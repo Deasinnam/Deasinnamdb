@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  IEUM_VERSION: v0.13.4
+  IEUM_VERSION: v0.13.9
   IEUM_UPSTREAM: pblsketch/ieumoffice
   # 아트크래프트 쪽은 덜누름 워크에서 고쳐 둔 버전으로 고정 (비우면 최신 릴리스). 올릴 때는 패치가 맞는지 확인하고 함께 바꿀 것
   PHOTO_PIN: v0.23.1

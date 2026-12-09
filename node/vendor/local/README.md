@@ -1,6 +1,6 @@
 # vendor/local
 
-- `@genoffice/agent-core/*.js`: IeumOffice v0.13.4 `packages/agent-core/src`의 하위 경로(package.json `exports`에서 `.` 빼고 전부:
+- `@genoffice/agent-core/*.js`: IeumOffice v0.13.9 `packages/agent-core/src`의 하위 경로(package.json `exports`에서 `.` 빼고 전부:
   `redact-core`, `redact-range`, `skill-mcp-refs`, `user-skill-names`, `skill-editors`, `mind-map`, `doubled-escapes`,
   `user-mcp/names`, `user-mcp/result`)를 esbuild로 CommonJS 변환한 것(Apache-2.0).
   ★ IeumOffice 버전을 올릴 때 원본 `packages/agent-core/package.json`의 exports가 늘었는지 꼭 확인하고 같이 다시 만들 것
@@ -10,7 +10,7 @@
 
 ## @genoffice/doc2docx.js (1.0.16)
 
-예전 워드(.doc · .dot, Word 97-2003)를 .docx 로 바꾸는 변환기. 이음오피스 v0.13.4 `packages/doc2docx`(Apache-2.0)를
+예전 워드(.doc · .dot, Word 97-2003)를 .docx 로 바꾸는 변환기. 이음오피스 v0.13.9 `packages/doc2docx`(Apache-2.0)를
 의존 패키지(`@genoffice/compound-file` · `@genoffice/docx-engine` · cfb · jszip · fast-xml-parser · utif2)와 함께
 esbuild 로 한 파일(CommonJS)로 묶은 것. host.js 가 워드 편집기 세션을 열 때 .doc 를 바꿔 `docs:consume-copy` 로 넘김.
 

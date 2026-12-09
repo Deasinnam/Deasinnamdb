@@ -8641,11 +8641,28 @@ var init_byte_stream = __esm({
   }
 });
 
+// node_modules/@genoffice/zip-gate/src/crc32.ts
+var TABLE2;
+var init_crc32 = __esm({
+  "node_modules/@genoffice/zip-gate/src/crc32.ts"() {
+    TABLE2 = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+  }
+});
+
 // node_modules/@genoffice/zip-gate/src/index.ts
 var DEFAULT_ZIP_LIMITS;
 var init_src6 = __esm({
   "node_modules/@genoffice/zip-gate/src/index.ts"() {
     init_byte_stream();
+    init_crc32();
     init_byte_stream();
     DEFAULT_ZIP_LIMITS = {
       maxParts: 1e4,
@@ -15408,7 +15425,7 @@ var require_inflate = __commonJS({
     var STORED = 14;
     var COPY_ = 15;
     var COPY = 16;
-    var TABLE2 = 17;
+    var TABLE3 = 17;
     var LENLENS = 18;
     var CODELENS = 19;
     var LEN_ = 20;
@@ -15996,7 +16013,7 @@ var require_inflate = __commonJS({
                   }
                   break;
                 case 2:
-                  state.mode = TABLE2;
+                  state.mode = TABLE3;
                   break;
                 case 3:
                   strm.msg = "invalid block type";
@@ -16054,7 +16071,7 @@ var require_inflate = __commonJS({
               }
               state.mode = TYPE;
               break;
-            case TABLE2:
+            case TABLE3:
               while (bits < 14) {
                 if (have === 0) {
                   break inf_leave;
@@ -18408,7 +18425,7 @@ var require_lib3 = __commonJS({
 
 // node_modules/@genoffice/pptx-engine/src/crc32.ts
 var CRC_TABLE;
-var init_crc32 = __esm({
+var init_crc322 = __esm({
   "node_modules/@genoffice/pptx-engine/src/crc32.ts"() {
     CRC_TABLE = (() => {
       const t = new Int32Array(256);
@@ -18433,7 +18450,7 @@ var init_xml_utils2 = __esm({
 // node_modules/@genoffice/pptx-engine/src/chart-workbook.ts
 var init_chart_workbook = __esm({
   "node_modules/@genoffice/pptx-engine/src/chart-workbook.ts"() {
-    init_crc32();
+    init_crc322();
     init_xml_utils2();
   }
 });
