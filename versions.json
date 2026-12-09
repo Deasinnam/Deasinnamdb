@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T16:47:55+09:00",
+ "updated": "2026-12-10T03:02:49+09:00",
  "apps": {
   "mypc": {
    "version": "1.0.1",
@@ -44,9 +44,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "work": {
-   "version": "1.0.16",
-   "date": "2026.12.08",
-   "note": "오류 고침: 예전 워드(.doc · .dot, Word 97-2003) 파일을 열면 \\",
+   "version": "1.0.17",
+   "date": "2026.12.10",
+   "note": "문서 편집을 이음오피스 최신판 v0.13.9로: 워드 · 한글 · 마크다운 창 나누기, 워드 세로 눈금자, 엑셀 마지막 셀에서 다시 열기 · 슬라이서, PDF 직선 주석 · 그림을 페이지로 넣기, 마인드맵 ThinkWise 가져오기. 엑셀 보기 모드 · 엑셀/CSV/XLS · .doc 열기 · Ctrl + 휠 · 한국어 화면 등 덜누름 최적화와 오류 수정은 그대로",
    "page": "https://deolnureum.com/work/",
    "changes": "https://deolnureum.com/releases/"
   },
