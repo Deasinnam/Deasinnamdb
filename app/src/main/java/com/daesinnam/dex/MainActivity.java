@@ -201,6 +201,34 @@ public class MainActivity extends Activity {
         if (!selftest) WindowBarService.sync(this);
         if (!selftest) worker.submit(() -> Kbd.apply(this)); // 키보드 덮개가 붙어 있으면 화면 자판 숨기기
         if (!selftest) comeBack();
+        if (!selftest) ensureHome(false);
+    }
+
+    // ───────── 나가기 전까지 PC 런처 유지: 기본 홈 앱으로 ─────────
+    private static boolean askedHomeOnce;
+    private static final int REQ_HOME = 11;
+
+    /** 나가지 않았는데 기본 홈 앱이 아니면: Shizuku가 있으면 조용히 바꾸고, 없으면 안드로이드의 "기본 홈 앱" 창을 (앱을 켤 때 한 번) 띄움 */
+    void ensureHome(boolean force) {
+        if (prefs == null || prefs.getBoolean(PREF_EXITED, false) || displayId() != Display.DEFAULT_DISPLAY) return;
+        if (!force && !prefs.getBoolean("stayInLauncher", true)) return;
+        if (isDefaultHome()) return;
+        if (Shizu.granted() && !force) {
+            worker.submit(() -> Shizu.run("cmd package set-home-activity " + getPackageName() + "/" + getPackageName() + ".Home", 3000));
+            return;
+        }
+        if (askedHomeOnce && !force) return;
+        askedHomeOnce = true;
+        try {
+            android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+            if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), REQ_HOME);
+                return;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "role home", e);
+        }
+        if (force) open(new Intent(Settings.ACTION_HOME_SETTINGS));
     }
 
     // ───────── PC 런처에서 나가기 · 다시 들어오기 ─────────
@@ -237,7 +265,7 @@ public class MainActivity extends Activity {
         if (Shizu.granted()) {
             worker.submit(() -> Shizu.run("cmd package set-home-activity " + getPackageName() + "/" + getPackageName() + ".Home", 3000));
             push("home:back");
-        } else push("home:ask");
+        } else askedHomeOnce = false; // 이어서 ensureHome이 "기본 홈 앱" 창을 띄움
     }
 
     @Override
@@ -310,7 +338,8 @@ public class MainActivity extends Activity {
         List<android.content.pm.LauncherActivityInfo> list = la.getActivityList(null, android.os.Process.myUserHandle());
         List<JSONObject> out = new ArrayList<>();
         for (android.content.pm.LauncherActivityInfo a : list) {
-            if (a.getComponentName().getPackageName().equals(getPackageName())) continue;
+            // PC 런처 자신은 빼고, 안에 넣은 "내 컴퓨터"는 보여 줌
+            if (a.getComponentName().getPackageName().equals(getPackageName()) && !a.getComponentName().getClassName().equals(MyPcActivity.class.getName())) continue;
             JSONObject o = new JSONObject();
             o.put("label", String.valueOf(a.getLabel()));
             o.put("pkg", a.getComponentName().getPackageName());
@@ -374,6 +403,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_HOME) { // 기본 홈 앱 창에서 돌아옴
+            push(isDefaultHome() ? "home:set" : "home:notset");
+            return;
+        }
         if (req == REQ_WALL) {
             if (res == RESULT_OK && data != null && data.getData() != null) saveWall(data.getData());
             else push("wall:cancel");
@@ -501,11 +534,17 @@ public class MainActivity extends Activity {
      * where: "here"(이 화면) · "other"(다른 화면 = 외부 모니터 또는 태블릿)
      */
     private JSONObject launch(String pkg, String cls, String mode, String where, double taskbarCss) throws JSONException {
+        return launch(pkg, cls, mode, where, taskbarCss, null);
+    }
+
+    /** extraPath: 내 컴퓨터를 이 폴더로 열기 ("down" · "recent" · /storage/… 경로) */
+    private JSONObject launch(String pkg, String cls, String mode, String where, double taskbarCss, String extraPath) throws JSONException {
         int target = "other".equals(where) ? otherDisplay() : displayId();
         if (target < 0) target = displayId();
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(new ComponentName(pkg, cls))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        if (extraPath != null && !extraPath.isEmpty()) i.putExtra("mypc.path", extraPath);
         if (target != displayId()) i.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK); // 다른 화면에 새 창으로
         JSONObject r = new JSONObject().put("mode", mode).put("display", target).put("freeform", freeformOn());
         Bundle opts = null;
@@ -601,10 +640,11 @@ public class MainActivity extends Activity {
             homes.add(r.activityInfo.packageName);
         PackageManager pm = getPackageManager();
         for (TaskParser.T t : all) {
-            if (t.pkg == null || t.pkg.equals(getPackageName()) || homes.contains(t.pkg) || t.pkg.equals("com.android.systemui")) continue;
+            boolean myPc = getPackageName().equals(t.pkg) && t.cls != null && t.cls.endsWith(".MyPcActivity");
+            if (t.pkg == null || (!myPc && (t.pkg.equals(getPackageName()) || homes.contains(t.pkg))) || t.pkg.equals("com.android.systemui")) continue;
             if (t.display >= 0 && t.display != displayId()) continue;
             String label = t.pkg;
-            try { label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(t.pkg, 0))); } catch (Exception ignored) { }
+            try { label = myPc ? getString(R.string.mypc_name) : String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(t.pkg, 0))); } catch (Exception ignored) { }
             a.put(new JSONObject().put("task", t.task).put("pkg", t.pkg).put("cls", t.cls).put("label", label).put("visible", t.visible)
                     .put("bounds", t.l + "," + t.t + "," + t.r + "," + t.b));
         }
@@ -722,6 +762,12 @@ public class MainActivity extends Activity {
             if (Math.abs(tb - lastTbCss) > 0.5) { lastTbCss = tb; main.post(MainActivity.this::saveWork); }
             try { return MainActivity.this.launch(pkg, cls, mode, where, tb).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
         }
+        /** 내 컴퓨터 창 열기 (⊞+E · 파일 탐색기 · 바탕화면 아이콘). path: "" · "down" · "recent" · 폴더 경로 */
+        @JavascriptInterface public String openMyPc(String path, String mode, double tb) {
+            prefs.edit().putString("lastLaunch", getPackageName()).putBoolean("dexFront", false).apply();
+            try { return MainActivity.this.launch(getPackageName(), MyPcActivity.class.getName(), mode == null || mode.isEmpty() ? "window" : mode, "here", tb, path).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
+        }
+        @JavascriptInterface public String myPcKey() { return getPackageName() + "/" + MyPcActivity.class.getName(); }
         @JavascriptInterface public void tasks(String id) { async(id, MainActivity.this::tasks); }
         @JavascriptInterface public void taskAction(String id, int task, String action, double tb) { async(id, () -> MainActivity.this.taskAction(task, action, tb)); }
         @JavascriptInterface public void setting(String id, String key, boolean on) { async(id, () -> setSetting(key, on)); }
@@ -807,8 +853,14 @@ public class MainActivity extends Activity {
         }
         // ───── 윈도우처럼: 열린 앱 · 전원 · 파일 · 알림 · 빠른 설정 ─────
         @JavascriptInterface public String visibleApps() {
-            try { return new JSONObject().put("a11y", DexA11yService.instance != null).put("top", DexA11yService.topPkg == null ? JSONObject.NULL : DexA11yService.topPkg)
-                    .put("list", new JSONArray(DexA11yService.visible)).toString(); } catch (JSONException e) { return "{}"; }
+            // 내 컴퓨터 창(KEY)은 화면 쪽에서 PC 런처 꾸러미 이름으로 찾으므로 바꿔서 넘김
+            try {
+                String top = DexA11yService.topPkg;
+                if (MyPcActivity.KEY.equals(top)) top = getPackageName();
+                JSONArray l = new JSONArray();
+                for (String v : DexA11yService.visible) l.put(MyPcActivity.KEY.equals(v) ? getPackageName() : v);
+                return new JSONObject().put("a11y", DexA11yService.instance != null).put("top", top == null ? JSONObject.NULL : top).put("list", l).toString();
+            } catch (JSONException e) { return "{}"; }
         }
         @JavascriptInterface public boolean global(String what) { return Win.global(what); }
         @JavascriptInterface public boolean hardKeyboard() { return hasHardKeyboard(); }
@@ -951,6 +1003,7 @@ public class MainActivity extends Activity {
             if (u == null || !(u.startsWith("https://") || u.startsWith("http://"))) return;
             main.post(() -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(u))));
         }
+        @JavascriptInterface public void askHome() { main.post(() -> ensureHome(true)); }
         @JavascriptInterface public void openHomeSettings() { main.post(() -> open(new Intent(Settings.ACTION_HOME_SETTINGS))); }
         @JavascriptInterface public void openSettings() { main.post(() -> open(new Intent(Settings.ACTION_SETTINGS))); }
         @JavascriptInterface public void appInfo(String pkg) { main.post(() -> open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)))); }

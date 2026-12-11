@@ -75,6 +75,9 @@
     apps = A ? J(A.apps(), []) : [];
     byKey = {}; apps.forEach(function (a) { byKey[key(a)] = a; });
     pins.bar = load("pinsBar", null) || defaults(6);
+    // 내 컴퓨터를 작업 표시줄 맨 앞에 한 번 넣음 (빼면 다시 안 생김)
+    var myk = A && A.myPcKey ? A.myPcKey() : null;
+    if (myk && byKey[myk] && !load("mypcBar", false)) { if (pins.bar.indexOf(myk) < 0) pins.bar.unshift(myk); save("pinsBar", pins.bar); save("mypcBar", true); }
     pins.desk = load("pinsDesk", null) || defaults(10);
     pins.bar = pins.bar.filter(function (k) { return byKey[k]; });
     pins.desk = pins.desk.filter(function (k) { return byKey[k]; });
@@ -658,7 +661,7 @@
   /* ───────── win.js(윈도우처럼)에 내부 기능 열어 주기 ───────── */
   window.DX = {
     A: A, $: $, J: J, esc: esc, icon: icon, key: key, load: load, save: save, call: call, toast: toast, menu: menu, log: log,
-    openApp: openApp, appMenu: appMenu, renderDesk: renderDesk, renderBar: renderBar, renderDrawer: renderDrawer, toggleDrawer: toggleDrawer,
+    openApp: openApp, appMenu: appMenu, barPx: barPx, renderDesk: renderDesk, renderBar: renderBar, renderDrawer: renderDrawer, toggleDrawer: toggleDrawer,
     closeAll: closeAll, openSetup: openSetup, renderSetup: function () { if (A) info = J(A.info(), info); renderSetup(); }, setWall: setWall, pickPhoto: pickPhoto, pollTasks: pollTasks, others: others,
     get info() { return info; }, get apps() { return apps; }, get byKey() { return byKey; }, get pins() { return pins; }, get running() { return running; },
     get zoom() { return zoom; }, get wall() { return wall; },
@@ -717,6 +720,8 @@
                   A.barTest([bb[0] + sh, bb[1], bb[2] + sh, bb[3]].join(" "));
                 }
                 var t = await call("tasks"); log("TASKS " + JSON.stringify(t));
+                var myk = A && A.myPcKey ? A.myPcKey() : "";
+                log((myk && byKey[myk] && pins.bar.indexOf(myk) >= 0 && document.querySelector('#icons [data-k="' + myk + '"]') ? "PASS" : "FAIL") + " mypc pinned key=" + myk + " bar=" + pins.bar.slice(0, 3).join());
                 setTimeout(function () { log("DONE"); }, 3000);
               }, 4000);
             }, 2500);

@@ -131,6 +131,7 @@ public class WindowBarService extends Service {
                 // 가벼운 방식: 맨 앞 앱 = 사용 정보(허용 시) 또는 런처에서 마지막으로 연 앱
                 android.content.SharedPreferences pr = getSharedPreferences("dex", MODE_PRIVATE);
                 String pkg = usageOk(this) ? usageTop() : (pr.getBoolean("dexFront", true) ? null : pr.getString("lastLaunch", null));
+                if (getPackageName().equals(pkg) && MyPcActivity.shown > 0) pkg = MyPcActivity.KEY; // 맨 앞이 내 컴퓨터 창
                 if (pkg != null && !WindowBar.isHome(this, pkg) && !pkg.equals("com.android.systemui")) {
                     Point real = new Point();
                     getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(real);
@@ -148,6 +149,7 @@ public class WindowBarService extends Service {
                 getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(real);
                 for (TaskParser.T t : all) {
                     if (t.display > 0 || !t.visible || !t.hasBounds) continue;
+                    if (getPackageName().equals(t.pkg) && t.cls != null && t.cls.endsWith(".MyPcActivity")) t.pkg = MyPcActivity.KEY;
                     boolean full = t.l <= 0 && t.t <= 0 && t.r >= real.x && t.b >= real.y;
                     if (WindowBar.isHome(this, t.pkg)) {
                         if (full) break; // 맨 앞이 바탕화면

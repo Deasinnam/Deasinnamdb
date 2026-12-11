@@ -48,6 +48,12 @@
 
   /* ───────── 키보드 단축키 · 시스템 신호 ───────── */
   WIN.event = function (e) {
+    if (e === "home:set") { D.toast("기본 홈 앱을 PC 런처로 바꿨어요 · 나가기 전까지 PC 런처가 떠요"); D.renderSetup(); return true; }
+    if (e === "home:notset") {
+      ask({ title: "기본 홈 앱이 바뀌지 않았어요", ok: "기본 홈 앱 설정 열기", text: "이대로면 홈 단추를 누를 때 원래 홈 화면이 떠요.<br>" + (info().a11y ? "접근성이 켜져 있어 원래 홈이 떠도 PC 런처로 바로 돌아와요." : "<b>기본 홈 앱</b>에서 <b>덜누름 PC 런처</b>를 고르거나, 런처 설정에서 <b>접근성</b>을 켜 주세요.") })
+        .then(function (v) { if (v != null) A.openHomeSettings(); });
+      return true;
+    }
     if (e === "home:back") { D.toast("PC 런처로 돌아왔어요 · 홈 단추를 눌러도 PC 런처가 떠요"); return true; }
     if (e === "home:ask") {
       ask({ title: "PC 런처로 돌아왔어요", ok: "기본 홈 앱 고르기", text: "홈 단추를 눌렀을 때도 PC 런처가 뜨게 하려면 <b>기본 홈 앱</b>에서 <b>덜누름 PC 런처</b>를 골라 주세요." })
@@ -261,6 +267,12 @@
   var LINK_ICON = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#5468ff"/><circle cx="48" cy="48" r="26" fill="none" stroke="#fff" stroke-width="5"/><ellipse cx="48" cy="48" rx="11" ry="26" fill="none" stroke="#fff" stroke-width="4"/><path d="M22 48h52M27 35h42M27 61h42" stroke="#fff" stroke-width="4"/></svg>');
   var items = load("deskItems", null);
   if (!items) items = D.pins.desk.map(function (k) { return { t: "a", k: k }; });
+  // 내 컴퓨터는 한 번만 맨 앞에 넣음 (지우면 다시 안 생김)
+  var MYPC = A && A.myPcKey ? A.myPcKey() : "com.daesinnam.dex/com.daesinnam.dex.MyPcActivity";
+  if (!load("mypcLink", false)) {
+    if (!items.some(function (it) { return it.t === "a" && it.k === MYPC; })) items.unshift({ t: "a", k: MYPC });
+    save("mypcLink", true); save("deskItems", items);
+  }
   // 덜누름 사이트 바로가기는 한 번만 넣음 (지우면 다시 안 생김)
   if (!load("siteLink", false)) { items.push(JSON.parse(JSON.stringify(SITE))); save("siteLink", true); save("deskItems", items); }
   function saveItems() { save("deskItems", items); }
@@ -324,7 +336,7 @@
         saveItems(); WIN.renderDesk();
       } },
       { t: "빈칸 없이 자동 정렬", ic: "▦", fn: function () { items.forEach(function (it) { it.c = it.r = null; }); saveItems(); WIN.renderDesk(); } },
-      { t: "파일 탐색기 열기", ic: "📂", fn: function () { openFx(); } },
+      { t: "내 컴퓨터 열기", ic: "💻", fn: function () { openFx(); } },
       "-"
     ];
   };
@@ -585,7 +597,20 @@
   function when(t) { var d = new Date(t); return d.toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" }) + " " + d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }); }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
 
+  /** 파일 탐색기 = 내 컴퓨터 창 (PC 런처 안에 넣은 덜누름 내 컴퓨터). 안드로이드가 없는 미리보기에서는 예전 탐색기 */
   function openFx(path) {
+    if (A && A.openMyPc) {
+      D.closeAll();
+      var a = D.byKey[MYPC];
+      if (!path && a) { D.openApp(a); return; }
+      var r = J(A.openMyPc(path || "", D.info.freeform ? "window" : "full", D.barPx()), {});
+      D.log("LAUNCH " + MYPC + " " + JSON.stringify(r));
+      if (r && r.ok === false) D.toast("내 컴퓨터를 열지 못했어요");
+      return;
+    }
+    openFxOld(path);
+  }
+  function openFxOld(path) {
     D.closeAll();
     $("fx").hidden = false;
     renderSide();
@@ -1109,16 +1134,22 @@
       return '<tr><td>' + (ok ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') + "</td><td><b>" + name + '</b><br><span class="small dim">' + what + "</span></td><td>" + (ok ? "" : '<button type="button" class="btn" data-w="' + btn + '">허용</button>') + "</td></tr>";
     };
     var sc = A ? A.getPref("shortcuts", true) : true;
-    return '<div class="card" id="winCard"><div class="row"><h3>윈도우 노트북처럼 쓰기</h3></div>' +
+    var stay = A ? A.getPref("stayInLauncher", true) : true;
+    return '<div class="card" id="stayCard"><div class="row"><h3>나가기 전까지 PC 런처 유지</h3></div>' +
+      '<p class="small dim">전원 메뉴의 <b>PC 런처에서 나가기</b>를 누르기 전까지는 원래 태블릿 홈 화면으로 넘어가지 않아요. 홈 단추를 눌러도, 앱을 닫아도 PC 런처로 돌아와요.</p><table class="keys">' +
+      row(i.defaultHome, "기본 홈 앱: 덜누름 PC 런처", "홈 단추를 누르면 PC 런처가 떠요", "home") +
+      row(i.a11y, "접근성: 원래 홈 화면이 뜨면 되돌리기", "기본 홈 앱을 못 바꾸는 태블릿에서도 원래 홈이 뜨면 바로 PC 런처로 돌아와요", "a11y") + "</table>" +
+      '<div class="btns" style="margin-top:8px"><span class="state ' + (stay ? "ok\">켜짐" : "no\">꺼짐") + '</span><button type="button" class="btn" data-w="stay">' + (stay ? "유지 끄기" : "유지 켜기") + '</button></div></div>' +
+      '<div class="card" id="winCard"><div class="row"><h3>윈도우 노트북처럼 쓰기</h3></div>' +
       '<table class="keys">' +
       row(i.a11y, "접근성: 덜누름 PC 런처 창 막대", "키보드 단축키 · 앱 창 막대 · 화면 잠금 · 전원 메뉴", "a11y") +
       (!i.a11y && shz() ? '<tr><td></td><td><span class="small dim">접근성 화면에서 \'앱의 액세스가 거부됨\'이 뜨면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="a11yShz">Shizuku로 켜기</button></td></tr>' : "") +
-      row(f.access, "모든 파일 접근", "파일 탐색기 (윈도우 키+E)", "files") +
+      row(f.access, "모든 파일 접근", "내 컴퓨터 (윈도우 키+E) · 압축 만들기 · 풀기", "files") +
       row(n.access, "알림 접근", "알림 센터 · 방해 금지", "noti") +
       (!n.access && shz() ? '<tr><td></td><td><span class="small dim">\'제한된 설정으로 제어됨\'이라 못 켜면 이 단추로 켜세요.</span></td><td><button type="button" class="btn primary" data-w="notiShz">Shizuku로 켜기</button></td></tr>' : "") +
       row(q.canWrite, "시스템 설정 수정", "빠른 설정의 밝기 · 자동 회전", "write") + "</table>" +
       '<p style="margin-top:12px"><b>키보드 단축키</b> (블루투스 · USB 키보드)</p><table class="keys">' +
-      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "파일 탐색기"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "런처 설정"]]
+      [["⊞ 윈도우 키", "시작 메뉴"], ["⊞+D", "바탕화면 보기 / 되돌리기"], ["⊞+E", "내 컴퓨터"], ["⊞+A / ⊞+N", "빠른 설정 / 알림 센터"], ["⊞+← → ↑ ↓", "창 왼쪽 · 오른쪽 · 최대 · 최소화 (없으면 나란히 보기)"], ["⊞+Z", "창 배치 고르기 (Shizuku)"], ["⊞+Ctrl+← →", "데스크톱 바꾸기"], ["⊞+Tab · Alt+Tab", "최근 앱"], ["Alt+F4", "창 닫기"], ["Alt (혼자)", "한/영 바꾸기"], ["Enter / Shift+Enter", "카카오톡 보내기 / 줄 바꿈"], ["Ctrl+Shift+Esc", "작업 보기 (열린 앱)"], ["⊞+L", "화면 잠금"], ["⊞+Shift+S · PrtSc", "화면 캡처"], ["⊞+I", "런처 설정"]]
         .map(function (r) { return "<tr><td><kbd>" + r[0] + "</kbd></td><td>" + r[1] + "</td></tr>"; }).join("") + "</table>" +
       '<div class="btns" style="margin-top:10px"><button type="button" class="btn" data-w="sc">' + (sc ? "단축키 끄기" : "단축키 켜기") + "</button></div>" +
       '<p style="margin-top:12px"><b>Alt 키로 한/영 바꾸기</b> ' + (i.altHan !== false ? '<span class="state ok">켜짐</span>' : '<span class="state no">꺼짐</span>') +
@@ -1140,6 +1171,8 @@
     var b = e.target.closest("[data-w]"); if (!b || !A) return;
     var w = b.getAttribute("data-w");
     if (w === "sc") { A.setPref("shortcuts", !A.getPref("shortcuts", true)); D.renderSetup(); return; }
+    if (w === "home") { A.askHome(); return; }
+    if (w === "stay") { var st = !A.getPref("stayInLauncher", true); A.setPref("stayInLauncher", st); D.toast(st ? "나가기 전까지 PC 런처를 유지해요" : "유지를 껐어요 · 홈 단추로 원래 홈에 갈 수 있어요"); D.renderSetup(); return; }
     if (w === "notiShz") {
       D.call("notiViaShizuku").then(function (r) {
         D.toast(r && r.ok ? "알림 접근을 켰어요" : "켜지 못했어요 · Shizuku가 켜져 있는지 확인해 주세요");

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mypc_name">내 컴퓨터</string>
+    <!-- 내 컴퓨터 창 (덜누름 내 컴퓨터를 PC 런처 안에 넣은 것) -->
+    <style name="MyPcTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mypc_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="mypc_bg">#FBFBFB</color>
+</resources>

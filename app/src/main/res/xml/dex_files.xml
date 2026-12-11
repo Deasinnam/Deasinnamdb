@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 파일을 다른 앱으로 열거나 공유할 때 넘겨주는 위치 (내장 저장공간 · SD 카드 · USB) -->
 <paths>
     <external-path name="storage" path="." />
+    <root-path name="vol" path="storage" />
 </paths>

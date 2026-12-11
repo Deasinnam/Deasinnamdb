@@ -359,6 +359,7 @@ final class WindowBar {
     }
 
     private String label(String pkg) {
+        if (MyPcActivity.KEY.equals(pkg)) return ctx.getString(R.string.mypc_name);
         try {
             ApplicationInfo ai = ctx.getPackageManager().getApplicationInfo(pkg, 0);
             return ctx.getPackageManager().getApplicationLabel(ai).toString();
@@ -423,6 +424,7 @@ final class WindowBar {
                 return;
             }
             case "close": {
+                if (MyPcActivity.KEY.equals(t.pkg)) { hide(); MyPcActivity.closeNow(); later(); return; } // 내 컴퓨터는 PC 런처 안의 창이라 바로 닫음
                 if (Shizu.granted()) {
                     hide();
                     busy = true;
@@ -459,7 +461,7 @@ final class WindowBar {
 
     /** 같은 앱을 창 / 전체 화면 방식으로 다시 띄워 보기 (자유 창이 켜진 기기) */
     private void relaunch(String pkg, boolean window) {
-        Intent i = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+        Intent i = MyPcActivity.KEY.equals(pkg) ? new Intent(ctx, MyPcActivity.class) : ctx.getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) return;
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Bundle opts;
@@ -517,6 +519,10 @@ final class WindowBar {
     static int taskOf(String pkg) {
         List<TaskParser.T> all = TaskParser.stackList(Shizu.run("am stack list", 1500));
         if (all.isEmpty()) all = TaskParser.dumpsys(Shizu.run("dumpsys activity activities", 2500));
+        if (MyPcActivity.KEY.equals(pkg)) { // 내 컴퓨터 창: 같은 앱(PC 런처) 안의 다른 작업
+            for (TaskParser.T t : all) if (t.cls != null && t.cls.endsWith(".MyPcActivity")) return t.task;
+            return -1;
+        }
         for (TaskParser.T t : all) if (pkg.equals(t.pkg) && t.visible) return t.task;
         for (TaskParser.T t : all) if (pkg.equals(t.pkg)) return t.task;
         return -1;

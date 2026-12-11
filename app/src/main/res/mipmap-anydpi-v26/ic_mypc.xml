@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 컴퓨터 아이콘: 덜누름 내 컴퓨터 앱과 같은 그림 -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_mypc_full" />
+    <foreground android:drawable="@drawable/ic_mypc_none" />
+    <monochrome android:drawable="@drawable/ic_mypc_fg" />
+</adaptive-icon>

@@ -8,8 +8,8 @@ android {
         applicationId 'com.daesinnam.dex'
         minSdk 29          // 외부 모니터 데스크톱(보조 디스플레이 홈)은 안드로이드 10부터
         targetSdk 35
-        versionCode 23
-        versionName "0.8.4"
+        versionCode 24
+        versionName "0.8.5"
     }
 
     buildFeatures { buildConfig true }
@@ -53,4 +53,7 @@ dependencies {
     implementation 'dev.rikka.shizuku:provider:13.1.5'
     // 파일 탐색기에서 파일을 다른 앱으로 열기 (FileProvider)
     implementation 'androidx.core:core:1.13.1'
+    // 내 컴퓨터 창(덜누름 내 컴퓨터를 넣은 것): 화면 ↔ 앱 메시지, 화면 파일 내주기
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.activity:activity:1.9.3'
 }

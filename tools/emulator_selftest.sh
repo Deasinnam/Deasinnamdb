@@ -58,6 +58,33 @@ CLK=$(adb shell cmd package resolve-activity --brief -c android.intent.category.
 adb shell am start --windowingMode 5 -n "$CLK" >/dev/null 2>&1; sleep 3; shot a11y-window
 adb shell am force-stop com.google.android.deskclock; sleep 1
 adb shell am start --windowingMode 1 -n "$CLK" >/dev/null 2>&1; sleep 4; shot a11y-full
+# 내 컴퓨터 (PC 런처 안에 넣은 덜누름 내 컴퓨터): 자동 점검 + 압축 만들기 · 풀기
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
+adb shell am start --windowingMode 5 -n $PKG/.MyPcActivity --ez pc.selftest true >/dev/null 2>&1
+for i in $(seq 1 50); do
+  sleep 1.5
+  P=$(timeout 15 adb logcat -d -s PC_SELFTEST:I)
+  for s in HOME LIST; do
+    f=dex-screen-mypc-$(echo $s | tr A-Z a-z).png
+    if echo "$P" | grep -q "SHOT-$s" && [ ! -f "$f" ]; then sleep 0.8; shot mypc-$(echo $s | tr A-Z a-z); fi
+  done
+  echo "$P" | grep -q "DONE" && break
+done
+timeout 15 adb logcat -d -s PC_SELFTEST:I MyPcConsole:* > logcat-mypc.txt
+adb shell am force-stop com.google.android.deskclock
+sleep 2
+adb shell am start --windowingMode 5 -n $PKG/.MyPcActivity >/dev/null 2>&1; sleep 4; shot mypc-window
+# 나가기 전까지 PC 런처 유지: 원래 홈 앱을 기본으로 바꾸고 홈 단추 → PC 런처로 돌아와야 함
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 4
+OTHER=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | grep '/' | grep -v "$PKG\|com.android.settings" | sed 's/^ *//' | head -1)
+echo "OTHER HOME: $OTHER" >> guard.txt
+if [ -n "$OTHER" ]; then
+  adb shell cmd package set-home-activity "$OTHER" >> guard.txt 2>&1; sleep 2
+  adb shell input keyevent KEYCODE_HOME; sleep 5
+  timeout 15 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|ResumedActivity:" | head -4 >> guard.txt
+  shot guard
+  adb shell cmd package set-home-activity $PKG/.Home >/dev/null 2>&1
+fi
 timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
 timeout 20 adb logcat -d -b crash > crash.txt 2>/dev/null
 timeout 20 adb shell dumpsys activity activities > activities.txt 2>/dev/null
@@ -82,6 +109,13 @@ grep -q "A11Y-BAR full=true" logcat-dex.txt && log "PASS 접근성 막대: 전�
 grep -q "A11Y-BAR full=false" logcat-dex.txt && log "PASS 접근성 막대: 창 위에 뜸" || log "WARN 접근성 막대: 창 위 막대 확인 못 함"
 grep 'A11Y-TOP' logcat-dex.txt | tail -4 | sed 's/.*DEX_SELFTEST: /INFO /' | tee -a selftest-result.txt
 grep 'BAR-' logcat-dex.txt | sed 's/.*DEX_SELFTEST: /INFO /' | tee -a selftest-result.txt
+grep -o '[A-Z]* mypc pinned.*' logcat-dex.txt | head -1 | cut -c1-200 | tee -a selftest-result.txt
+grep -oE '(PASS|FAIL) pc .*' logcat-mypc.txt | cut -c1-260 | sed -E 's/^(PASS|FAIL) pc /\1 [내 컴퓨터] /' | tee -a selftest-result.txt
+grep -q "PC_SELFTEST.*DONE" logcat-mypc.txt && log "PASS 내 컴퓨터 점검 끝까지" || log "FAIL 내 컴퓨터 점검이 끝나지 않음"
+grep -q "errors=0" logcat-mypc.txt && log "PASS 내 컴퓨터 화면 오류 없음" || log "FAIL 내 컴퓨터 화면 오류 $(grep -o 'errors=.*' logcat-mypc.txt | head -1 | cut -c1-200)"
+grep -q "A11Y-TOP com.daesinnam.dex:mypc" logcat-dex.txt && log "PASS 내 컴퓨터 창을 다른 앱 창처럼 알아봄(창 막대)" || log "WARN 내 컴퓨터 창 막대 확인 못 함"
+cat guard.txt | sed 's/^/INFO /' | tee -a selftest-result.txt
+if grep -q "원래 홈이 떠서" logcat-dex.txt && grep -E "ResumedActivity" guard.txt | head -1 | grep -q "$PKG"; then log "PASS 원래 홈 화면이 뜨면 PC 런처로 되돌아옴"; elif ! grep -q "OTHER HOME: ." guard.txt; then log "WARN 다른 홈 앱이 없어 되돌리기를 확인 못 함"; else log "FAIL 원래 홈 화면으로 넘어감"; fi
 grep -q "$PKG" crash.txt && { log "FAIL 앱이 멈춤"; grep -A12 "$PKG" crash.txt | head -30 | tee -a selftest-result.txt; }
 grep -q "^FAIL" selftest-result.txt && exit 1
 exit 0

@@ -54,8 +54,70 @@ public class DexA11yService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) guardHome(e);
         main.removeCallbacks(find);
         main.postDelayed(find, 180);
+    }
+
+    // ───────── 나가기 전까지 원래 홈 화면으로 안 넘어가게 ─────────
+    private long guardAt;
+    private java.util.Set<String> homeActs;
+    private long homeActsAt;
+
+    /** 원래 쓰던 홈 앱(삼성 One UI 홈 등)의 첫 화면이 맨 앞에 뜨면 PC 런처를 다시 띄움.
+     *  전원 메뉴의 [PC 런처에서 나가기]를 누른 뒤에는(exited) 막지 않음. 최근 앱 화면(다른 이름의 화면)은 건드리지 않음 */
+    private void guardHome(AccessibilityEvent e) {
+        try {
+            CharSequence pc = e.getPackageName(), cc = e.getClassName();
+            if (pc == null || cc == null) return;
+            String pkg = pc.toString(), cls = cc.toString();
+            if (pkg.equals(getPackageName()) || pkg.equals("com.android.settings") || pkg.equals("com.android.systemui")) return;
+            android.content.SharedPreferences pr = getSharedPreferences("dex", MODE_PRIVATE);
+            if (pr.getBoolean(MainActivity.PREF_EXITED, false) || !pr.getBoolean("stayInLauncher", true) || pr.getBoolean("selftestLog", false) && !pr.getBoolean("guardTest", false)) return;
+            if (Build.VERSION.SDK_INT >= 30 && e.getWindowId() != -1) {
+                AccessibilityWindowInfo w = findWindow(e.getWindowId());
+                if (w != null && w.getDisplayId() != Display.DEFAULT_DISPLAY) return; // 모니터 쪽은 보조 홈이 따로 맡음
+            }
+            if (!isOtherHome(pkg, cls)) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - guardAt < 1500) return;
+            guardAt = now;
+            Log.i(WindowBar.TAG, "원래 홈이 떠서 PC 런처로 되돌림: " + pkg + "/" + cls);
+            if (pr.getBoolean("selftestLog", false)) Log.i("DEX_SELFTEST", "GUARD-BACK " + pkg);
+            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra("dex.guard", true));
+        } catch (Throwable t) {
+            Log.w(WindowBar.TAG, "guard", t);
+        }
+    }
+
+    private AccessibilityWindowInfo findWindow(int id) {
+        try { for (AccessibilityWindowInfo w : getWindows()) if (w.getId() == id) return w; } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** 이 화면이 다른 홈 앱의 "홈 화면" 자체인지 (그 앱의 다른 화면 · 최근 앱은 아님) */
+    private boolean isOtherHome(String pkg, String cls) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (homeActs == null || now - homeActsAt > 60_000) {
+            java.util.Set<String> s = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)) {
+                if (r.activityInfo == null || getPackageName().equals(r.activityInfo.packageName)) continue;
+                s.add(r.activityInfo.packageName + "/" + r.activityInfo.name);
+                if (r.activityInfo.targetActivity != null) s.add(r.activityInfo.packageName + "/" + r.activityInfo.targetActivity);
+            }
+            homeActs = s;
+            homeActsAt = now;
+        }
+        return homeActs.contains(pkg + "/" + cls);
+    }
+
+    /** 같은 앱(PC 런처) 안의 "내 컴퓨터" 창인지: PC 런처 화면은 늘 화면 가득, 내 컴퓨터는 제목이 "내 컴퓨터" */
+    private boolean isMyPc(AccessibilityWindowInfo w) {
+        if (MyPcActivity.shown <= 0) return false;
+        CharSequence t = Build.VERSION.SDK_INT >= 24 ? w.getTitle() : null;
+        if (t != null && t.toString().contains(getString(R.string.mypc_name))) return true;
+        if (t != null && t.toString().contains(getString(R.string.app_name))) return false;
+        return MyPcActivity.shown > 0 && t == null;
     }
 
     @Override public void onInterrupt() { }
@@ -84,6 +146,7 @@ public class DexA11yService extends AccessibilityService {
                 if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                 AccessibilityNodeInfo rt = w.getRoot();
                 String p = rt == null || rt.getPackageName() == null ? null : rt.getPackageName().toString();
+                if (p != null && p.equals(getPackageName()) && isMyPc(w)) p = MyPcActivity.KEY;
                 if (p != null && !vis.contains(p) && !p.equals(getPackageName())) vis.add(p);
             }
             if (!vis.equals(visible)) { visible = vis; Runnable cb = onWindows; if (cb != null) cb.run(); }
@@ -94,6 +157,7 @@ public class DexA11yService extends AccessibilityService {
                 AccessibilityNodeInfo root = w.getRoot();
                 if (root != null) { pkg = root.getPackageName() == null ? null : root.getPackageName().toString(); }
                 if (pkg == null) continue;
+                if (pkg.equals(getPackageName()) && isMyPc(w)) pkg = MyPcActivity.KEY;
                 Rect r = new Rect();
                 w.getBoundsInScreen(r);
                 int min = Math.round(160 * getResources().getDisplayMetrics().density);
@@ -103,6 +167,7 @@ public class DexA11yService extends AccessibilityService {
                     if (o == w || o.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                     AccessibilityNodeInfo or = o.getRoot();
                     if (or == null || or.getPackageName() == null || !pkg.contentEquals(or.getPackageName())) continue;
+                    if (MyPcActivity.KEY.equals(pkg)) continue;
                     Rect rr = new Rect();
                     o.getBoundsInScreen(rr);
                     if ((long) rr.width() * rr.height() > (long) r.width() * r.height()) r = rr;
