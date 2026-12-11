@@ -473,6 +473,8 @@ final class MyPcFiles {
 
     /** 윈도우에서 만든 ZIP은 이름이 CP949(한글 윈도우)인 경우가 많아: UTF-8로 먼저 읽고, 안 되면 CP949로 */
     private static java.util.zip.ZipFile openZip(File f) throws IOException {
+        // 안드로이드 14부터는 ../ 같은 이름이 하나라도 있으면 ZIP 전체를 못 열게 막음 → 그 항목만 건너뛰도록 직접 검사(unzip)하고 기기 검사는 끔
+        if (Build.VERSION.SDK_INT >= 34) try { dalvik.system.ZipPathValidator.clearCallback(); } catch (Throwable ignored) { }
         String[] tries = {"UTF-8", "MS949", "x-windows-949", "windows-949", "EUC-KR"};
         IOException last = null;
         for (String cs : tries) {

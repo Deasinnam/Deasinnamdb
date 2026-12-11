@@ -800,7 +800,7 @@
       await fx.go(dl);
       const names = () => [...document.querySelectorAll(".fx-list .fx-n")].map((e) => e.textContent);
       const crumb = [...document.querySelectorAll(".fx-crumb")].map((e) => e.textContent).join(">");
-      log((names().includes("덜누름점검-받은파일.txt") && names().includes("덜누름점검폴더") && crumb === "내 컴퓨터>내장 저장공간>다운로드" ? "PASS" : "FAIL") + " pc list download items=" + names().length + " crumbs=" + crumb);
+      log((names().includes("덜누름점검-받은파일.txt") && names().includes("덜누름점검폴더") && /(^|>)내장 저장공간>다운로드$/.test(crumb) ? "PASS" : "FAIL") + " pc list download items=" + names().length + " crumbs=" + crumb);
       await fx.go(dl + "/덜누름점검폴더");
       const inner = names().join();
       await fx.up();

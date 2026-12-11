@@ -114,7 +114,7 @@ grep -q "A11Y-BAR full=false" logcat-dex.txt && log "PASS 접근성 막대: 창 
 grep 'A11Y-TOP' logcat-dex.txt | tail -4 | sed 's/.*DEX_SELFTEST: /INFO /' | tee -a selftest-result.txt
 grep 'BAR-' logcat-dex.txt | sed 's/.*DEX_SELFTEST: /INFO /' | tee -a selftest-result.txt
 grep -o '[A-Z]* mypc pinned.*' logcat-dex.txt | head -1 | cut -c1-200 | tee -a selftest-result.txt
-grep -oE '(PASS|FAIL) pc .*' logcat-mypc.txt | cut -c1-260 | sed -E 's/^(PASS|FAIL) pc /\1 [내 컴퓨터] /' | tee -a selftest-result.txt
+grep -oE '(PASS|FAIL) pc .*' logcat-mypc.txt | cut -c1-260 | awk '!seen[$0]++' | sed -E 's/^(PASS|FAIL) pc /\1 [내 컴퓨터] /' | tee -a selftest-result.txt
 grep -q "PC_SELFTEST.*DONE" logcat-mypc.txt && log "PASS 내 컴퓨터 점검 끝까지" || log "FAIL 내 컴퓨터 점검이 끝나지 않음"
 grep -q "errors=0" logcat-mypc.txt && log "PASS 내 컴퓨터 화면 오류 없음" || log "FAIL 내 컴퓨터 화면 오류 $(grep -o 'errors=.*' logcat-mypc.txt | head -1 | cut -c1-200)"
 grep -q "A11Y-TOP com.daesinnam.dex:mypc" logcat-dex.txt && log "PASS 내 컴퓨터 창을 다른 앱 창처럼 알아봄(창 막대)" || log "WARN 내 컴퓨터 창 막대 확인 못 함"
