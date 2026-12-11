@@ -52,7 +52,7 @@ import java.util.Map;
  * 안드로이드 11 이상은 "모든 파일 접근 허용"(MANAGE_EXTERNAL_STORAGE), 8~10은 저장공간 권한이 있어야 다른 앱이 만든 파일까지 보입니다.
  */
 final class MyPcFiles {
-    private Files() { }
+    private MyPcFiles() { }
 
     static final String AUTHORITY_SUFFIX = ".files";
     private static final int MAX_LIST = 5000;
