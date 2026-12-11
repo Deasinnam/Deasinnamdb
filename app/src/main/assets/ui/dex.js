@@ -711,7 +711,7 @@
               if (st0) openApp(st0, "window");
               setTimeout(async function () {
                 var o = others()[0];
-                var cal = apps.filter(function (a) { return a.pkg !== (st0 && st0.pkg); })[0];
+                var cal = apps.filter(function (a) { return a.pkg !== (st0 && st0.pkg) && a.cls.indexOf(".MyPcActivity") < 0; })[0]; // 내 컴퓨터는 따로 점검
                 if (o && cal) openApp(cal, "max", "other");
                 log("SHOT-WINDOW");
                 if (A && A.barTest && lastLaunch.bounds) {

@@ -58,9 +58,18 @@ CLK=$(adb shell cmd package resolve-activity --brief -c android.intent.category.
 adb shell am start --windowingMode 5 -n "$CLK" >/dev/null 2>&1; sleep 3; shot a11y-window
 adb shell am force-stop com.google.android.deskclock; sleep 1
 adb shell am start --windowingMode 1 -n "$CLK" >/dev/null 2>&1; sleep 4; shot a11y-full
+timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
+timeout 20 adb logcat -d -b crash > crash.txt 2>/dev/null
+timeout 20 adb shell dumpsys activity activities > activities.txt 2>/dev/null
+timeout 20 adb shell dumpsys display > displays.txt 2>/dev/null
+
+# 모니터 화면 찍기 (오버레이 화면의 SurfaceFlinger 번호로)
+SFID=$(timeout 10 adb shell dumpsys SurfaceFlinger --display-id 2>/dev/null | tr -d '\r' | sed -n 's/^Display \([0-9]*\).*/\1/p' | sed -n 2p)
+[ -n "$SFID" ] && timeout 15 adb exec-out screencap -d "$SFID" -p > dex-screen-monitor.png 2>/dev/null
+
 # 내 컴퓨터 (PC 런처 안에 넣은 덜누름 내 컴퓨터): 자동 점검 + 압축 만들기 · 풀기
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
-adb shell am start --windowingMode 5 -n $PKG/.MyPcActivity --ez pc.selftest true >/dev/null 2>&1
+adb shell am start --display 0 --windowingMode 5 -n $PKG/.MyPcActivity --ez pc.selftest true >/dev/null 2>&1
 for i in $(seq 1 50); do
   sleep 1.5
   P=$(timeout 15 adb logcat -d -s PC_SELFTEST:I)
@@ -70,10 +79,11 @@ for i in $(seq 1 50); do
   done
   echo "$P" | grep -q "DONE" && break
 done
-timeout 15 adb logcat -d -s PC_SELFTEST:I MyPcConsole:* > logcat-mypc.txt
+timeout 15 adb logcat -d -s PC_SELFTEST:I MyPcConsole:I MyPc:I > logcat-mypc.txt
+timeout 15 adb logcat -d | grep -i "mypc\|PC_SELFTEST" | tail -60 >> logcat-mypc.txt
 adb shell am force-stop com.google.android.deskclock
 sleep 2
-adb shell am start --windowingMode 5 -n $PKG/.MyPcActivity >/dev/null 2>&1; sleep 4; shot mypc-window
+adb shell am start --display 0 --windowingMode 5 -n $PKG/.MyPcActivity >/dev/null 2>&1; sleep 4; shot mypc-window
 # 나가기 전까지 PC 런처 유지: 원래 홈 앱을 기본으로 바꾸고 홈 단추 → PC 런처로 돌아와야 함
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 4
 OTHER=$(adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | grep '/' | grep -v "$PKG\|com.android.settings" | sed 's/^ *//' | head -1)
@@ -87,12 +97,6 @@ if [ -n "$OTHER" ]; then
 fi
 timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
 timeout 20 adb logcat -d -b crash > crash.txt 2>/dev/null
-timeout 20 adb shell dumpsys activity activities > activities.txt 2>/dev/null
-timeout 20 adb shell dumpsys display > displays.txt 2>/dev/null
-
-# 모니터 화면 찍기 (오버레이 화면의 SurfaceFlinger 번호로)
-SFID=$(timeout 10 adb shell dumpsys SurfaceFlinger --display-id 2>/dev/null | tr -d '\r' | sed -n 's/^Display \([0-9]*\).*/\1/p' | sed -n 2p)
-[ -n "$SFID" ] && timeout 15 adb exec-out screencap -d "$SFID" -p > dex-screen-monitor.png 2>/dev/null
 
 echo "===== 점검 ====="
 grep -q "DONE" logcat-dex.txt && log "PASS 화면 흐름 끝까지 (바탕화면 → 서랍 → 설정 → 메뉴 → 앱 열기)" || log "FAIL 화면 흐름이 끝나지 않음"

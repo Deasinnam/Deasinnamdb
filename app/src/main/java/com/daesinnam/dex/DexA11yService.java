@@ -73,7 +73,7 @@ public class DexA11yService extends AccessibilityService {
             String pkg = pc.toString(), cls = cc.toString();
             if (pkg.equals(getPackageName()) || pkg.equals("com.android.settings") || pkg.equals("com.android.systemui")) return;
             android.content.SharedPreferences pr = getSharedPreferences("dex", MODE_PRIVATE);
-            if (pr.getBoolean(MainActivity.PREF_EXITED, false) || !pr.getBoolean("stayInLauncher", true) || pr.getBoolean("selftestLog", false) && !pr.getBoolean("guardTest", false)) return;
+            if (pr.getBoolean(MainActivity.PREF_EXITED, false) || !pr.getBoolean("stayInLauncher", true)) return;
             if (Build.VERSION.SDK_INT >= 30 && e.getWindowId() != -1) {
                 AccessibilityWindowInfo w = findWindow(e.getWindowId());
                 if (w != null && w.getDisplayId() != Display.DEFAULT_DISPLAY) return; // 모니터 쪽은 보조 홈이 따로 맡음
