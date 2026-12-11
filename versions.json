@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10T03:42:56+09:00",
+ "updated": "2026-12-11T13:13:28+09:00",
  "apps": {
   "mypc": {
    "version": "1.0.1",
@@ -9,9 +9,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "pclauncher": {
-   "version": "0.8.4",
-   "date": "2026.12.08",
-   "note": "시작 메뉴 전원 단추에 [PC 런처에서 나가기] — 원래 태블릿 홈 화면으로 돌아가고, 앱 목록에서 다시 열면 PC 런처로 복귀. 바탕화면에 덜누름 사이트 바로가기",
+   "version": "0.8.5",
+   "date": "2026.12.11",
+   "note": "나가기 전까지 PC 런처 유지 — 홈 단추를 눌러도 원래 홈 화면으로 넘어가지 않음(기본 홈 앱 지정, 접근성을 켜면 원래 홈이 떠도 바로 되돌림). 덜누름 내 컴퓨터 기본 탑재(바탕화면 · 작업 표시줄 · ⊞+E), 압축(ZIP) 만들기 · 풀기(한글 윈도우 ZIP 이름도 그대로)",
    "page": "https://deolnureum.com/pclauncher/",
    "changes": "https://deolnureum.com/releases/"
   },
