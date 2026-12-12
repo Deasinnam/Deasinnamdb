@@ -1355,6 +1355,19 @@ header.top nav a.nav-comm::after { opacity: .85; }
 .rv-reply-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #facc15; }
 .rv-reply-h::before { content: "↳"; font-weight: 400; color: #a1a1aa; }
 .rv-item .rv-reply p { margin: 4px 0 0; font-size: 14px; color: #e4e4e7; }
+/* 관리자 댓글 */
+.rv-adm { font-size: 12.5px; color: #8b8b94; }
+.rv-adm summary { cursor: pointer; width: max-content; list-style: none; color: #71717a; }
+.rv-adm summary::-webkit-details-marker { display: none; }
+.rv-adm summary::before { content: "🔒 "; }
+.rv-adm[open] summary { color: #facc15; }
+.rv-adm input { margin-top: 8px; width: 100%; max-width: 220px; box-sizing: border-box; background: #18181b; color: #fff; border: 1px solid #3f3f46; border-radius: 10px; padding: 9px 12px; font: 400 14px/1.4 var(--font-body); letter-spacing: 2px; }
+.rv-adm input:focus { outline: none; border-color: #facc15; }
+.rv-adm small { display: block; margin-top: 6px; line-height: 1.5; }
+.rv-form.is-admin .rv-pick, .rv-form.is-admin .rv-pickmsg, .rv-form.is-admin input[name=rvNick] { display: none; }
+.rv-item.rv-admin { background: rgba(250,204,21,.07); border-color: #a16207; }
+.rv-adm-b { font-size: 11.5px; font-weight: 800; color: #1c1300; background: #facc15; border-radius: 99px; padding: 3px 9px; }
+.rv-adm-b::before { content: "✔ "; }
 .rv-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 14px; color: #8b8b94; border: 1px dashed #3f3f46; border-radius: 12px; }
 .rv-more { margin-top: 12px; background: none; border: 1px solid #3f3f46; color: #e4e4e7; border-radius: 999px; padding: 10px 16px; font: 600 13px/1 var(--font-body); cursor: pointer; }
 .rv-more:hover { border-color: #71717a; }
@@ -6627,7 +6640,10 @@ header.top nav a.nav-comm::after { opacity: .85; }
    보내기: 의견 보내기 구글 설문(종류 "별점 후기", 내용 "★<점수> | <닉네임> | <후기>"). 연락처 칸은 쓰지 않음.
    읽기: 공개용 시트(RV.sheet) — 응답 시트에서 별점 후기만 골라 오는 QUERY(IMPORTRANGE). 이메일 칸은 가져오지 않음.
    지우기: 응답 시트에서 그 줄을 지우면 몇 분 뒤 사이트에서도 사라짐.
-   관리자 답글: 응답 시트 F열(관리자 답글)에 적으면 몇 분 뒤 그 후기 아래 "덜누름 답글"로 보임(공개 시트 4번째 칸). */
+   관리자 답글: 응답 시트 F열(관리자 답글)에 적으면 몇 분 뒤 그 후기 아래 "덜누름 답글"로 보임(공개 시트 4번째 칸).
+   관리자 댓글: 후기 칸 아래 🔒 관리자에 관리자 번호를 넣고 쓰면 내용 "◆관리자 | <댓글>", 연락처 "admin:<번호>"로 보냄.
+     번호 확인은 사이트가 아니라 응답 시트에서 함(G열 수식이 숨긴 탭 '관리자 설정'!B1과 비교해 "admin" 표시 → 공개 시트 5번째 칸).
+     번호는 공개 시트로 가져오지 않음. 확인되지 않은 "◆관리자" 글은 사이트에 보이지 않음. 별점 평균에는 넣지 않음. */
 (function () {
   "use strict";
   var RV = {
@@ -6658,7 +6674,9 @@ header.top nav a.nav-comm::after { opacity: .85; }
       var out = [];
       try {
         (res.table.rows || []).forEach(function (r) {
-          var c = r.c || [], ts = c[0] && c[0].v, app = c[1] && c[1].v, p = parse(c[2] && c[2].v), rep = String((c[3] && c[3].v) || "").trim();
+          var c = r.c || [], ts = c[0] && c[0].v, app = c[1] && c[1].v, raw = String((c[2] && c[2].v) || "").trim(), p = parse(raw), rep = String((c[3] && c[3].v) || "").trim();
+          var adm = /^◆관리자\s*\|\s*([\s\S]+)$/.exec(raw);
+          if (adm) { if (String((c[4] && c[4].v) || "") !== "admin") return; p = { s: 0, nick: "덜누름 관리자", text: adm[1].trim(), admin: true }; }
           if (!app || !p) return;
           var t = 0, m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(ts || "");
           if (m) t = new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
@@ -6668,7 +6686,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
             if (k) { var h = +k[5] % 12; if (k[4] === "오후") h += 12; else if (!k[4]) h = +k[5];
               t = new Date(+k[1], +k[2] - 1, +k[3], h, +k[6], +(k[7] || 0)).getTime(); }
           }
-          out.push({ app: String(app).trim(), s: p.s, nick: p.nick, text: p.text, t: t, reply: rep });
+          out.push({ app: String(app).trim(), s: p.s, nick: p.nick, text: p.text, t: t, reply: rep, admin: !!p.admin });
         });
       } catch (e) {}
       finish(out);
@@ -6687,7 +6705,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
       var seen = got.some(function (r) { return r.text === m.text && r.s === m.s; });
       if (!seen && Date.now() - m.t < 864e5 * 2) keep.push(m);
     });
-    keep.forEach(function (m) { got.push({ app: m.app, s: m.s, nick: m.nick, text: m.text, t: m.t, mine: true }); });
+    keep.forEach(function (m) { got.push({ app: m.app, s: m.s, nick: m.nick, text: m.text, t: m.t, mine: true, admin: !!m.admin, pending: !!m.admin }); });
     var my = mine().map(function (m) { return m.app + "\n" + m.text; });
     got.forEach(function (r) { if (my.indexOf(r.app + "\n" + r.text) >= 0) r.mine = true; });
     got.sort(function (a, b) { return b.t - a.t; });
@@ -6695,6 +6713,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
   }
   function summary(list) {
     var n = list.length, sum = 0, by = [0, 0, 0, 0, 0, 0];
+    list = list.filter(function (r) { return !r.admin; }); n = list.length;
     list.forEach(function (r) { sum += r.s; by[r.s]++; });
     return { n: n, avg: n ? sum / n : 0, by: by };
   }
@@ -6718,6 +6737,8 @@ header.top nav a.nav-comm::after { opacity: .85; }
           '<textarea name="rvText" maxlength="500" placeholder="사용 후기를 적어 주세요. 좋았던 점, 아쉬운 점, 쓰는 기기(예: 폴드7)도 함께 적어 주시면 다른 분들께 도움이 됩니다."></textarea>' +
           '<input class="rv-trap" type="text" name="rvTrap" tabindex="-1" autocomplete="off" aria-hidden="true">' +
           '<p class="rv-note">남긴 별점과 후기는 이 페이지에 공개됩니다. 이메일 같은 개인정보는 적지 마세요. 욕설 · 광고는 지울 수 있습니다.</p>' +
+          '<details class="rv-adm"><summary>관리자</summary><input type="password" name="rvAdmin" inputmode="numeric" maxlength="32" autocomplete="off" placeholder="관리자 번호" aria-label="관리자 번호">' +
+          '<small>관리자 번호를 넣으면 별점 없이 \'덜누름 관리자\' 댓글로 올라갑니다. 번호는 서버에서 확인하며, 맞으면 몇 분 뒤 보입니다.</small></details>' +
           '<button type="submit">후기 남기기</button><div class="rv-status" role="status" aria-live="polite"></div>' +
         '</form></div>' +
         '<div><ul class="rv-list"></ul></div>' +
@@ -6738,11 +6759,30 @@ header.top nav a.nav-comm::after { opacity: .85; }
       l.addEventListener("mouseleave", function () { paint(picked()); });
     });
     form.addEventListener("change", function () { var k = picked(); paint(k); msg.textContent = k ? k + "점 · " + WORDS[k] : ""; });
+    var adm = form.querySelector(".rv-adm"), sendBtn = form.querySelector("button[type=submit]");
+    function code() { return adm.open ? form.rvAdmin.value.replace(/\s/g, "") : ""; }
+    function mode() { var on = !!code(); form.classList.toggle("is-admin", on); sendBtn.textContent = on ? "관리자 댓글 남기기" : "후기 남기기"; }
+    form.rvAdmin.addEventListener("input", mode); adm.addEventListener("toggle", mode);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (form.rvTrap.value) return;
       var k = picked(), nick = form.rvNick.value.replace(/[|\r\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 20), text = form.rvText.value.trim().slice(0, 500);
       function bad(m, el) { st.className = "rv-status bad"; st.textContent = m; if (el) el.focus(); }
+      var ac = code();
+      if (ac) {
+        if (!text) return bad("댓글 내용을 적어 주세요.", form.rvText);
+        var ab = form.querySelector("button"); ab.disabled = true; st.className = "rv-status"; st.textContent = "보내는 중…";
+        var abody = new URLSearchParams();
+        abody.append(RV.f.app, app); abody.append(RV.f.kind, RV.kind); abody.append(RV.f.text, "◆관리자 | " + text); abody.append(RV.f.contact, "admin:" + ac);
+        fetch(RV.action, { method: "POST", mode: "no-cors", body: abody }).then(function () {
+          var m = mine(); m.push({ app: app, s: 0, nick: "덜누름 관리자", text: text, t: Date.now(), admin: true }); saveMine(m);
+          form.rvText.value = ""; ab.disabled = false;
+          st.className = "rv-status ok"; st.textContent = "관리자 댓글을 보냈습니다. 번호가 맞으면 몇 분 뒤 모두에게 보입니다(맞지 않으면 보이지 않아요).";
+          draw(box, app);
+        }, function () { ab.disabled = false; bad("보내지 못했습니다. 잠시 뒤 다시 시도해 주세요."); });
+        return;
+      }
+      if (/관리자|운영자/.test(nick)) return bad("닉네임에 '관리자' · '운영자'는 쓸 수 없어요.", form.rvNick);
       if (!k) return bad("별점을 먼저 골라 주세요.", form.querySelector("input[name=rvStar]"));
       if (text.length < 5) return bad("후기를 조금만 더 적어 주세요(5자 이상).", form.rvText);
       if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text + " " + nick)) return bad("이메일 주소는 빼고 적어 주세요. 후기는 공개됩니다.", form.rvText);
@@ -6772,6 +6812,8 @@ header.top nav a.nav-comm::after { opacity: .85; }
       function paintList() {
         if (!list.length) { ul.innerHTML = '<li class="rv-empty">첫 후기를 남겨 주세요.</li>'; return; }
         ul.innerHTML = list.slice(0, shown).map(function (r) {
+          if (r.admin) return '<li class="rv-item rv-admin"><div class="rv-meta"><span class="rv-adm-b">덜누름 관리자</span><span>' + (r.t ? ymd(r.t) : "") + "</span>" +
+            (r.pending ? '<span class="rv-mine">번호 확인 중</span>' : "") + "</div><p>" + esc(r.text) + "</p></li>";
           return '<li class="rv-item"><div class="rv-meta">' + stars(r.s) + "<b>" + esc(r.nick || "익명") + "</b><span>" + (r.t ? ymd(r.t) : "") + "</span>" + (r.mine ? '<span class="rv-mine">내 후기</span>' : "") +
             '</div><p>' + esc(r.text) + "</p>" +
             (r.reply ? '<div class="rv-reply"><div class="rv-reply-h">덜누름 답글</div><p>' + esc(r.reply) + "</p></div>" : "") + "</li>";
