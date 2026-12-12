@@ -780,6 +780,29 @@ footer b { color: var(--ink); font-family: var(--font-display); }
 .ps-tab[aria-selected="true"] i { color: #ffb066; }
 .ps-tab:focus-visible { outline: 2px solid #ff7a00; outline-offset: 3px; }
 .ps-group { margin-bottom: 44px; }
+/* 안드로이드 PC 환경 패키지 (한번에 받기) */
+.pk { margin: 0 0 22px; padding: 20px 22px; border-radius: 18px; border: 1px solid #a16207; background: linear-gradient(135deg, rgba(250,204,21,.10), rgba(250,204,21,.02) 60%), #131316; }
+.pk-home { margin: 0 0 20px; }
+.pk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+.pk-t { flex: 1 1 320px; min-width: 0; }
+.pk-badge { display: inline-block; font-size: 11.5px; font-weight: 800; color: #1c1300; background: #facc15; border-radius: 99px; padding: 3px 9px; }
+.pk-t h3 { margin: 8px 0 4px; font-size: 20px; color: #fff; }
+.pk-t p { margin: 0; font-size: 14px; line-height: 1.6; color: #a1a1aa; }
+.pk-act { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pk-get { border: 0; cursor: pointer; background: #facc15; color: #1c1300; font: 800 15px/1 var(--font-body); padding: 14px 22px; border-radius: 12px; box-shadow: 0 4px 0 #a16207; }
+.pk-get:hover { background: #fde047; } .pk-get:disabled { opacity: .6; cursor: default; }
+.pk-count { font-size: 12.5px; color: #a1a1aa; } .pk-count b { color: #fde68a; }
+.pk-apps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.pk-apps li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid #27272a; min-width: 0; }
+.pk-apps img { width: 32px; height: 32px; border-radius: 8px; flex: none; }
+.pk-apps span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pk-apps b { font-size: 13.5px; color: #e4e4e7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-apps small { font-size: 11.5px; color: #8b8b94; }
+.pk-apps a { flex: none; font-size: 12px; color: #7dd3fc; text-decoration: none; }
+.pk-apps li.is-on { border-color: #a16207; } .pk-apps li.is-ok { border-color: #15803d; }
+.pk-apps li.is-ok small { color: #86efac; } .pk-apps li.is-skip { opacity: .55; }
+.pk-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.55; color: #8b8b94; }
+@media (max-width: 640px) { .pk { padding: 16px; } .pk-get { width: 100%; } .pk-act { width: 100%; } }
 .ps-group[hidden] { display: none; }
 .ps-ghead { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
 .ps-gico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #1c1c20; border: 1px solid #2f2f35; color: #ff9a3c; }
@@ -1670,7 +1693,13 @@ header.top nav a.nav-comm::after { opacity: .85; }
       </div>
     </div>
     <p class="hm-empty" id="hmEmpty" hidden>찾는 앱이 없습니다. <a href="#feedback">이런 앱이 있었으면 좋겠다고 알려 주세요</a>.</p>
-    <ul class="hm-grid" id="hmGrid">
+    <div class="pk pk-home" data-pk="androidpc">
+          <div class="pk-top"><div class="pk-t"><span class="pk-badge">패키지</span><h3>안드로이드 PC 환경 패키지</h3><p>안드로이드를 PC처럼 쓰는 덜누름 앱 5개를 한 번에 받습니다. 받은 앱은 하나씩 눌러 설치하세요.</p></div>
+          <div class="pk-act"><button type="button" class="pk-get">5개 한번에 받기</button><span class="pk-count" aria-live="polite"></span></div></div>
+          <ul class="pk-apps"></ul>
+          <p class="pk-note">휴대폰 크롬에서 "여러 파일을 내려받으려 합니다"가 뜨면 <b>허용</b>을 눌러 주세요. 패키지로 받아도 앱마다 내려받은 수가 1씩 올라갑니다.</p>
+        </div>
+        <ul class="hm-grid" id="hmGrid">
       <li class="hm-card" data-app="app-mypc" data-cat="work"><img src="media/app-mypc-home.jpg?v=1205" alt="덜누름 내 컴퓨터 첫 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">새로 나옴</span><span class="hm-ver"></span></div><h3><a href="#app-mypc">덜누름 내 컴퓨터</a></h3><p>윈도우 내 컴퓨터처럼 폴더 · 다운로드 파일을 손쉽게 찾는 파일 탐색기.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-mypc">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-pclauncher" data-cat="work"><img src="media/app-pclauncher-start.jpg?v=1204c" alt="덜누름 PC 런처 시작 메뉴 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">새로 나옴</span><span class="hm-ver"></span></div><h3><a href="#app-pclauncher">덜누름 PC 런처</a></h3><p><b>태블릿용</b> · 안드로이드 태블릿을 윈도우 노트북처럼. TV 무선 미러링까지.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-pclauncher">자세히</a></div></div></li>
       <li class="hm-card hm-dark" data-app="app-speed" data-cat="drive"><img src="media/speedometer-poster.jpg" alt="대신남 스피드미터 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">11.22 오후 4시 출시</span><span class="hm-ver"></span></div><h3><a href="#app-speed">대신남 스피드미터</a></h3><p>차가 달리면 조종석 계기판이 움직입니다.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-speed">자세히</a></div></div></li>
@@ -1837,6 +1866,12 @@ header.top nav a.nav-comm::after { opacity: .85; }
       <div class="ps-group" data-os="android">
         <div class="ps-ghead"><span class="ps-gico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.5 19.4 6.4a.4.4 0 0 0-.7-.4l-1.8 3.1A11 11 0 0 0 12 8a11 11 0 0 0-4.9 1.1L5.3 6a.4.4 0 0 0-.7.4l1.8 3.1A10 10 0 0 0 1.5 17.5h21a10 10 0 0 0-4.9-8zM7 14.8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg></span><div><h3>안드로이드 앱</h3><p>갤럭시 Z 폴드 · DeX · 태블릿에 맞춘 앱 · 10개</p></div></div>
         <p class="ap-disc al-disc" role="note"><b>꼭 확인하세요</b>덜누름 앱은 일반 PC를 완벽하게 대신하지는 않습니다. 기기나 파일 형식, 웹사이트 등의 호환성에 따라 일부 기능이 동작하지 않거나 사용이 어려울 수 있습니다.</p>
+<div class="pk" data-pk="androidpc">
+          <div class="pk-top"><div class="pk-t"><span class="pk-badge">패키지</span><h3>안드로이드 PC 환경 패키지</h3><p>안드로이드를 PC처럼 쓰는 덜누름 앱 5개를 한 번에 받습니다. 받은 앱은 하나씩 눌러 설치하세요.</p></div>
+          <div class="pk-act"><button type="button" class="pk-get">5개 한번에 받기</button><span class="pk-count" aria-live="polite"></span></div></div>
+          <ul class="pk-apps"></ul>
+          <p class="pk-note">휴대폰 크롬에서 "여러 파일을 내려받으려 합니다"가 뜨면 <b>허용</b>을 눌러 주세요. 패키지로 받아도 앱마다 내려받은 수가 1씩 올라갑니다.</p>
+        </div>
         <ul class="al">
         <li class="al-row" data-app="app-mypc">
           <a class="al-thumb" href="#app-mypc" tabindex="-1" aria-hidden="true"><img src="media/app-mypc-home.jpg?v=1205" alt="" loading="lazy"></a>
@@ -6243,6 +6278,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
     }
     return x.file;
   }
+  var PKA = {}; /* 패키지용: 앱별 카운터 · 최신 파일 주소 */
   Object.keys(DL).forEach(function (id) {
     var c = DL[id]; if (!c.open || !(c.url || (c.tag && c.file))) return;
     var url = c.url || ("https://github.com/" + REPO + "/releases/download/" + c.tag + "/" + c.file);
@@ -6252,6 +6288,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
     var fit = !apk ? "" : tooOld ? "설치 불가" : AV ? "이 기기용" : (c.min ? "안드로이드 " + c.min + "+" : "APK");
     var top0 = c.versions && c.versions[0];
     if (top0 && apk) url = "https://github.com/" + REPO + "/releases/download/" + top0.tag + "/" + fileFor(top0);
+    PKA[id] = { st: st, url: url, tooOld: tooOld, min: c.min, v: top0 && top0.v };
     var link = '<a class="%C' + (tooOld ? ' is-no' : '') + '" href="' + url + '"' + (c.url ? " download" : "") + '>내려받기 <small>' + (apk ? fit : (c.kind || "APK")) + '</small></a>';
     if (c.versions && c.versions.length) {
       var items = c.versions.map(function (x, i) {
@@ -6341,6 +6378,55 @@ header.top nav a.nav-comm::after { opacity: .85; }
     });
     stores.push(st); sync(st);
   });
+
+  /* ---------- 안드로이드 PC 환경 패키지: 한번에 받기 ----------
+     버튼 하나로 아래 앱들의 최신 파일을 차례로 내려받고, 앱마다 개별 카운터(dl-<앱>)를 1씩 올립니다.
+     패키지 자체 횟수는 dl-pk-androidpc. 앱을 바꾸려면 PK_APPS 만 고치면 됩니다. 이 기기 안드로이드 버전에서 설치할 수 없는 앱은 건너뜁니다. */
+  (function () {
+    var PK_APPS = [["app-mypc", "덜누름 내 컴퓨터", "mypc"], ["app-pclauncher", "덜누름 PC 런처", "pclauncher"], ["app-work", "덜누름 워크", "work"], ["app-game", "덜누름 게임", "game"], ["app-browser", "덜누름 브라우저", "web"]];
+    var boxes = document.querySelectorAll('.pk[data-pk="androidpc"]'); if (!boxes.length) return;
+    var apps = PK_APPS.filter(function (a) { return PKA[a[0]]; });
+    var pst = { key: "dl-pk-androidpc", n: null, size: "", outs: [] };
+    var busy = false;
+    function save(url) { var a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000); }
+    function rows(fn) { Array.prototype.forEach.call(boxes, function (b) { Array.prototype.forEach.call(b.querySelectorAll(".pk-apps li"), fn); }); }
+    function mark(id, cls, txt) { rows(function (li) { if (li.getAttribute("data-app") !== id) return; li.className = cls; li.querySelector("small").textContent = txt; }); }
+    Array.prototype.forEach.call(boxes, function (box) {
+      box.querySelector(".pk-apps").innerHTML = apps.map(function (a) {
+        var x = PKA[a[0]];
+        return '<li data-app="' + a[0] + '"' + (x.tooOld ? ' class="is-skip"' : "") + '><img src="media/icons/' + a[2] + '.png" alt="" width="32" height="32" loading="lazy"><span><b>' + a[1] + "</b><small>" +
+          (x.tooOld ? "안드로이드 " + x.min + " 이상 필요" : (x.v ? x.v : "최신")) + '</small></span><a href="#' + a[0] + '">자세히</a></li>';
+      }).join("");
+      var n = apps.filter(function (a) { return !PKA[a[0]].tooOld; }).length;
+      var btn = box.querySelector(".pk-get"); btn.textContent = (n === apps.length ? apps.length + "개 한번에 받기" : n + "개 한번에 받기 (이 기기에 맞는 앱만)");
+      pst.outs.push(box.querySelector(".pk-count"));
+      btn.addEventListener("click", function () {
+        if (busy) return; busy = true;
+        var list = apps.filter(function (a) { return !PKA[a[0]].tooOld; }), i = 0;
+        Array.prototype.forEach.call(document.querySelectorAll(".pk-get"), function (b) { b.disabled = true; b.textContent = "받는 중… 0/" + list.length; });
+        hit(pst);
+        (function next() {
+          if (i >= list.length) {
+            busy = false;
+            Array.prototype.forEach.call(document.querySelectorAll(".pk-get"), function (b) { b.disabled = false; b.textContent = "다 받았어요 · 다시 받기"; });
+            return;
+          }
+          var a = list[i++], x = PKA[a[0]];
+          mark(a[0], "is-on", "받는 중…");
+          save(x.url); hit(x.st);
+          setTimeout(function () {
+            mark(a[0], "is-ok", "✓ 받음" + (x.v ? " · " + x.v : ""));
+            Array.prototype.forEach.call(document.querySelectorAll(".pk-get"), function (b) { b.textContent = "받는 중… " + i + "/" + list.length; });
+            next();
+          }, 1600);
+        })();
+      });
+    });
+    pst.outs.forEach(function (o) { o.innerHTML = ""; });
+    fetch(CNT + "get/" + NSK + pst.key, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { pst.n = j && j.value != null ? j.value : 0; if (pst.n) render(pst); }).catch(function () {});
+    var r0 = render; render = function (st) { if (st === pst) { var h = "<b>" + (st.n || 0).toLocaleString("ko-KR") + "회</b> 패키지로 받음"; st.outs.forEach(function (o) { o.innerHTML = h; }); } else r0(st); };
+  })();
 
   /* 앱센터 기기별 탭 (플레이 스토어처럼): 전체 · 안드로이드 · 윈도우 · macOS */
   (function () {
