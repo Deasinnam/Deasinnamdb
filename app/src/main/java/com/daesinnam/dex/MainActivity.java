@@ -118,12 +118,26 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
+        boolean dexNow = SamsungDex.on(this);
+        if (dexNow != lastDex) { lastDex = dexNow; WindowBarService.sync(this); push("setup"); } // 덱스를 켜고 끔: 창 막대 쉬기 · 화면 안내 바꾸기
         // 해상도(밀도)가 바뀌면 화면을 새로 그려 선명하게
         if (lastDpi != 0 && c.densityDpi != lastDpi) { lastDpi = c.densityDpi; recreate(); return; }
         lastDpi = c.densityDpi;
         push("displays");
         push("kbd");
         if (!selftest) worker.submit(() -> Kbd.apply(this));
+    }
+
+    private boolean lastDex;
+
+    /** 자동 점검(시험판): --ez dex.fakeDex true/false 로 덱스 켜짐 흉내 */
+    private void fakeDexFrom(Intent i) {
+        if (!BuildConfig.DEBUG || i == null || !i.hasExtra("dex.fakeDex")) return;
+        boolean on = i.getBooleanExtra("dex.fakeDex", false);
+        getSharedPreferences("dex", MODE_PRIVATE).edit().putBoolean("fakeDex", on).apply();
+        lastDex = on;
+        WindowBarService.sync(this);
+        Log.i("DEX_SELFTEST", "FAKEDEX on=" + SamsungDex.on(this) + " freeform=" + freeformOn());
     }
 
     /** 실물 키보드(블루투스 · USB · 키보드 덮개)가 연결돼 있나 */
@@ -136,6 +150,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("dex", MODE_PRIVATE);
         selftest = getIntent().getBooleanExtra("dex.selftest", false);
         getSharedPreferences("dex", MODE_PRIVATE).edit().putBoolean("selftestLog", selftest).apply();
+        fakeDexFrom(getIntent());
         DexA11yService.onWindows = () -> push("windows");
         DexNotiService.onChange = () -> push("notis");
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -204,6 +219,8 @@ public class MainActivity extends Activity {
         if (!selftest) ensureHome(false);
     }
 
+    static boolean selftestOn(Context c) { return c.getSharedPreferences("dex", MODE_PRIVATE).getBoolean("selftestLog", false); }
+
     // ───────── 나가기 전까지 PC 런처 유지: 기본 홈 앱으로 ─────────
     private static boolean askedHomeOnce;
     private static final int REQ_HOME = 11;
@@ -211,6 +228,7 @@ public class MainActivity extends Activity {
     /** 나가지 않았는데 기본 홈 앱이 아니면: Shizuku가 있으면 조용히 바꾸고, 없으면 안드로이드의 "기본 홈 앱" 창을 (앱을 켤 때 한 번) 띄움 */
     void ensureHome(boolean force) {
         if (prefs == null || prefs.getBoolean(PREF_EXITED, false) || displayId() != Display.DEFAULT_DISPLAY) return;
+        if (SamsungDex.on(this)) return; // 덱스에서는 덱스가 홈을 맡음 → 기본 홈 앱을 묻지 않음
         if (!force && !prefs.getBoolean("stayInLauncher", true)) return;
         if (isDefaultHome()) return;
         if (Shizu.granted() && !force) {
@@ -271,6 +289,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        fakeDexFrom(intent);
         String cmd = intent == null ? null : intent.getStringExtra("dex.cmd");
         if (cmd != null) { push("cmd:" + cmd); return; }
         // 홈 단추를 누르면: 열려 있는 서랍 · 메뉴 닫기
@@ -484,7 +503,8 @@ public class MainActivity extends Activity {
 
     private boolean freeformOn() {
         return getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)
-                || Settings.Global.getInt(getContentResolver(), "enable_freeform_support", 0) == 1;
+                || Settings.Global.getInt(getContentResolver(), "enable_freeform_support", 0) == 1
+                || SamsungDex.on(this); // 덱스는 원래 창으로 띄움
     }
 
     private int global(String k) {
@@ -504,6 +524,7 @@ public class MainActivity extends Activity {
                 .put("display", displayId()).put("monitor", displayId() != Display.DEFAULT_DISPLAY)
                 .put("displays", displays())
                 .put("freeform", freeformOn())
+                .put("samsungDex", SamsungDex.on(MainActivity.this))
                 .put("freeformFeature", getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT))
                 .put("devOptions", global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == 1)
                 .put("defaultHome", isDefaultHome())

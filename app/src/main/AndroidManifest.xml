@@ -70,6 +70,10 @@
         android:supportsRtl="true"
         android:requestLegacyExternalStorage="true"
         android:theme="@style/AppTheme">
+        <!-- 삼성 덱스: PC 런처는 덱스 안에서 화면 가득(0 = 전체 화면), 덱스를 켜고 끌 때 다시 시작하지 않음 -->
+        <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />
+        <meta-data android:name="com.samsung.android.dex.launchheight" android:value="0" />
+        <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
 
         <!-- 태블릿 화면의 PC 런처 (홈 앱으로 고를 수 있고, 앱 서랍에서도 열림) -->
         <activity
@@ -133,6 +137,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 덱스에서는 내 컴퓨터를 보통 창 크기로 (PC 런처 본체만 화면 가득) -->
+            <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="1000" />
+            <meta-data android:name="com.samsung.android.dex.launchheight" android:value="680" />
         </activity>
 
         <!-- 창 조절 막대 -->

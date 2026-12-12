@@ -72,6 +72,10 @@ public class DexA11yService extends AccessibilityService {
             if (pc == null || cc == null) return;
             String pkg = pc.toString(), cls = cc.toString();
             if (pkg.equals(getPackageName()) || pkg.equals("com.android.settings") || pkg.equals("com.android.systemui")) return;
+            if (SamsungDex.isDexHome(pkg, cls) || SamsungDex.on(this)) { // 덱스: 덱스 바탕화면은 덱스 것, 막지 않음
+                if (MainActivity.selftestOn(this)) Log.i("DEX_SELFTEST", "GUARD-DEX-SKIP " + pkg);
+                return;
+            }
             android.content.SharedPreferences pr = getSharedPreferences("dex", MODE_PRIVATE);
             if (pr.getBoolean(MainActivity.PREF_EXITED, false) || !pr.getBoolean("stayInLauncher", true)) return;
             if (Build.VERSION.SDK_INT >= 30 && e.getWindowId() != -1) {
@@ -190,7 +194,7 @@ public class DexA11yService extends AccessibilityService {
             Log.i("DEX_SELFTEST", "A11Y-TOP " + (top == null ? "none" : top.pkg + " full=" + top.full + " " + top.r.flattenToString()));
         String tp = top == null ? null : top.pkg;
         if (!android.text.TextUtils.equals(tp, topPkg)) { topPkg = tp; Runnable cb = onWindows; if (cb != null) cb.run(); }
-        if (top == null) bar.hide(); else bar.show(top);
+        if (top == null || SamsungDex.on(this)) bar.hide(); else bar.show(top); // 덱스는 창 머리를 스스로 그림
     }
 
     // ───────── 키보드 단축키 ─────────

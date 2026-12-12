@@ -1136,6 +1136,7 @@
     var sc = A ? A.getPref("shortcuts", true) : true;
     var stay = A ? A.getPref("stayInLauncher", true) : true;
     return '<div class="card" id="stayCard"><div class="row"><h3>나가기 전까지 PC 런처 유지</h3></div>' +
+      (i.samsungDex ? '<p class="small"><b>삼성 덱스 모드예요.</b> 덱스가 홈 · 작업 표시줄 · 창 머리를 맡고, PC 런처는 덱스 안에서 화면 가득 돌아요. 덱스 바탕화면으로 가도 막지 않고, PC 런처 창 막대도 쉬어요(덱스 창 머리를 그대로 써요). 덱스를 끄면 아래 설정대로 돌아가요.</p>' : '') +
       '<p class="small dim">전원 메뉴의 <b>PC 런처에서 나가기</b>를 누르기 전까지는 원래 태블릿 홈 화면으로 넘어가지 않아요. 홈 단추를 눌러도, 앱을 닫아도 PC 런처로 돌아와요.</p><table class="keys">' +
       row(i.defaultHome, "기본 홈 앱: 덜누름 PC 런처", "홈 단추를 누르면 PC 런처가 떠요", "home") +
       row(i.a11y, "접근성: 원래 홈 화면이 뜨면 되돌리기", "기본 홈 앱을 못 바꾸는 태블릿에서도 원래 홈이 뜨면 바로 PC 런처로 돌아와요", "a11y") + "</table>" +

@@ -93,6 +93,13 @@ if [ -n "$OTHER" ]; then
   adb shell input keyevent KEYCODE_HOME; sleep 5
   timeout 15 adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity|ResumedActivity:" | head -4 >> guard.txt
   shot guard
+  # 덱스 모드(흉내): 덱스 바탕화면 · 원래 홈으로 가도 막지 않아야 함, 창 막대 쉼
+  adb shell am start -n $PKG/.MainActivity --ez dex.fakeDex true >/dev/null 2>&1; sleep 3
+  adb shell input keyevent KEYCODE_HOME; sleep 5
+  echo "DEX:" >> guard.txt
+  timeout 15 adb shell dumpsys activity activities | grep -E "ResumedActivity:" | head -1 >> guard.txt
+  shot dex-mode
+  adb shell am start -n $PKG/.MainActivity --ez dex.fakeDex false >/dev/null 2>&1; sleep 2
   adb shell cmd package set-home-activity $PKG/.Home >/dev/null 2>&1
 fi
 timeout 20 adb logcat -d -s DEX_SELFTEST:I Dex:* DexConsole:* DexBar:* AndroidRuntime:E > logcat-dex.txt
@@ -120,6 +127,7 @@ grep -q "errors=0" logcat-mypc.txt && log "PASS 내 컴퓨터 화면 오류 없�
 grep -q "A11Y-TOP com.daesinnam.dex:mypc" logcat-dex.txt && log "PASS 내 컴퓨터 창을 다른 앱 창처럼 알아봄(창 막대)" || log "WARN 내 컴퓨터 창 막대 확인 못 함"
 cat guard.txt | sed 's/^/INFO /' | tee -a selftest-result.txt
 if grep -q "원래 홈이 떠서" logcat-dex.txt && grep -E "ResumedActivity" guard.txt | head -1 | grep -q "$PKG"; then log "PASS 원래 홈 화면이 뜨면 PC 런처로 되돌아옴"; elif ! grep -q "OTHER HOME: ." guard.txt; then log "WARN 다른 홈 앱이 없어 되돌리기를 확인 못 함"; else log "FAIL 원래 홈 화면으로 넘어감"; fi
+if grep -q "FAKEDEX on=true freeform=true" logcat-dex.txt && sed -n '/^DEX:/,$p' guard.txt | grep "ResumedActivity" | head -1 | grep -qv "$PKG"; then log "PASS 덱스 모드: 덱스 홈 · 원래 홈으로 가도 막지 않고 창은 덱스식으로"; elif ! grep -q "^DEX:" guard.txt; then log "WARN 덱스 모드 확인 못 함"; else log "FAIL 덱스 모드에서 PC 런처가 홈을 가로챔 $(grep -o 'FAKEDEX.*' logcat-dex.txt | head -1)"; fi
 grep -q "$PKG" crash.txt && { log "FAIL 앱이 멈춤"; grep -A12 "$PKG" crash.txt | head -30 | tee -a selftest-result.txt; }
 grep -q "^FAIL" selftest-result.txt && exit 1
 exit 0
