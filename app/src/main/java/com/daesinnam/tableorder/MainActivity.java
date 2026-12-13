@@ -1013,9 +1013,9 @@ public class MainActivity extends Activity {
                         && ptRec2.getLong("paid") == 12850 && ptRec2.getJSONObject("point").getLong("use") == 150 && ptRec2.getJSONObject("point").getLong("earn") == 642
                         && ptLook.getLong("points") == 1142 && ptLook.getInt("visits") == 2 && ptSub != null && ptSub.startsWith("ERR 403") && !ptAdmS.contains("9876")
                         && ptList.getJSONArray("list").length() == 1 && !ptGone.getBoolean("found"), "mileage earn · use · privacy · delete " + ptLook.optLong("points"));
-                // 장부의 결제 방식별 · 할인
+                // 장부의 결제 방식별 · 할인(계산하기 할인 1,000원 + 위 마일리지 사용 150P도 할인으로 남음)
                 JSONObject sa2 = new JSONObject(http("GET", base + "/api/admin/sales", null, key, new JSONObject(http("POST", base + "/api/owner/login", "{\"pw\":\"11223\"}", null)).getString("owner")));
-                check(sa2.getJSONObject("dayMethods").getLong("외상") == 13000 && sa2.getJSONObject("daySummary").getLong("discount") == 1000
+                check(sa2.getJSONObject("dayMethods").getLong("외상") == 13000 && sa2.getJSONObject("daySummary").getLong("discount") == 1000 + 150
                         && sa2.getJSONObject("daySummary").getLong("total") == new JSONObject(http("GET", base + "/api/admin", null, key)).getLong("todaySales"), "sales by method · discount");
                 http("POST", base + "/api/admin/settings", "{\"parkHours\":1.5,\"parkNote\":\"지하 1층\",\"bizNo\":\"123-45-67890 x\"}", key);
                 JSONObject ps = new JSONObject(http("GET", base + "/api/admin", null, key)).getJSONObject("settings");
@@ -1062,7 +1062,7 @@ public class MainActivity extends Activity {
                 // 화면 기록: 카운터 화면 → (스크립트가 찍음) → 테이블 화면
                 load(base + "/admin.html");
                 Thread.sleep(5000);
-                probe("admin", "JSON.stringify({url:location.href,key:(typeof KEY=='string'?KEY.length:-1),rev:(typeof REV=='number'?REV:-1),loaded:!!(typeof D!='undefined'&&D),orders:document.querySelectorAll('.od').length,qr:typeof qrcode,errs:(window.__errs||[]).slice(0,5)})");
+                probe("admin", "JSON.stringify({url:location.href,key:(typeof KEY=='string'?KEY.length:-1),rev:(typeof REV=='number'?REV:-1),loaded:!!(typeof D!='undefined'&&D)&&document.querySelectorAll('.od').length>0,orders:document.querySelectorAll('.od').length,qr:typeof qrcode,errs:(window.__errs||[]).slice(0,5)})");
                 Thread.sleep(1000);
                 st("SHOT admin");
                 Thread.sleep(7000);

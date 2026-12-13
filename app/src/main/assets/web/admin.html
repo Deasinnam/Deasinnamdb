@@ -457,6 +457,7 @@ function draw(fresh){
   $("dNew").textContent=nNew;$("dNew").classList.toggle("hide",!nNew);
   $("dCall").textContent=(D.calls||[]).length;$("dCall").classList.toggle("hide",!(D.calls||[]).length);
   drawCalls();
+  if(view==="orders")drawBoard(fresh||[]);
   var wl=((D.waiting||{}).list||[]).filter(function(e){return e.status==="wait"||e.status==="called"});
   $("tabWait").classList.toggle("hide",!s.waitOn||ROLE==="kitchen");$("dWait").textContent=wl.length;$("dWait").classList.toggle("hide",!wl.length);
   if(view==="wait"&&!$("vWait").contains(document.activeElement))drawWait();
