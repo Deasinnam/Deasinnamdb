@@ -41,7 +41,7 @@ struct AIProfile: Identifiable, Hashable {
 
     static let muse = AIProfile(
         id: "muse", displayName: "뮤즈", aliases: ["뮤즈", "Muse"],
-        bundleIds: ["com.meta.muse", "com.facebook.metaai", "com.meta.ai"], appNames: ["Muse", "Meta AI"],
+        bundleIds: ["com.meta.endo", "com.meta.muse", "com.facebook.metaai", "com.meta.ai"], appNames: ["Muse", "Meta AI"],
         newChatKey: "n", isElectron: false, settleSeconds: 6,
         busyButtonTitles: ["Stop", "중지"])
 
