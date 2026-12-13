@@ -104,7 +104,7 @@ struct ContentView: View {
                         Text("@\(p.aliases.first ?? p.displayName)").foregroundStyle(.secondary)
                         Spacer()
                         if !st.installed {
-                            Text("앱 없음").font(.caption).foregroundStyle(.red)
+                            Text(p.usesCLI ? "Claude Code 없음" : "앱 없음").font(.caption).foregroundStyle(.red)
                         }
                         Text(st.state).font(.caption)
                             .padding(.horizontal, 8).padding(.vertical, 2)

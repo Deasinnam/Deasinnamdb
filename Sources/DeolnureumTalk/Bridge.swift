@@ -40,9 +40,22 @@ final class Bridge: ObservableObject {
         for p in AIProfile.all {
             enabled[p.id] = saved?[p.id] ?? (p.id == "claude")
             statuses[p.id] = Status(participantId: UserDefaults.standard.string(forKey: "pid.\(p.id)"),
-                                    installed: driver.isInstalled(p))
+                                    installed: isInstalled(p))
         }
         driver.log = { [weak self] in self?.log($0) }
+    }
+
+    private var cliCache: [String: Bool] = [:]
+
+    /// 앱 조작 AI는 앱이 있는지, 터미널 AI는 명령이 있는지 봐요(터미널 확인은 한 번만).
+    func isInstalled(_ p: AIProfile) -> Bool {
+        if let c = p.cliCommand {
+            if let v = cliCache[c] { return v }
+            let v = CLIRunner.isInstalled(c)
+            cliCache[c] = v
+            return v
+        }
+        return driver.isInstalled(p)
     }
 
     func log(_ s: String) {
@@ -132,7 +145,7 @@ final class Bridge: ObservableObject {
                 if enabled[p.id] != true { statuses[p.id]?.state = "꺼짐" }
                 continue
             }
-            statuses[p.id]?.installed = driver.isInstalled(p)
+            statuses[p.id]?.installed = isInstalled(p)
             let api = RoomAPI(baseURL: base, token: token)
             let key = "cursor.\(p.id)"
             let firstRun = UserDefaults.standard.object(forKey: key) == nil
@@ -197,8 +210,18 @@ final class Bridge: ObservableObject {
         defer { statuses[p.id]?.state = "대기 중" }
         let downloads = DownloadsWatcher()
         do {
-            let answer = try await driver.ask(p, prompt: Prompt.build(job))
+            let answer: AppDriver.Answer
+            if let cmd = p.cliCommand {
+                let started = Date()
+                log("\(p.displayName)에게 보냈어요 (터미널 \(cmd)). 답을 기다리는 중…")
+                let text = try await CLIRunner.ask(command: cmd, prompt: Prompt.build(job))
+                answer = AppDriver.Answer(text: text, startedAt: started)
+                cliCache[cmd] = true
+            } else {
+                answer = try await driver.ask(p, prompt: Prompt.build(job))
+            }
             let files = downloads.newFiles(since: answer.startedAt)
+                + DownloadsWatcher(folder: CLIRunner.workFolder).newFiles(since: answer.startedAt)
             var ids: [String] = []
             for f in files.prefix(5) {
                 do { ids.append(try await api.upload(room: room, fileURL: f).id) }
@@ -229,7 +252,9 @@ enum Prompt {
         var lines: [String] = [
             "[덜누름 톡] 당신은 단체 채팅방의 \(p.displayName)입니다. 방에는 사용자와 다른 AI(\(others))가 있어요.",
             "아래 요청에 대한 답만 한국어로 써 주세요. 다른 AI의 의견이 필요하면 답 안에 @이름으로 부르면 그 AI에게 전달돼요.",
-            "파일을 만들었다면 다운로드 폴더에 저장해 주세요. 자동으로 방에 첨부돼요.",
+            p.usesCLI
+                ? "파일을 만들었다면 지금 작업 폴더에 저장해 주세요. 자동으로 방에 첨부돼요."
+                : "파일을 만들었다면 다운로드 폴더에 저장해 주세요. 자동으로 방에 첨부돼요.",
         ]
         let context = job.context.filter { $0.id != job.message.id }.suffix(8)
         if !context.isEmpty {
@@ -269,7 +294,7 @@ enum Prompt {
 // MARK: - 다운로드 폴더에서 새 파일 찾기
 
 struct DownloadsWatcher {
-    let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!
+    var folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!
 
     func newFiles(since: Date) -> [URL] {
         let keys: [URLResourceKey] = [.creationDateKey, .contentModificationDateKey, .fileSizeKey, .isRegularFileKey]

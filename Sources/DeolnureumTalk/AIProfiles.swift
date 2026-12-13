@@ -20,12 +20,17 @@ struct AIProfile: Identifiable, Hashable {
     let settleSeconds: Double
     /// 답을 쓰는 중일 때 보이는 버튼 이름(있으면 아직 안 끝남)
     let busyButtonTitles: [String]
+    /// 앱 화면 대신 터미널 명령으로 돌릴 때의 명령 이름(예: Claude Code의 "claude"). nil이면 앱 조작
+    var cliCommand: String? = nil
+
+    var usesCLI: Bool { cliCommand != nil }
 
     static let claude = AIProfile(
         id: "claude", displayName: "Claude", aliases: ["클로드", "Claude"],
         bundleIds: ["com.anthropic.claudefordesktop"], appNames: ["Claude"],
         newChatKey: "n", isElectron: true, settleSeconds: 6,
-        busyButtonTitles: ["Stop", "Stop response", "중지", "응답 중지"])
+        busyButtonTitles: ["Stop", "Stop response", "중지", "응답 중지"],
+        cliCommand: "claude") // Claude는 Claude Code(터미널)로 돌림: 쓰고 있는 Claude 앱과 엉키지 않음
 
     static let chatgpt = AIProfile(
         id: "chatgpt", displayName: "ChatGPT", aliases: ["챗지피티", "ChatGPT", "지피티"],
