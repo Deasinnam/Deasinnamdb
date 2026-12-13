@@ -45,6 +45,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
@@ -512,22 +513,78 @@ public class OfficeActivity extends ComponentActivity {
     private JSONObject write(String docId, byte[] bytes) {
         Uri uri = docs.get(docId);
         if (uri == null) return fail("알 수 없는 문서");
-        try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
-            if (out == null) return fail("파일을 쓸 수 없습니다");
-            out.write(bytes);
-            out.flush();
+        try {
+            FileAccess.writeAll(this, uri, new java.io.ByteArrayInputStream(bytes));
             return ok();
-        } catch (SecurityException | FileNotFoundException e) {
-            return fail("이 파일에는 쓸 권한이 없습니다");
+        } catch (FileAccess.NoWriteAccess e) {
+            main.post(() -> offerFix(docId, bytes, e.canFixWithPermission));
+            return fail("이 파일은 원래 위치에 쓸 권한이 없습니다. 화면의 안내에서 고를 수 있습니다");
         } catch (Exception e) {
-            // 일부 저장소는 "wt"를 모릅니다 → "w"로 다시 시도
-            try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
-                if (out == null) return fail("파일을 쓸 수 없습니다");
-                out.write(bytes);
-                return ok();
-            } catch (Exception e2) {
-                return fail("저장 실패: " + e2.getMessage());
-            }
+            return fail("저장 실패: " + e.getMessage());
+        }
+    }
+
+    // ---------- 1.0.18: 쓰기 권한이 없을 때 — "모든 파일 접근" 허용 또는 "다른 곳에 저장" ----------
+
+    private String saveAsDocId;
+    private byte[] saveAsBytes;
+
+    private final ActivityResultLauncher<Intent> saveAsLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                String docId = saveAsDocId;
+                byte[] bytes = saveAsBytes;
+                saveAsDocId = null;
+                saveAsBytes = null;
+                Uri target = result.getData() == null ? null : result.getData().getData();
+                if (result.getResultCode() != RESULT_OK || target == null || docId == null || bytes == null) {
+                    Toast.makeText(this, "저장을 취소했습니다", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                io.execute(() -> {
+                    try {
+                        FileAccess.writeAll(this, target, new java.io.ByteArrayInputStream(bytes));
+                        docs.replace(docId, target);
+                        String name = docs.displayName(docId);
+                        main.post(() -> Toast.makeText(this, "저장했습니다: " + name
+                                + " (다음 저장부터 이 파일에)", Toast.LENGTH_LONG).show());
+                    } catch (Exception e) {
+                        main.post(() -> Toast.makeText(this, "저장 실패: " + e.getMessage(),
+                                Toast.LENGTH_LONG).show());
+                    }
+                });
+            });
+
+    private void offerFix(String docId, byte[] bytes, boolean canFixWithPermission) {
+        if (isFinishing() || isDestroyed()) return;
+        String name = docs.displayName(docId);
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("원래 위치에 저장할 수 없어요")
+                .setMessage(canFixWithPermission
+                        ? "'" + name + "'을(를) 넘겨준 앱이 읽기만 허락했어요.\n\n"
+                        + "\"파일 접근 허용\"을 켜면 다운로드·내장 메모리·SD카드의 파일을 바로 고칠 수 있어요. "
+                        + "허용한 뒤 다시 저장을 눌러 주세요."
+                        : "'" + name + "'을(를) 넘겨준 앱(NAS·클라우드 앱 등)이 읽기만 허락했어요.\n\n"
+                        + "다른 곳(같은 NAS 폴더 포함)에 저장하면 그다음부터는 그 파일에 바로 저장돼요.")
+                .setNegativeButton("취소", null)
+                .setNeutralButton("다른 곳에 저장", (d, w) -> startSaveAs(docId, bytes, name));
+        if (canFixWithPermission) {
+            b.setPositiveButton("파일 접근 허용", (d, w) -> FileAccess.request(this, 41));
+        }
+        b.show();
+    }
+
+    private void startSaveAs(String docId, byte[] bytes, String name) {
+        saveAsDocId = docId;
+        saveAsBytes = bytes;
+        String type = getContentResolver().getType(docs.get(docId));
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type == null ? "application/octet-stream" : type)
+                .putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            saveAsLauncher.launch(i);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "저장할 곳을 고를 수 없습니다", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -778,9 +835,17 @@ public class OfficeActivity extends ComponentActivity {
     private JSONObject syncFile(String path) {
         String docId = docs.idForLocal(path);
         if (docId == null) return fail("앱 밖 파일이라 옮겨 쓰지 않았습니다");
+        File f = new File(path);
         try {
-            docs.syncBack(docId, new File(path));
+            docs.syncBack(docId, f);
             return okWith("synced", true);
+        } catch (FileAccess.NoWriteAccess e) {
+            try {
+                byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
+                main.post(() -> offerFix(docId, bytes, e.canFixWithPermission));
+            } catch (IOException ignored) {
+            }
+            return fail("이 파일은 원래 위치에 쓸 권한이 없습니다. 화면의 안내에서 고를 수 있습니다");
         } catch (Exception e) {
             return fail("원래 위치에 저장하지 못했습니다: " + e.getMessage());
         }

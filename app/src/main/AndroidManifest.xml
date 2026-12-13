@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 문서 편집 화면과 앱 안 문서 엔진(Node)이 기기 안(127.0.0.1)에서만 주고받는 데 필요합니다.
          파일을 바깥으로 보내지 않습니다. -->
@@ -9,6 +10,14 @@
     <!-- 녹음 편집의 "녹음" 단추를 눌렀을 때만 씁니다. 녹음 파일은 기기 안 편집기로만 넘어갑니다 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- 1.0.18: 다운로드·내장 메모리·SD카드에 있는 문서를 원래 자리에서 바로 고쳐 저장하려고 씁니다.
+         다른 앱이 "읽기만" 허락해 넘긴 파일도 저장할 수 있게 합니다. 사용자가 설정에서 켤 때만 동작합니다. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
 
     <application
         android:allowBackup="false"
@@ -19,6 +28,7 @@
         android:supportsRtl="true"
         android:name=".WorkApp"
         android:largeHeap="true"
+        android:requestLegacyExternalStorage="true"
         android:theme="@style/AppTheme">
 
         <service

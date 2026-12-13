@@ -51,6 +51,28 @@ public class HomeActivity extends ComponentActivity {
     private final ActivityResultLauncher<String[]> pick =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::openPicked);
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        askFileAccessOnce();
+    }
+
+    /** 1.0.18: 처음 한 번 "파일 접근 허용"을 안내 (다운로드·SD카드 문서를 원래 자리에 바로 저장하려면 필요) */
+    private void askFileAccessOnce() {
+        if (FileAccess.hasAllFiles(this)) return;
+        android.content.SharedPreferences p = getSharedPreferences("work.ui", MODE_PRIVATE);
+        if (p.getBoolean("askedFileAccess", false)) return;
+        p.edit().putBoolean("askedFileAccess", true).apply();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("파일 접근 허용")
+                .setMessage("다운로드 폴더·내장 메모리·SD카드에 있는 문서를 원래 자리에서 바로 고쳐 저장하려면 "
+                        + "\"모든 파일에 대한 접근\"을 켜 주세요.\n\n"
+                        + "파일은 기기 밖으로 보내지 않아요. 나중에 저장할 때 다시 물어볼 수도 있어요.")
+                .setPositiveButton("허용하러 가기", (d, w) -> FileAccess.request(this, 40))
+                .setNegativeButton("나중에", null)
+                .show();
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {

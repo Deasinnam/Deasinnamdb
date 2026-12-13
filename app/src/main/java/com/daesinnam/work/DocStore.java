@@ -134,24 +134,21 @@ final class DocStore {
         }
     }
 
-    /** 앱 폴더의 파일을 원래 위치(content://)에 씁니다 */
+    /** 앱 폴더의 파일을 원래 위치(content://)에 씁니다. 안 되면 실제 경로로 (FileAccess) */
     void syncBack(String id, File f) throws IOException {
         Uri uri = get(id);
         if (uri == null) throw new IOException("알 수 없는 문서");
         try (InputStream in = new FileInputStream(f)) {
-            OutputStream out;
-            try {
-                out = context.getContentResolver().openOutputStream(uri, "wt");
-            } catch (Exception e) {
-                out = context.getContentResolver().openOutputStream(uri, "w");
-            }
-            if (out == null) throw new IOException("원래 위치에 쓸 수 없습니다");
-            try (OutputStream o = out) {
-                copy(in, o);
-            }
-        } catch (SecurityException e) {
-            throw new IOException("이 파일에는 쓸 권한이 없습니다");
+            FileAccess.writeAll(context, uri, in);
         }
+    }
+
+    /** "다른 곳에 저장" 뒤: 같은 문서 번호가 새 위치를 가리키게 (다음 저장부터 새 파일에) */
+    synchronized void replace(String id, Uri uri) {
+        session.put(id, uri);
+        names.remove(id);
+        if (takePersistable(uri)) prefs.edit().putString(id, uri.toString()).apply();
+        else prefs.edit().remove(id).apply();
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
