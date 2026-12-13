@@ -29,7 +29,7 @@ struct AIProfile: Identifiable, Hashable {
 
     static let chatgpt = AIProfile(
         id: "chatgpt", displayName: "ChatGPT", aliases: ["챗지피티", "ChatGPT", "지피티"],
-        bundleIds: ["com.openai.chat"], appNames: ["ChatGPT"],
+        bundleIds: ["com.openai.chat", "com.openai.codex"], appNames: ["ChatGPT"],
         newChatKey: "n", isElectron: false, settleSeconds: 6,
         busyButtonTitles: ["Stop generating", "Stop", "중지", "생성 중지"])
 
