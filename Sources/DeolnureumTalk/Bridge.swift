@@ -38,7 +38,7 @@ final class Bridge: ObservableObject {
     init() {
         let saved = UserDefaults.standard.dictionary(forKey: "enabledAIs") as? [String: Bool]
         for p in AIProfile.all {
-            enabled[p.id] = saved?[p.id] ?? (p.id == "claude")
+            enabled[p.id] = saved?[p.id] ?? true
             statuses[p.id] = Status(participantId: UserDefaults.standard.string(forKey: "pid.\(p.id)"),
                                     installed: isInstalled(p))
         }
@@ -46,11 +46,15 @@ final class Bridge: ObservableObject {
     }
 
     private var cliCache: [String: Bool] = [:]
+    private var cliChecked: [String: Date] = [:]
 
     /// 앱 조작 AI는 앱이 있는지, 터미널 AI는 명령이 있는지 봐요(터미널 확인은 한 번만).
     func isInstalled(_ p: AIProfile) -> Bool {
         if let c = p.cliCommand {
-            if let v = cliCache[c] { return v }
+            if cliCache[c] == true { return true }
+            // 없다고 나온 명령은 1분마다 다시 확인(설치하면 앱을 다시 켜지 않아도 됨)
+            if let last = cliChecked[c], Date().timeIntervalSince(last) < 60 { return false }
+            cliChecked[c] = Date()
             let v = CLIRunner.isInstalled(c)
             cliCache[c] = v
             return v
@@ -185,6 +189,12 @@ final class Bridge: ObservableObject {
     // MARK: 작업 큐(앱 조작은 한 번에 하나씩)
 
     private func enqueue(_ job: Job) {
+        // 터미널 AI는 화면을 쓰지 않으니 동시에 돌려요(여러 AI에게 한 번에 물어볼 때 빠름)
+        if job.profile.usesCLI {
+            log("\(job.message.authorName) → \(job.profile.displayName): 작업을 받았어요")
+            Task { await run(job) }
+            return
+        }
         queue.append(job)
         queueCount = queue.count
         log("\(job.message.authorName) → \(job.profile.displayName): 작업을 받았어요")
@@ -214,7 +224,7 @@ final class Bridge: ObservableObject {
             if let cmd = p.cliCommand {
                 let started = Date()
                 log("\(p.displayName)에게 보냈어요 (터미널 \(cmd)). 답을 기다리는 중…")
-                let text = try await CLIRunner.ask(command: cmd, prompt: Prompt.build(job))
+                let text = try await CLIRunner.ask(p, prompt: Prompt.build(job))
                 answer = AppDriver.Answer(text: text, startedAt: started)
                 cliCache[cmd] = true
             } else {

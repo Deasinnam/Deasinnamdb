@@ -1,15 +1,15 @@
 import Foundation
 
 enum CLIError: LocalizedError {
-    case notInstalled(String)
+    case notInstalled(String, String)
     case failed(String, Int32, String)
     case timeout(String)
     case empty(String)
 
     var errorDescription: String? {
         switch self {
-        case .notInstalled(let c):
-            return "'\(c)' 명령을 찾지 못했어요. Claude Code를 설치하고 터미널에서 한 번 로그인해 주세요 (curl -fsSL https://claude.ai/install.sh | bash)."
+        case .notInstalled(let c, let how):
+            return "'\(c)' 명령을 찾지 못했어요. 설치: \(how)"
         case .failed(let c, let code, let err):
             return "'\(c)' 실행 실패(코드 \(code)): \(err.prefix(300))"
         case .timeout(let c):
@@ -39,6 +39,8 @@ enum CLIRunner {
             "/opt/homebrew/bin/\(command)",
             "/usr/local/bin/\(command)",
             "\(home)/.npm-global/bin/\(command)",
+            "\(home)/.bun/bin/\(command)",
+            "\(home)/.volta/bin/\(command)",
         ]
         for c in candidates where FileManager.default.isExecutableFile(atPath: c) { return c }
         let p = Process()
@@ -56,14 +58,20 @@ enum CLIRunner {
 
     static func isInstalled(_ command: String) -> Bool { locate(command) != nil }
 
-    /// `claude -p <prompt>`: 한 번 묻고 답을 텍스트로 받아요.
-    static func ask(command: String, prompt: String, timeout: TimeInterval = 15 * 60) async throws -> String {
-        guard let exe = locate(command) else { throw CLIError.notInstalled(command) }
+    /// 한 번 묻고 답을 텍스트로 받아요. args의 {prompt}·{out}을 채워 실행.
+    static func ask(_ profile: AIProfile, prompt: String, timeout: TimeInterval = 15 * 60) async throws -> String {
+        let command = profile.cliCommand ?? ""
+        guard let exe = locate(command) else { throw CLIError.notInstalled(command, profile.cliInstall) }
+        let outFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("dnt-\(profile.id)-\(UUID().uuidString).txt")
+        let args = profile.cliArgs.map {
+            $0 == "{prompt}" ? prompt : ($0 == "{out}" ? outFile.path : $0)
+        }
         return try await withCheckedThrowingContinuation { cont in
             DispatchQueue.global().async {
                 let p = Process()
                 p.executableURL = URL(fileURLWithPath: exe)
-                p.arguments = ["-p", prompt, "--output-format", "text", "--permission-mode", "acceptEdits"]
+                p.arguments = args
                 p.currentDirectoryURL = workFolder
                 var env = ProcessInfo.processInfo.environment
                 let extra = ["/opt/homebrew/bin", "/usr/local/bin", "\(NSHomeDirectory())/.local/bin"]
@@ -93,8 +101,14 @@ enum CLIRunner {
                     cont.resume(throwing: CLIError.timeout(command)); return
                 }
                 group.wait()
-                let text = String(data: outData, encoding: .utf8)?
+                var text = String(data: outData, encoding: .utf8)?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                // --output-last-message 처럼 답만 파일로 주는 명령은 그 파일을 우선
+                if let last = try? String(contentsOf: outFile, encoding: .utf8) {
+                    let t = last.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !t.isEmpty { text = t }
+                    try? FileManager.default.removeItem(at: outFile)
+                }
                 if p.terminationStatus != 0 {
                     let e = String(data: errData, encoding: .utf8) ?? ""
                     cont.resume(throwing: CLIError.failed(command, p.terminationStatus, e.isEmpty ? text : e)); return

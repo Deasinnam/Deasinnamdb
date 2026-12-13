@@ -31,7 +31,8 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             connection
-            if !bridge.trusted { permissionBanner }
+            // 모든 AI를 터미널 명령으로 돌리면 손쉬운 사용 권한이 필요 없음
+            if !bridge.trusted && AIProfile.all.contains(where: { !$0.usesCLI }) { permissionBanner }
             aiList
             logView
         }
@@ -102,9 +103,12 @@ struct ContentView: View {
                             .toggleStyle(.switch).labelsHidden()
                         Text(p.displayName).bold().frame(width: 80, alignment: .leading)
                         Text("@\(p.aliases.first ?? p.displayName)").foregroundStyle(.secondary)
+                        if let c = p.cliCommand {
+                            Text("터미널 \(c)").font(.caption2).foregroundStyle(.tertiary)
+                        }
                         Spacer()
                         if !st.installed {
-                            Text(p.usesCLI ? "Claude Code 없음" : "앱 없음").font(.caption).foregroundStyle(.red)
+                            Text(p.usesCLI ? "\(p.cliCommand ?? "") 설치 필요" : "앱 없음").font(.caption).foregroundStyle(.red)
                         }
                         Text(st.state).font(.caption)
                             .padding(.horizontal, 8).padding(.vertical, 2)

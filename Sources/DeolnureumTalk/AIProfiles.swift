@@ -22,6 +22,10 @@ struct AIProfile: Identifiable, Hashable {
     let busyButtonTitles: [String]
     /// 앱 화면 대신 터미널 명령으로 돌릴 때의 명령 이름(예: Claude Code의 "claude"). nil이면 앱 조작
     var cliCommand: String? = nil
+    /// 터미널 명령에 넘길 인자. {prompt}는 질문, {out}은 마지막 답을 적을 파일 경로로 바뀜
+    var cliArgs: [String] = []
+    /// 명령이 없을 때 안내할 설치 방법
+    var cliInstall: String = ""
 
     var usesCLI: Bool { cliCommand != nil }
 
@@ -30,25 +34,37 @@ struct AIProfile: Identifiable, Hashable {
         bundleIds: ["com.anthropic.claudefordesktop"], appNames: ["Claude"],
         newChatKey: "n", isElectron: true, settleSeconds: 6,
         busyButtonTitles: ["Stop", "Stop response", "중지", "응답 중지"],
-        cliCommand: "claude") // Claude는 Claude Code(터미널)로 돌림: 쓰고 있는 Claude 앱과 엉키지 않음
+        cliCommand: "claude", // Claude Code: 쓰고 있는 Claude 앱과 엉키지 않음
+        cliArgs: ["-p", "{prompt}", "--output-format", "text", "--permission-mode", "acceptEdits"],
+        cliInstall: "curl -fsSL https://claude.ai/install.sh | bash 후 claude 로 로그인")
 
     static let chatgpt = AIProfile(
         id: "chatgpt", displayName: "ChatGPT", aliases: ["챗지피티", "ChatGPT", "지피티"],
         bundleIds: ["com.openai.chat", "com.openai.codex"], appNames: ["ChatGPT"],
         newChatKey: "n", isElectron: false, settleSeconds: 6,
-        busyButtonTitles: ["Stop generating", "Stop", "중지", "생성 중지"])
+        busyButtonTitles: ["Stop generating", "Stop", "중지", "생성 중지"],
+        cliCommand: "codex", // Codex CLI: ChatGPT 계정으로 로그인
+        cliArgs: ["exec", "--skip-git-repo-check", "--sandbox", "workspace-write",
+                  "--output-last-message", "{out}", "{prompt}"],
+        cliInstall: "brew install codex 또는 npm i -g @openai/codex 후 codex 로 ChatGPT 로그인")
 
     static let gemini = AIProfile(
         id: "gemini", displayName: "Gemini", aliases: ["제미나이", "Gemini"],
         bundleIds: ["com.google.GeminiMacOS", "com.google.gemini"], appNames: ["Gemini"],
         newChatKey: "n", isElectron: false, settleSeconds: 6,
-        busyButtonTitles: ["Stop response", "Stop", "대답 중지", "중지"])
+        busyButtonTitles: ["Stop response", "Stop", "대답 중지", "중지"],
+        cliCommand: "gemini", // Gemini CLI: 구글 계정으로 로그인
+        cliArgs: ["-p", "{prompt}"],
+        cliInstall: "brew install gemini-cli 또는 npm i -g @google/gemini-cli 후 gemini 로 로그인")
 
     static let muse = AIProfile(
         id: "muse", displayName: "뮤즈", aliases: ["뮤즈", "Muse"],
         bundleIds: ["com.meta.endo", "com.meta.muse", "com.facebook.metaai", "com.meta.ai"], appNames: ["Muse", "Meta AI"],
         newChatKey: "n", isElectron: false, settleSeconds: 6,
-        busyButtonTitles: ["Stop", "중지"])
+        busyButtonTitles: ["Stop", "중지"],
+        cliCommand: "muse", // Muse Code CLI: 메타 계정으로 로그인
+        cliArgs: ["exec", "{prompt}"],
+        cliInstall: "curl -fsSL https://dev.meta.ai/install.sh | bash 후 muse 로 로그인")
 
     /// 2단계에서는 Claude만 켜 두고, 나머지는 3단계에서 기본으로 켭니다.
     static let all: [AIProfile] = [.claude, .chatgpt, .gemini, .muse]
