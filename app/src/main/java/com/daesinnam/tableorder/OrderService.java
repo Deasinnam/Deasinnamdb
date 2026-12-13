@@ -84,6 +84,7 @@ public class OrderService extends Service implements OrderServer.Listener {
     @Override
     public void onCreate() {
         super.onCreate();
+        OrderServer.sms = (phone, text) -> sendSms(this, phone, text); // 웨이팅 문자는 이 카운터 폰에서
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
             nm.createNotificationChannel(new NotificationChannel(CH_RUN, "주문 받는 중", NotificationManager.IMPORTANCE_MIN));
@@ -187,7 +188,29 @@ public class OrderService extends Service implements OrderServer.Listener {
 
     @Override
     public void onCall(JSONObject c) {
+        if (c.optInt("table") == 0) { alert("🕒 " + c.optString("what"), "웨이팅이 새로 들어왔어요"); return; }
         alert(c.optInt("table") + "번 테이블 · " + c.optString("what"), "테이블에서 부릅니다");
+    }
+
+    /**
+     * 웨이팅 문자: 이 폰의 유심으로 바로 보냄(문자 앱을 열지 않음). 요금은 사장님 휴대폰 요금제(문자 기본 제공이면 0원).
+     * 결과 = sent · noperm(문자 권한 없음) · nosim(문자를 못 보내는 기기) · fail
+     */
+    static String sendSms(Context c, String phone, String text) {
+        try {
+            if (c.checkSelfPermission(android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return "noperm";
+            String feat = Build.VERSION.SDK_INT >= 33 ? "android.hardware.telephony.messaging" : android.content.pm.PackageManager.FEATURE_TELEPHONY;
+            if (!c.getPackageManager().hasSystemFeature(feat)) return "nosim";
+            android.telephony.SmsManager sm = Build.VERSION.SDK_INT >= 31 ? c.getSystemService(android.telephony.SmsManager.class) : android.telephony.SmsManager.getDefault();
+            if (sm == null) return "nosim";
+            java.util.ArrayList<String> parts = sm.divideMessage(text);
+            if (parts.size() > 1) sm.sendMultipartTextMessage(phone, null, parts, null, null);
+            else sm.sendTextMessage(phone, null, text, null, null);
+            return "sent";
+        } catch (Exception e) {
+            Log.w(OrderServer.TAG, "sms: " + e);
+            return "fail";
+        }
     }
 
     private void alert(String title, String text) {

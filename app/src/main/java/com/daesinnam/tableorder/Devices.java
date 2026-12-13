@@ -12,10 +12,10 @@ import java.security.SecureRandom;
  * 서브 기기(주방 화면 · 보조 계산대) 연결.
  * 메인 카운터에서 6자리 연결 코드를 띄우면(10분), 서브 폰이 그 코드로 한 번 연결하고 자기만의 열쇠(token)를 받습니다.
  * 메인은 연결된 기기 목록을 보고 언제든 끊을 수 있고, 끊긴 기기는 바로 주문을 못 봅니다.
- * 역할: kitchen(주방 — 주문판만, 가격 숨김) · counter(계산대 — 주문판 + 테이블 결제)
+ * 역할: kitchen(주방 — 주문판만, 가격 숨김) · counter(계산대 — 주문판 + 테이블 결제) · wait(웨이팅 — 입구 접수 · 번호표 · 부르기)
  */
 final class Devices {
-    static final String KITCHEN = "kitchen", COUNTER = "counter";
+    static final String KITCHEN = "kitchen", COUNTER = "counter", WAIT = "wait";
     private static final long CODE_MS = 10 * 60 * 1000L;
     private final SharedPreferences p;
     private final SecureRandom rnd = new SecureRandom();
@@ -47,9 +47,9 @@ final class Devices {
             throw new IllegalArgumentException("연결 코드가 맞지 않아요");
         }
         code = ""; // 한 번 쓰면 끝
-        String r = KITCHEN.equals(role) ? KITCHEN : COUNTER;
+        String r = KITCHEN.equals(role) ? KITCHEN : WAIT.equals(role) ? WAIT : COUNTER;
         String n = name == null ? "" : name.trim();
-        if (n.isEmpty()) n = KITCHEN.equals(r) ? "주방" : "계산대";
+        if (n.isEmpty()) n = KITCHEN.equals(r) ? "주방" : WAIT.equals(r) ? "웨이팅" : "계산대";
         if (n.length() > 20) n = n.substring(0, 20);
         byte[] b = new byte[16];
         rnd.nextBytes(b);

@@ -3,6 +3,7 @@ package com.daesinnam.tableorder;
 import android.content.res.AssetManager;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
@@ -35,6 +36,46 @@ final class OrderServer {
     static final int PORT = 8787;
 
     interface Listener { void onOrder(JSONObject order); void onCall(JSONObject call); }
+
+    /** 웨이팅 문자: 메인 카운터 폰(유심)에서 보냄. 결과 = sent · noperm · nosim · fail · off */
+    interface Sms { String send(String phone, String text); }
+    static volatile Sms sms = null;
+
+    private String smsSend(String phone, String text) {
+        Sms s = sms;
+        if (phone == null || phone.isEmpty()) return "";
+        if (s == null) return "off";
+        try { return s.send(phone, text); } catch (Exception e) { return "fail"; }
+    }
+
+    /** 문자를 보내고 결과를 남김(따로 실행 — 손님 화면 응답을 늦추지 않게) */
+    private void smsAsync(String id, String kind, String phone, String text) {
+        new Thread(() -> {
+            String r = smsSend(phone, text);
+            try { if (!r.isEmpty()) store.waitSmsMark(id, kind, r); } catch (Exception ignored) { }
+        }, "sms").start();
+    }
+
+    /** 부른 뒤 · 들어온 뒤: 「곧 차례」 문자(앞에 n팀 이하 남은 손님) */
+    private void smsPre() throws org.json.JSONException {
+        JSONObject st = store.adminView().getJSONObject("settings");
+        if (!st.optBoolean("waitSms")) return;
+        JSONArray t = store.waitPreTargets(st.optInt("waitPreN", 0));
+        for (int i = 0; i < t.length(); i++) {
+            JSONObject e = t.getJSONObject(i);
+            smsAsync(e.getString("id"), "pre", e.getString("phone"), store.waitText("pre", e.optInt("no"), e.optInt("ahead"), 0));
+        }
+    }
+
+    /** 웨이팅 등록 뒤: 알림 · 접수 문자 */
+    private JSONObject waitJoined(JSONObject r, JSONObject req, String by) throws org.json.JSONException {
+        if (listener != null) listener.onCall(new JSONObject().put("table", 0).put("what", "웨이팅 " + r.optInt("no") + "번 · " + r.optInt("people") + "명"));
+        JSONObject st = store.adminView().getJSONObject("settings");
+        String phone = Store.mobile(req.optString("phone"));
+        if (st.optBoolean("waitSms") && st.optBoolean("waitSmsJoin") && !phone.isEmpty())
+            smsAsync(r.getString("id"), "join", phone, store.waitText("join", r.optInt("no"), r.optInt("ahead"), r.optInt("people")));
+        return r;
+    }
 
     private final AssetManager assets;
     private final Store store;
@@ -201,6 +242,12 @@ final class OrderServer {
                 json(out, new JSONObject().put("ok", true));
                 return;
             }
+            if (path.equals("/api/wait")) { // 웨이팅 태블릿 · 손님: 대기 팀 수 · 지금 부르는 번호(전화번호 없음)
+                long known = parseLong(qs.get("rev"));
+                if (known > 0) store.waitChange(known, 20_000);
+                json(out, store.waitBoard());
+                return;
+            }
             if (path.startsWith("/img/")) { image(out, path.substring(5)); return; }
             if (path.startsWith("/sndc/")) { customSound(out, path.substring(6)); return; } // 사장님이 올린 알림벨
             if (path.equals("/api/owner/login") && "POST".equals(method)) { // 관리자 비밀번호 확인 → 열쇠(매출 · 매입 · 이윤)
@@ -235,7 +282,9 @@ final class OrderServer {
                             .put("error", store.ownerSet() ? "관리자 비밀번호를 넣어 주세요" : "메인 카운터 설정에서 관리자 비밀번호를 먼저 정해 주세요").toString()));
                     return;
                 }
+                boolean waitApi = a.startsWith("/wait") && !a.equals("/wait/tel"); // 웨이팅 태블릿: 접수 · 부르기 · 입장(번호 보기는 메인만)
                 boolean allowed = dev == null || books || ((a.equals("") || a.equals("/")) && "GET".equals(method))
+                        || (waitApi && "wait".equals(role))
                         || (a.equals("/owner/recover") && "POST".equals(method)); // 사장님 휴대폰(서브)에서도 복구 코드로 다시 정하기
                 if (!allowed) { send(out, 403, "application/json", bytes("{\"ok\":false,\"error\":\"이 기기는 주문 보기 전용이에요. 처리 · 수정은 메인 카운터에서 해 주세요\"}")); return; }
                 if (a.equals("/image") && "POST".equals(method)) { // 메뉴 사진(화면에서 줄인 JPEG)
@@ -313,6 +362,47 @@ final class OrderServer {
                         case "/ai/test": ai.test(b.optString("provider")); json(out, new JSONObject().put("ok", true)); return;
                         case "/ai/write": json(out, new JSONObject().put("ok", true).put("text", ai.write(b))); return;
                         case "/ai/image": json(out, new JSONObject().put("ok", true).put("img", ai.generate(b.optString("prompt")))); return;
+                        default: send(out, 404, "text/plain", bytes("없음")); return;
+                    }
+                }
+                if (a.startsWith("/wait")) { // 웨이팅: 접수(카운터 · 웨이팅 태블릿) · 부르기 · 입장 · 취소
+                    switch (a) {
+                        case "/wait/add": { // 웨이팅 태블릿의 손님 접수는 by=kiosk(동의 · 번호 규칙), 카운터 직접 등록은 counter
+                            String by = "wait".equals(role) && !b.optBoolean("staff") ? "kiosk" : "counter";
+                            JSONObject r = waitJoined(store.addWaiting(b, by), b, by);
+                            json(out, new JSONObject().put("ok", true).put("waiting", r).put("shop", store.waitBoard().optString("shop")));
+                            return;
+                        }
+                        case "/wait/set": {
+                            String stt = b.optString("status");
+                            JSONObject e = store.setWaiting(b.optString("id"), stt);
+                            String sent = "";
+                            if ("called".equals(stt)) {
+                                JSONObject st = store.adminView().getJSONObject("settings");
+                                String ph = store.waitingPhone(e.optString("id"));
+                                if (st.optBoolean("waitSms") && !ph.isEmpty()) { sent = smsSend(ph, store.waitText("call", e.optInt("no"), 0, e.optInt("people"))); store.waitSmsMark(e.optString("id"), "call", sent); }
+                            }
+                            if ("called".equals(stt) || "seated".equals(stt) || "canceled".equals(stt)) smsPre();
+                            json(out, new JSONObject().put("ok", true).put("rev", store.rev()).put("sms", sent));
+                            return;
+                        }
+                        case "/wait/tel": json(out, new JSONObject().put("ok", true).put("phone", store.waitingPhone(b.optString("id")))); return; // 메인만: 직접 전화 · 문자
+                        case "/wait/unlock": { // 웨이팅 태블릿 직원 화면 비밀번호(카운터 설정 › 웨이팅)
+                            String pin = store.adminView().getJSONObject("settings").optString("waitPin", "0000");
+                            if (!pin.equals(b.optString("pin"))) throw new IllegalArgumentException("비밀번호가 맞지 않아요");
+                            json(out, new JSONObject().put("ok", true).put("defaultPin", "0000".equals(pin)));
+                            return;
+                        }
+                        default: send(out, 404, "text/plain", bytes("없음")); return;
+                    }
+                }
+                if (a.startsWith("/member")) { // 마일리지(메인 전용 · 전화번호가 있어서)
+                    switch (a) {
+                        case "/member": json(out, store.memberLookup(qs.containsKey("phone") ? qs.get("phone") : b.optString("phone"))); return;
+                        case "/members": json(out, store.members(qs.get("q"))); return;
+                        case "/member/log": json(out, store.memberLog(qs.containsKey("id") ? qs.get("id") : b.optString("id"))); return;
+                        case "/member/adjust": json(out, new JSONObject().put("ok", true).put("member", store.memberAdjust(b.optString("id"), b.optLong("delta"), b.optString("why")))); return;
+                        case "/member/delete": store.memberDelete(b.optString("id")); json(out, new JSONObject().put("ok", true)); return;
                         default: send(out, 404, "text/plain", bytes("없음")); return;
                     }
                 }

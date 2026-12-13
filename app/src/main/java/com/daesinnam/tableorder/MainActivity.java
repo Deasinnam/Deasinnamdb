@@ -158,6 +158,9 @@ public class MainActivity extends Activity {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
             OrderService.start(this);
             waitServerThen(() -> load("http://127.0.0.1:" + OrderServer.PORT + "/admin.html"));
+        } else if (waitMode() && !prefs.getString("host", "").isEmpty()) { // 웨이팅 태블릿: 입구 접수 · 번호표 · 부르기
+            load("http://" + prefs.getString("host", "") + ":" + OrderServer.PORT + "/wait.html");
+            if (prefs.getBoolean("waitKiosk", true)) kiosk(true);
         } else if ("sub".equals(m) && !prefs.getString("host", "").isEmpty()) { // 서브 기기: 메인 카운터의 주문판을 그대로
             load("http://" + prefs.getString("host", "") + ":" + OrderServer.PORT + "/admin.html");
         } else if ("table".equals(m) && !prefs.getString("host", "").isEmpty()) {
@@ -171,6 +174,9 @@ public class MainActivity extends Activity {
     private void load(String url) { ui.post(() -> web.loadUrl(url)); }
 
     private String mode() { return prefs.getString("mode", ""); }
+
+    /** 웨이팅 태블릿(서브 기기 중 웨이팅 역할) */
+    private boolean waitMode() { return "sub".equals(mode()) && "wait".equals(prefs.getString("subRole", "")); }
 
     /** 서버가 실제로 켜질 때까지 잠깐 기다렸다가 화면을 띄움 */
     private void waitServerThen(Runnable r) {
@@ -201,7 +207,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if ("table".equals(mode())) { js("window.onBack && onBack()"); return; } // 손님이 뒤로 가기로 나가지 못하게
+        if ("table".equals(mode()) || waitMode()) { js("window.onBack && onBack()"); return; } // 손님이 뒤로 가기로 나가지 못하게
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
@@ -236,6 +242,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
         if (req == 9) js("window.onBtPerm && onBtPerm(" + btAllowed() + ")");
+        if (req == 10) js("window.onSmsPerm && onSmsPerm(" + (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) + ")");
     }
 
     private void kiosk(boolean on) {
@@ -376,6 +383,7 @@ public class MainActivity extends Activity {
         /** 서브 기기 연결 끊고 처음 화면으로 */
         @JavascriptInterface public void leaveSub() {
             if (!"sub".equals(MainActivity.this.mode())) return;
+            if (waitMode()) kiosk(false);
             prefs.edit().putString("mode", "").remove("subToken").apply();
             load("file:///android_asset/web/start.html");
         }
@@ -594,12 +602,58 @@ public class MainActivity extends Activity {
 
         private boolean mainCounter() { return currentUrl.startsWith("http://127.0.0.1:"); }
 
+        /** 웨이팅 태블릿 화면(연결된 카운터의 wait.html) */
+        private boolean waitScreen() { String h = prefs.getString("host", ""); return waitMode() && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/wait.html"); }
+
+        /** 영수증 · 번호표 프린터를 쓸 수 있는 화면: 메인 카운터 · 웨이팅 태블릿 */
+        private boolean printerScreen() { return mainCounter() || waitScreen(); }
+
+        /** 웨이팅 태블릿 잠금(손님이 홈 · 뒤로 가기로 나가지 못하게). 직원 화면에서만 부름 */
+        @JavascriptInterface public void waitKiosk(boolean on) {
+            if (!waitScreen()) return;
+            prefs.edit().putBoolean("waitKiosk", on).apply();
+            kiosk(on);
+        }
+
+        @JavascriptInterface public boolean waitKioskOn() { return prefs.getBoolean("waitKiosk", true); }
+
+        /** 웨이팅 문자 권한(메인 카운터 폰에서 바로 보내기) */
+        @JavascriptInterface public boolean smsAllowed() { return checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED; }
+
+        /** 문자 권한 묻기. 답은 window.onSmsPerm(true|false) */
+        @JavascriptInterface public void smsAsk() {
+            if (!mainCounter()) return;
+            if (smsAllowed()) { js("window.onSmsPerm && onSmsPerm(true)"); return; }
+            ui.post(() -> requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 10));
+        }
+
+        /** 시험 문자(설정 화면) */
+        @JavascriptInterface public String smsTest(String phone, String text) {
+            if (!mainCounter()) return "no";
+            String p = Store.mobile(phone);
+            if (p.isEmpty()) return "bad";
+            return OrderService.sendSms(MainActivity.this, p, text == null || text.isEmpty() ? "[덜누름 테이블] 웨이팅 문자 시험이에요." : text);
+        }
+
+        /** 직접 전화 걸기 · 문자 앱 열기(메인 카운터, 번호는 카운터가 줌) */
+        @JavascriptInterface public void dial(String phone, String smsText) {
+            if (!mainCounter()) return;
+            String p = Store.mobile(phone);
+            if (p.isEmpty()) return;
+            ui.post(() -> {
+                try {
+                    Intent i = smsText == null ? new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + p)) : new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + p)).putExtra("sms_body", smsText);
+                    startActivity(i);
+                } catch (Exception ignored) { }
+            });
+        }
+
         /** 블루투스 연결 권한이 있는지(안드로이드 12부터 따로 물어봄) */
         @JavascriptInterface public boolean btAllowed() { return MainActivity.this.btAllowed(); }
 
         /** 블루투스 연결 권한 묻기. 답은 window.onBtPerm(true|false) */
         @JavascriptInterface public void btAsk() {
-            if (!mainCounter()) return;
+            if (!printerScreen()) return;
             if (MainActivity.this.btAllowed()) { js("window.onBtPerm && onBtPerm(true)"); return; }
             ui.post(() -> requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"}, 9));
         }
@@ -607,7 +661,7 @@ public class MainActivity extends Activity {
         /** 짝지은 블루투스 기기 목록: {"ok":true,"list":[{addr,name,printer}]} 또는 {"ok":false,"perm":true|false,"error":…} */
         @JavascriptInterface public String printers() {
             try {
-                if (!mainCounter()) return "{\"ok\":false,\"error\":\"메인 카운터에서만 쓸 수 있어요\"}";
+                if (!printerScreen()) return "{\"ok\":false,\"error\":\"메인 카운터에서만 쓸 수 있어요\"}";
                 if (!MainActivity.this.btAllowed()) return "{\"ok\":false,\"perm\":true,\"error\":\"블루투스 연결 권한이 필요해요\"}";
                 return new JSONObject().put("ok", true).put("list", Printer.bonded()).toString();
             } catch (Exception e) {
@@ -617,7 +671,7 @@ public class MainActivity extends Activity {
 
         /** 영수증 그림(PNG base64)을 프린터로. 뒤에서 찍고 끝나면 window.onPrinted(id, true|false, "이유") */
         @JavascriptInterface public void print(String id, String addr, String png, int dots, int feed) {
-            if (!mainCounter()) return;
+            if (!printerScreen()) return;
             final String jid = JSONObject.quote(id == null ? "" : id);
             if (!MainActivity.this.btAllowed()) { js("window.onPrinted && onPrinted(" + jid + ",false," + JSONObject.quote("블루투스 연결 권한이 필요해요. 설정 › 영수증 프린터에서 허용해 주세요") + ")"); return; }
             new Thread(() -> {
@@ -915,6 +969,50 @@ public class MainActivity extends Activity {
                 JSONObject pl2 = new JSONObject(http("GET", base + "/api/admin/payments", null, key));
                 check(noName != null && noName.startsWith("ERR 400") && ad7.getLong("creditSum") == 13000 && ad7.getInt("creditCount") == 1 && subPay != null && subPay.startsWith("ERR 403")
                         && settle != null && settle.contains("계좌이체") && settle2 != null && settle2.startsWith("ERR 400") && pl2.getLong("creditSum") == 0 && pl2.getJSONArray("list").length() == 2, "credit book · settle");
+                // 웨이팅: 꺼져 있으면 막힘 → 켜고 접수 2팀(번호 · 없이) → 입구 화면엔 번호 순서만(전화번호 없음) · 카운터엔 뒷자리만 → 부르기 · 입장하면 번호 지움
+                String wq0 = http("POST", base + "/api/admin/wait/add", "{\"people\":2}", key);
+                http("POST", base + "/api/admin/settings", "{\"waitOn\":true,\"pointOn\":true,\"pointRate\":5}", key);
+                JSONObject wq1 = new JSONObject(http("POST", base + "/api/admin/wait/add", "{\"people\":2,\"phone\":\"010-1234-5678\",\"agree\":true}", key)).getJSONObject("waiting");
+                JSONObject wq2 = new JSONObject(http("POST", base + "/api/admin/wait/add", "{\"people\":4}", key)).getJSONObject("waiting");
+                String wqDup = http("POST", base + "/api/admin/wait/add", "{\"people\":1,\"phone\":\"01012345678\",\"agree\":true}", key);
+                String wqBoardS = http("GET", base + "/api/wait", null, null);
+                JSONObject wqBoard = new JSONObject(wqBoardS);
+                String wqAdmS = http("GET", base + "/api/admin", null, key);
+                String wqSubTel = http("POST", base + "/api/admin/wait/tel", new JSONObject().put("id", wq1.getString("id")).toString(), kt);
+                String wqSubAdd = http("POST", base + "/api/admin/wait/add", "{\"people\":2}", kt); // 보조 계산대는 웨이팅 처리 못 함
+                http("POST", base + "/api/admin/wait/set", new JSONObject().put("id", wq1.getString("id")).put("status", "called").toString(), key);
+                JSONObject wqB2 = new JSONObject(http("GET", base + "/api/wait", null, null));
+                String wqTel = new JSONObject(http("POST", base + "/api/admin/wait/tel", new JSONObject().put("id", wq1.getString("id")).toString(), key)).optString("phone");
+                http("POST", base + "/api/admin/wait/set", new JSONObject().put("id", wq1.getString("id")).put("status", "seated").toString(), key);
+                String wqTel2 = new JSONObject(http("POST", base + "/api/admin/wait/tel", new JSONObject().put("id", wq1.getString("id")).toString(), key)).optString("phone");
+                String wqUnlock = http("POST", base + "/api/admin/wait/unlock", "{\"pin\":\"0000\"}", key);
+                String wqUnlockBad = http("POST", base + "/api/admin/wait/unlock", "{\"pin\":\"9999\"}", key);
+                check(wq0 != null && wq0.startsWith("ERR 400") && wq1.getInt("no") == 1 && wq1.getInt("ahead") == 0 && wq2.getInt("no") == 2 && wq2.getInt("ahead") == 1
+                        && wqDup != null && wqDup.startsWith("ERR 400") && wqBoard.getInt("teams") == 2 && wqBoard.getJSONArray("queue").length() == 2 && !wqBoardS.contains("5678")
+                        && wqAdmS.contains("\"tail\":\"5678\"") && !wqAdmS.contains("01012345678") && wqSubTel != null && wqSubTel.startsWith("ERR 403") && wqSubAdd != null && wqSubAdd.startsWith("ERR 403")
+                        && wqB2.getJSONArray("called").length() == 1 && wqB2.getJSONArray("called").getJSONObject(0).getInt("no") == 1 && wqB2.getInt("teams") == 1
+                        && "01012345678".equals(wqTel) && wqTel2.isEmpty() && wqUnlock != null && wqUnlock.contains("\"ok\":true") && wqUnlockBad != null && wqUnlockBad.startsWith("ERR 400"), "waiting add · board · call · seat · privacy");
+                // 마일리지: 처음 손님은 동의 없으면 막힘 → 동의하고 적립(5%) → 다음에 쓰고 남은 금액에서 다시 적립 · 모자라면 막힘 · 보조 계산대는 못 봄 · 지우면 사라짐
+                http("POST", base + "/api/order", "{\"table\":8,\"items\":[{\"id\":\"cake\",\"qty\":2}]}", null);
+                JSONObject ptCash = new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("m", "card").put("amount", 13000)));
+                String ptNoAgree = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 8).put("pay", new JSONObject(ptCash.toString()).put("point", new JSONObject().put("phone", "010-9876-5432"))).toString(), key);
+                JSONObject ptRec1 = new JSONObject(http("POST", base + "/api/admin/clear", new JSONObject().put("table", 8).put("pay", new JSONObject(ptCash.toString()).put("point", new JSONObject().put("phone", "010-9876-5432").put("agree", true))).toString(), key)).getJSONObject("payment");
+                http("POST", base + "/api/order", "{\"table\":8,\"items\":[{\"id\":\"cake\",\"qty\":2}]}", null);
+                String ptTooMuch = http("POST", base + "/api/admin/clear", new JSONObject().put("table", 8).put("pay", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("m", "card").put("amount", 12000)))
+                        .put("point", new JSONObject().put("phone", "01098765432").put("use", 1000))).toString(), key);
+                JSONObject ptRec2 = new JSONObject(http("POST", base + "/api/admin/clear", new JSONObject().put("table", 8).put("pay", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("m", "card").put("amount", 12850)))
+                        .put("point", new JSONObject().put("phone", "01098765432").put("use", 150))).toString(), key)).getJSONObject("payment");
+                JSONObject ptLook = new JSONObject(http("GET", base + "/api/admin/member?phone=010-9876-5432", null, key));
+                String ptSub = http("GET", base + "/api/admin/members", null, kt);
+                String ptAdmS = http("GET", base + "/api/admin", null, key);
+                JSONObject ptList = new JSONObject(http("GET", base + "/api/admin/members?q=5432", null, key));
+                http("POST", base + "/api/admin/member/delete", new JSONObject().put("id", ptLook.getString("id")).toString(), key);
+                JSONObject ptGone = new JSONObject(http("GET", base + "/api/admin/member?phone=01098765432", null, key));
+                // 1회: 13,000원의 5% = 650P · 2회: 650P 중 150P 사용 → 12,850원의 5% = 642P → 650 - 150 + 642 = 1,142P
+                check(ptNoAgree != null && ptNoAgree.startsWith("ERR 400") && ptRec1.getJSONObject("point").getLong("earn") == 650 && ptTooMuch != null && ptTooMuch.startsWith("ERR 400")
+                        && ptRec2.getLong("paid") == 12850 && ptRec2.getJSONObject("point").getLong("use") == 150 && ptRec2.getJSONObject("point").getLong("earn") == 642
+                        && ptLook.getLong("points") == 1142 && ptLook.getInt("visits") == 2 && ptSub != null && ptSub.startsWith("ERR 403") && !ptAdmS.contains("9876")
+                        && ptList.getJSONArray("list").length() == 1 && !ptGone.getBoolean("found"), "mileage earn · use · privacy · delete " + ptLook.optLong("points"));
                 // 장부의 결제 방식별 · 할인
                 JSONObject sa2 = new JSONObject(http("GET", base + "/api/admin/sales", null, key, new JSONObject(http("POST", base + "/api/owner/login", "{\"pw\":\"11223\"}", null)).getString("owner")));
                 check(sa2.getJSONObject("dayMethods").getLong("외상") == 13000 && sa2.getJSONObject("daySummary").getLong("discount") == 1000

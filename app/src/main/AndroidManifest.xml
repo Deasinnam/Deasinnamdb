@@ -17,6 +17,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!-- 웨이팅: 차례가 된 손님에게 카운터 폰에서 문자로 알림(사장님이 켤 때만, 문자 앱을 열지 않고 바로) -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- 구독 중인 ChatGPT · Gemini 앱으로 메뉴 사진 만들기(앱이 깔려 있는지 확인) -->
     <queries>

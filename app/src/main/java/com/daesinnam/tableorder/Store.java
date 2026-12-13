@@ -89,6 +89,13 @@ final class Store {
         o.remove("purchases"); // 매입 · 관리자 비밀번호는 관리자 비밀번호를 아는 사람만(/api/admin/books)
         o.remove("owner");
         o.remove("payments"); // 결제 기록은 따로(/api/admin/payments)
+        o.remove("members"); // 단골 전화번호 · 마일리지는 메인 카운터에서만(/api/admin/members)
+        o.remove("pointLog");
+        JSONObject wt = waitData(), wv = new JSONObject(wt.toString()); // 웨이팅: 번호는 뒷자리만(부를 때 메인이 /wait/tel로)
+        JSONArray wl = wv.getJSONArray("list");
+        for (int i = 0; i < wl.length(); i++) { JSONObject e = wl.getJSONObject(i); String ph = e.optString("phone"); e.remove("phone"); if (!ph.isEmpty()) e.put("tail", ph.substring(ph.length() - 4)); }
+        o.put("waiting", wv);
+        o.put("memberCount", s.getJSONArray("members").length());
         long cs = 0;
         int cn = 0;
         JSONArray pays = s.getJSONArray("payments");
@@ -216,7 +223,24 @@ final class Store {
         JSONObject rec = null;
         if (pay != null && !mine.isEmpty()) {
             long disc = Math.max(0, Math.min(total, pay.optLong("discount")));
-            long due = total - disc;
+            // 마일리지: 전화번호로 찾고, 쓴 만큼 받을 금액에서 빼고, 낸 금액의 적립률만큼 쌓음(처음 손님은 번호 저장 동의 필요)
+            JSONObject stg = s.getJSONObject("settings"), ptIn = pay.optJSONObject("point"), member = null;
+            String ptPhone = "";
+            long ptUse = 0;
+            if (ptIn != null && stg.optBoolean("pointOn") && !ptIn.optString("phone").trim().isEmpty()) {
+                ptPhone = mobile(ptIn.optString("phone"));
+                if (ptPhone.isEmpty()) throw new IllegalArgumentException("마일리지 휴대폰 번호를 다시 확인해 주세요");
+                member = memberByPhone(ptPhone);
+                if (member == null && !ptIn.optBoolean("agree")) throw new IllegalArgumentException("처음 적립하는 손님은 번호 저장에 동의를 받아 체크해 주세요");
+                ptUse = Math.max(0, ptIn.optLong("use"));
+                if (ptUse > 0) {
+                    long have = member == null ? 0 : member.optLong("points");
+                    if (ptUse > have) throw new IllegalArgumentException("마일리지가 모자라요 (지금 " + String.format(Locale.KOREA, "%,d", have) + "P)");
+                    if (ptUse < stg.optLong("pointMinUse", 0)) throw new IllegalArgumentException("마일리지는 " + String.format(Locale.KOREA, "%,d", stg.optLong("pointMinUse", 0)) + "P부터 쓸 수 있어요");
+                    ptUse = Math.min(ptUse, total - disc);
+                }
+            }
+            long due = total - disc - ptUse;
             JSONArray in = pay.optJSONArray("parts"), parts = new JSONArray();
             long sum = 0;
             for (int i = 0; in != null && i < in.length() && i < 8; i++) {
@@ -261,7 +285,21 @@ final class Store {
             if (pay.optLong("received") > 0) rec.put("received", pay.optLong("received")).put("change", Math.max(0, pay.optLong("received") - cashOf(parts)));
             if (!pay.optString("memo").trim().isEmpty()) rec.put("memo", clip(pay.optString("memo").trim(), 60));
             if (!pay.optString("car").trim().isEmpty()) rec.put("car", clip(pay.optString("car").trim(), 16));
-            if (disc > 0) { JSONObject last = mine.get(mine.size() - 1); last.put("discount", last.optLong("discount") + disc); }
+            if (!ptPhone.isEmpty()) { // 마일리지 반영(여기까지 오면 결제 내용은 모두 맞음)
+                long now = System.currentTimeMillis();
+                if (member == null) {
+                    member = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("phone", ptPhone).put("points", 0).put("visits", 0).put("spent", 0)
+                            .put("first", now).put("agree", now);
+                    s.getJSONArray("members").put(member);
+                }
+                long earn = due * Math.max(0, Math.min(30, stg.optInt("pointRate", 5))) / 100;
+                member.put("points", member.optLong("points") - ptUse + earn).put("visits", member.optInt("visits") + 1).put("spent", member.optLong("spent") + due).put("last", now);
+                if (ptUse > 0) pointLog(member.optString("id"), -ptUse, table + "번 테이블 계산에 씀", rec.optString("id"));
+                if (earn > 0) pointLog(member.optString("id"), earn, table + "번 테이블 계산 적립", rec.optString("id"));
+                rec.put("point", new JSONObject().put("member", member.optString("id")).put("masked", maskPhone(ptPhone)).put("use", ptUse).put("earn", earn).put("balance", member.optLong("points")));
+            }
+            // 할인 · 마일리지 사용은 매출에서 빠짐(주문 할인으로 남김)
+            if (disc + ptUse > 0) { JSONObject last = mine.get(mine.size() - 1); last.put("discount", last.optLong("discount") + disc + ptUse); }
             s.getJSONArray("payments").put(rec);
             prunePayments();
         }
@@ -270,6 +308,237 @@ final class Store {
         s.getJSONObject("payReq").remove(String.valueOf(table)); // 결제 확인 요청도 끝
         changed();
         return rec;
+    }
+
+    // ---------- 웨이팅(입구 대기 접수) ----------
+    // waiting = {day, seq, list:[{id, no, people, name, phone, status(wait|called|seated|canceled), at, calledAt, doneAt, by}]}
+    // 전화번호는 부르기(문자 · 전화)에만 쓰고, 들어오거나 취소되면 바로 지워요. 날이 바뀌면 목록도 비워요.
+
+    private JSONObject waitData() throws JSONException {
+        JSONObject w = s.optJSONObject("waiting");
+        if (w == null || !today().equals(w.optString("day"))) {
+            w = new JSONObject().put("day", today()).put("seq", 0).put("list", new JSONArray());
+            s.put("waiting", w);
+        }
+        return w;
+    }
+
+    static String digits(String v) { return v == null ? "" : v.replaceAll("[^0-9]", ""); }
+
+    /** 휴대폰 번호만(010 · 011 · 016~019로 시작, 10~11자리) */
+    static String mobile(String v) {
+        String d = digits(v);
+        if (d.startsWith("82")) d = "0" + d.substring(2);
+        return d.matches("01[016789][0-9]{7,8}") ? d : "";
+    }
+
+    static String maskPhone(String d) {
+        if (d == null || d.length() < 8) return "";
+        return d.substring(0, 3) + "-****-" + d.substring(d.length() - 4);
+    }
+
+    /** 웨이팅 등록: 입구 접수기(손님) · 카운터(직접). 돌려주는 것 = {id, no, ahead} */
+    synchronized JSONObject addWaiting(JSONObject req, String by) throws JSONException {
+        JSONObject st = s.getJSONObject("settings");
+        if (!st.optBoolean("waitOn")) throw new IllegalStateException("지금은 웨이팅을 받지 않아요");
+        if ("kiosk".equals(by) && st.optBoolean("waitPaused")) throw new IllegalStateException("지금은 웨이팅 접수를 잠시 멈췄어요. 직원에게 말씀해 주세요");
+        int people = req.optInt("people", 0);
+        if (people < 1 || people > 30) throw new IllegalArgumentException("인원은 1~30명으로 골라 주세요");
+        String raw = req.optString("phone").trim(), phone = mobile(raw);
+        if (!raw.isEmpty() && phone.isEmpty()) throw new IllegalArgumentException("휴대폰 번호를 다시 확인해 주세요 (예: 010-1234-5678)");
+        if (!phone.isEmpty() && "kiosk".equals(by) && !req.optBoolean("agree")) throw new IllegalArgumentException("번호를 남기려면 안내에 동의해 주세요");
+        if (phone.isEmpty() && st.optBoolean("waitPhone") && "kiosk".equals(by)) throw new IllegalArgumentException("부를 때 연락드릴 휴대폰 번호를 넣어 주세요");
+        JSONObject w = waitData();
+        JSONArray list = w.getJSONArray("list");
+        int ahead = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject e = list.getJSONObject(i);
+            String stt = e.optString("status");
+            if ("wait".equals(stt) || "called".equals(stt)) {
+                ahead++;
+                if (!phone.isEmpty() && phone.equals(e.optString("phone"))) throw new IllegalArgumentException("이 번호로 이미 " + e.optInt("no") + "번에 등록돼 있어요");
+            }
+        }
+        if (ahead >= 99) throw new IllegalStateException("대기 팀이 너무 많아요. 직원에게 말씀해 주세요");
+        int no = w.optInt("seq") + 1;
+        w.put("seq", no);
+        JSONObject e = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("no", no).put("people", people)
+                .put("name", clip(req.optString("name"), 10)).put("phone", phone).put("status", "wait").put("at", System.currentTimeMillis()).put("by", "kiosk".equals(by) ? "kiosk" : "counter");
+        list.put(e);
+        changed();
+        return new JSONObject().put("id", e.getString("id")).put("no", no).put("ahead", ahead).put("people", people);
+    }
+
+    /** 부르기 · 입장 · 취소 · 다시 대기 */
+    synchronized JSONObject setWaiting(String id, String status) throws JSONException {
+        if (status == null || !status.matches("called|seated|canceled|wait")) throw new IllegalArgumentException("상태가 올바르지 않아요");
+        JSONArray list = waitData().getJSONArray("list");
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject e = list.getJSONObject(i);
+            if (!e.optString("id").equals(id)) continue;
+            e.put("status", status);
+            if ("called".equals(status)) e.put("calledAt", System.currentTimeMillis()).put("calls", e.optInt("calls") + 1);
+            if ("seated".equals(status) || "canceled".equals(status)) e.put("doneAt", System.currentTimeMillis()).put("phone", ""); // 끝나면 번호는 바로 지움
+            changed();
+            return e;
+        }
+        throw new IllegalArgumentException("웨이팅을 찾지 못했어요");
+    }
+
+    /** 메인 카운터에서만: 부를 번호(문자 · 전화) */
+    synchronized String waitingPhone(String id) throws JSONException {
+        JSONArray list = waitData().getJSONArray("list");
+        for (int i = 0; i < list.length(); i++) if (list.getJSONObject(i).optString("id").equals(id)) return list.getJSONObject(i).optString("phone");
+        return "";
+    }
+
+    /** 앞에 n팀 이하로 남은 대기 손님 중 아직 「곧 차례」 문자를 안 받은 사람(번호 있는 사람만). 고른 사람은 보냄 표시 */
+    synchronized JSONArray waitPreTargets(int n) throws JSONException {
+        JSONArray out = new JSONArray();
+        if (n <= 0) return out;
+        JSONArray list = waitData().getJSONArray("list");
+        int pos = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject e = list.getJSONObject(i);
+            if (!"wait".equals(e.optString("status"))) continue;
+            if (pos <= n && !e.optBoolean("pre") && !e.optString("phone").isEmpty() && pos > 0) {
+                e.put("pre", true);
+                out.put(new JSONObject().put("id", e.optString("id")).put("no", e.optInt("no")).put("phone", e.optString("phone")).put("ahead", pos));
+            }
+            pos++;
+        }
+        if (out.length() > 0) changed();
+        return out;
+    }
+
+    /** 문자 보낸 결과 남기기(sent · noperm · nosim · fail) */
+    synchronized void waitSmsMark(String id, String kind, String result) throws JSONException {
+        JSONArray list = waitData().getJSONArray("list");
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject e = list.getJSONObject(i);
+            if (e.optString("id").equals(id)) { e.put("sms_" + kind, result); changed(); return; }
+        }
+    }
+
+    /** 문자 문구: {가게} {번호} {앞} {인원} 바꿔 넣기 */
+    synchronized String waitText(String kind, int no, int ahead, int people) {
+        JSONObject st = s.optJSONObject("settings");
+        String shop = st == null ? "" : st.optString("shop");
+        String def;
+        switch (kind) {
+            case "join": def = "[{가게}] 웨이팅 {번호}번으로 접수됐어요 ({인원}명 · 앞에 {앞}팀). 차례가 되면 문자로 알려 드릴게요."; break;
+            case "pre": def = "[{가게}] {번호}번 손님, 앞에 {앞}팀 남았어요. 가게 근처에서 기다려 주세요."; break;
+            default: def = "[{가게}] {번호}번 손님, 이제 들어오실 차례예요. 10분 안에 가게 입구로 와 주세요."; break;
+        }
+        String t = st == null ? "" : st.optString("waitMsg_" + kind).trim();
+        if (t.isEmpty()) t = def;
+        return t.replace("{가게}", shop).replace("{번호}", String.valueOf(no)).replace("{앞}", String.valueOf(ahead)).replace("{인원}", String.valueOf(people));
+    }
+
+    /** 입구 접수기 화면: 번호 없이 대기 팀 수 · 지금 부르는 번호만 */
+    synchronized JSONObject waitBoard() throws JSONException {
+        JSONObject st = s.getJSONObject("settings");
+        JSONObject o = new JSONObject().put("on", st.optBoolean("waitOn")).put("paused", st.optBoolean("waitPaused")).put("needPhone", st.optBoolean("waitPhone"))
+                .put("shop", st.optString("shop")).put("note", st.optString("waitNote")).put("skin", st.optString("skin")).put("rev", rev);
+        int n = 0, people = 0;
+        JSONArray called = new JSONArray(), queue = new JSONArray();
+        long now = System.currentTimeMillis();
+        JSONArray list = waitData().getJSONArray("list");
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject e = list.getJSONObject(i);
+            if ("wait".equals(e.optString("status"))) { n++; people += e.optInt("people"); queue.put(e.optInt("no")); } // 들어올 순서(번호만)
+            if ("called".equals(e.optString("status")) && now - e.optLong("calledAt") < 15 * 60_000) called.put(new JSONObject().put("no", e.optInt("no")).put("at", e.optLong("calledAt")));
+        }
+        return o.put("teams", n).put("people", people).put("called", called).put("queue", queue)
+                .put("bell", st.optString("bell", "dingdong")).put("bellCustom", st.optString("bellCustom")).put("bizNo", st.optString("bizNo")).put("shopTel", st.optString("shopTel")).put("shopAddr", st.optString("shopAddr"));
+    }
+
+    // ---------- 마일리지(전화번호 적립) ----------
+    // members = [{id, phone, points, visits, spent, first, last, agree}], pointLog = [{t, day, id, delta, why, pay}]
+    // 전화번호는 이 카운터 기기 안(state.json)에만, 서브 기기 · 손님 화면에는 보내지 않아요.
+
+    private JSONObject memberByPhone(String phone) throws JSONException {
+        JSONArray m = s.getJSONArray("members");
+        for (int i = 0; i < m.length(); i++) if (m.getJSONObject(i).optString("phone").equals(phone)) return m.getJSONObject(i);
+        return null;
+    }
+
+    private JSONObject memberById(String id) throws JSONException {
+        JSONArray m = s.getJSONArray("members");
+        for (int i = 0; i < m.length(); i++) if (m.getJSONObject(i).optString("id").equals(id)) return m.getJSONObject(i);
+        return null;
+    }
+
+    private void pointLog(String id, long delta, String why, String pay) throws JSONException {
+        JSONArray a = s.getJSONArray("pointLog");
+        a.put(new JSONObject().put("t", System.currentTimeMillis()).put("day", today()).put("id", id).put("delta", delta).put("why", clip(why, 30)).put("pay", pay == null ? "" : pay));
+        if (a.length() > 5000) { JSONArray keep = new JSONArray(); for (int i = a.length() - 4000; i < a.length(); i++) keep.put(a.get(i)); s.put("pointLog", keep); }
+    }
+
+    /** 계산하기 화면: 번호로 찾기 */
+    synchronized JSONObject memberLookup(String rawPhone) throws JSONException {
+        String phone = mobile(rawPhone);
+        if (phone.isEmpty()) throw new IllegalArgumentException("휴대폰 번호를 다시 확인해 주세요 (예: 010-1234-5678)");
+        JSONObject st = s.getJSONObject("settings");
+        JSONObject m = memberByPhone(phone);
+        JSONObject o = new JSONObject().put("ok", true).put("phone", phone).put("masked", maskPhone(phone)).put("rate", st.optInt("pointRate", 5)).put("minUse", st.optLong("pointMinUse", 0));
+        if (m == null) return o.put("found", false).put("points", 0);
+        return o.put("found", true).put("id", m.optString("id")).put("points", m.optLong("points")).put("visits", m.optInt("visits")).put("last", m.optLong("last"));
+    }
+
+    /** 단골 목록(메인 카운터): q = 번호 일부 */
+    synchronized JSONObject members(String q) throws JSONException {
+        String d = digits(q);
+        JSONArray m = s.getJSONArray("members"), out = new JSONArray();
+        long sum = 0;
+        for (int i = 0; i < m.length(); i++) {
+            JSONObject e = m.getJSONObject(i);
+            sum += e.optLong("points");
+            if (!d.isEmpty() && !e.optString("phone").contains(d)) continue;
+            out.put(e);
+        }
+        JSONArray sorted = new JSONArray(); // 최근에 온 손님부터
+        java.util.ArrayList<JSONObject> tmp = new java.util.ArrayList<>();
+        for (int i = 0; i < out.length(); i++) tmp.add(out.getJSONObject(i));
+        java.util.Collections.sort(tmp, (a, b) -> Long.compare(b.optLong("last"), a.optLong("last")));
+        for (int i = 0; i < tmp.size() && i < 300; i++) sorted.put(tmp.get(i));
+        return new JSONObject().put("ok", true).put("count", m.length()).put("pointSum", sum).put("list", sorted);
+    }
+
+    /** 마일리지 직접 더하기 · 빼기(사장님) */
+    synchronized JSONObject memberAdjust(String id, long delta, String why) throws JSONException {
+        JSONObject m = memberById(id);
+        if (m == null) throw new IllegalArgumentException("손님을 찾지 못했어요");
+        if (delta == 0 || Math.abs(delta) > 10_000_000) throw new IllegalArgumentException("바꿀 마일리지를 넣어 주세요");
+        if (m.optLong("points") + delta < 0) throw new IllegalArgumentException("마일리지가 모자라요 (지금 " + m.optLong("points") + "P)");
+        m.put("points", m.optLong("points") + delta);
+        pointLog(id, delta, why == null || why.trim().isEmpty() ? "사장님이 직접" : why, "");
+        changed();
+        return m;
+    }
+
+    /** 손님 정보 지우기(손님이 요청하면) — 번호 · 마일리지 · 적립 기록을 모두 지움 */
+    synchronized void memberDelete(String id) throws JSONException {
+        JSONArray m = s.getJSONArray("members"), keep = new JSONArray();
+        boolean found = false;
+        for (int i = 0; i < m.length(); i++) { if (m.getJSONObject(i).optString("id").equals(id)) found = true; else keep.put(m.get(i)); }
+        if (!found) throw new IllegalArgumentException("손님을 찾지 못했어요");
+        s.put("members", keep);
+        JSONArray log = s.getJSONArray("pointLog"), lk = new JSONArray();
+        for (int i = 0; i < log.length(); i++) if (!log.getJSONObject(i).optString("id").equals(id)) lk.put(log.get(i));
+        s.put("pointLog", lk);
+        JSONArray pays = s.getJSONArray("payments"); // 결제 기록에 남은 번호 뒷자리도 지움
+        for (int i = 0; i < pays.length(); i++) { JSONObject pt = pays.getJSONObject(i).optJSONObject("point"); if (pt != null && id.equals(pt.optString("member"))) pt.put("masked", "(지운 손님)").remove("member"); }
+        changed();
+    }
+
+    /** 한 손님의 적립 · 사용 기록(최근 50건) */
+    synchronized JSONObject memberLog(String id) throws JSONException {
+        JSONObject m = memberById(id);
+        if (m == null) throw new IllegalArgumentException("손님을 찾지 못했어요");
+        JSONArray log = s.getJSONArray("pointLog"), out = new JSONArray();
+        for (int i = log.length() - 1; i >= 0 && out.length() < 50; i--) if (log.getJSONObject(i).optString("id").equals(id)) out.put(log.get(i));
+        return new JSONObject().put("ok", true).put("member", m).put("log", out);
     }
 
     private static long cashOf(JSONArray parts) {
@@ -406,6 +675,20 @@ final class Store {
         if (in.has("bellCustom")) { String c = in.optString("bellCustom"); st.put("bellCustom", c.matches("/sndc/[A-Za-z0-9_-]{1,40}\\.(mp3|wav|ogg|m4a|aac)") ? c : ""); }
         if (in.has("bellRemind")) st.put("bellRemind", in.optBoolean("bellRemind", true));
         if (in.has("payCounter")) st.put("payCounter", in.optBoolean("payCounter", true));
+        // 웨이팅
+        if (in.has("waitOn")) st.put("waitOn", in.optBoolean("waitOn"));
+        if (in.has("waitPaused")) st.put("waitPaused", in.optBoolean("waitPaused"));
+        if (in.has("waitPhone")) st.put("waitPhone", in.optBoolean("waitPhone"));
+        if (in.has("waitNote")) st.put("waitNote", clip(in.optString("waitNote"), 80));
+        if (in.has("waitSms")) st.put("waitSms", in.optBoolean("waitSms"));
+        if (in.has("waitSmsJoin")) st.put("waitSmsJoin", in.optBoolean("waitSmsJoin"));
+        if (in.has("waitPreN")) st.put("waitPreN", Math.max(0, Math.min(5, in.optInt("waitPreN"))));
+        for (String k : new String[]{"join", "pre", "call"}) if (in.has("waitMsg_" + k)) st.put("waitMsg_" + k, clip(in.optString("waitMsg_" + k), 120));
+        if (in.has("waitPin")) { String wp = in.optString("waitPin"); if (!wp.matches("[0-9]{4,8}")) throw new IllegalArgumentException("웨이팅 태블릿 비밀번호는 숫자 4~8자리로 정해 주세요"); st.put("waitPin", wp); }
+        // 마일리지
+        if (in.has("pointOn")) st.put("pointOn", in.optBoolean("pointOn"));
+        if (in.has("pointRate")) st.put("pointRate", Math.max(0, Math.min(30, in.optInt("pointRate", 5))));
+        if (in.has("pointMinUse")) st.put("pointMinUse", Math.max(0, Math.min(1_000_000, in.optLong("pointMinUse"))));
         if (in.has("pay")) { // QR 결제 수단: 송금 QR 링크 · QR 사진 · 계좌
             JSONArray src = in.optJSONArray("pay"), out = new JSONArray();
             for (int i = 0; src != null && i < src.length() && i < 8; i++) {
@@ -590,6 +873,8 @@ final class Store {
             if (!s.has("payReq")) s.put("payReq", new JSONObject());
             if (!s.has("purchases")) s.put("purchases", new JSONArray());
             if (!s.has("payments")) s.put("payments", new JSONArray());
+            if (!s.has("members")) s.put("members", new JSONArray());
+            if (!s.has("pointLog")) s.put("pointLog", new JSONArray());
             if (!s.has("seq")) s.put("seq", new JSONObject().put("no", 0).put("day", today()));
             JSONObject st = s.getJSONObject("settings");
             if (!st.has("shop")) st.put("shop", "우리 가게");
