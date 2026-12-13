@@ -26,7 +26,10 @@ jobs:
           cp .build/arm64-apple-macosx/release/DeolnureumTalk "$APP/Contents/MacOS/"
           cp Resources/Info.plist "$APP/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$APP/Contents/Info.plist"
-          codesign --force --deep --sign - --identifier com.deolnureum.talk "$APP"
+          # 임시 서명이지만 "지정 요구 사항"을 번들 id로 고정: 새 빌드로 바꿔도 손쉬운 사용·키체인 허용이 유지되게
+          codesign --force --deep --sign - --identifier com.deolnureum.talk \
+            -r='designated => identifier "com.deolnureum.talk"' "$APP"
+          codesign -d -r- "$APP" 2>&1 | tail -2
           ditto -c -k --keepParent "$APP" DeolnureumTalk-mac.zip
           ls -la DeolnureumTalk-mac.zip
 

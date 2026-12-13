@@ -78,7 +78,7 @@ struct ContentView: View {
     private var permissionBanner: some View {
         HStack {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            Text("AI 앱을 조작하려면 손쉬운 사용 권한이 필요해요.")
+            Text("손쉬운 사용 권한이 확인되지 않아요. 켜 두었다면 그대로 써도 돼요(새 macOS에서는 이렇게 보일 수 있음).")
             Spacer()
             Button("권한 열기") {
                 bridge.trusted = AppDriver.isTrusted(prompt: true)

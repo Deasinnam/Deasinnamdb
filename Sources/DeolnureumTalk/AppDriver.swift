@@ -79,7 +79,8 @@ final class AppDriver {
     }
 
     func ask(_ p: AIProfile, prompt: String, timeout: TimeInterval = 15 * 60) async throws -> Answer {
-        guard Self.isTrusted(prompt: false) else { throw DriverError.notTrusted }
+        // 새 macOS(System & App Protection Override)에서는 AXIsProcessTrusted가 false여도
+        // 실제 조작은 되는 경우가 있어서, 막지 않고 직접 시도해 봅니다.
         let startedAt = Date()
         let app = try await launch(p)
         let ax = AXUIElementCreateApplication(app.processIdentifier)
@@ -90,7 +91,12 @@ final class AppDriver {
 
         app.activate()
         try await Task.sleep(for: .milliseconds(900))
-        guard window(of: ax) != nil else { throw DriverError.noWindow(p.displayName) }
+        guard window(of: ax) != nil else {
+            var probe: CFTypeRef?
+            let err = AXUIElementCopyAttributeValue(ax, kAXWindowsAttribute as CFString, &probe)
+            if err == .apiDisabled || err == .cannotComplete { throw DriverError.notTrusted }
+            throw DriverError.noWindow(p.displayName)
+        }
 
         if let key = p.newChatKey {
             Keys.press(key, command: true)
