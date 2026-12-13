@@ -1,0 +1,125 @@
+name: 덜누름 톡 서버 배포 (Cloudflare)
+
+on:
+  push:
+    branches: [deolnureum-talk-server]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deolnureum-talk-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DUET_ADMIN_TOKEN: ${{ secrets.DUET_ADMIN_TOKEN }}
+      WRANGLER_SEND_METRICS: "false"
+      DB_NAME: deolnureum-talk
+      KV_TITLE: deolnureum-talk-files
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 시크릿 확인
+        run: |
+          missing=""
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$DUET_ADMIN_TOKEN" ] && missing="$missing DUET_ADMIN_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::저장소 시크릿이 없어요:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          if [ ${#DUET_ADMIN_TOKEN} -lt 32 ]; then
+            echo "::error::DUET_ADMIN_TOKEN은 32자 이상이어야 해요."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      - name: Cloudflare 권한 확인
+        run: npm run preflight
+
+      - name: D1 데이터베이스 찾기/만들기
+        id: d1
+        run: |
+          find_id() { npx wrangler d1 list --json | node -e '
+            let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+              const a=JSON.parse(s.slice(s.indexOf("[")));
+              const db=a.find(x=>x.name===process.env.DB_NAME);
+              process.stdout.write(db?(db.uuid||db.id):"");});'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then
+            echo "D1 '$DB_NAME'이 없어서 새로 만들어요."
+            npx wrangler d1 create "$DB_NAME" > /dev/null
+            ID=$(find_id)
+          fi
+          [ -z "$ID" ] && { echo "::error::D1 id를 찾지 못했어요."; exit 1; }
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: KV 저장소 찾기/만들기 (첨부 파일)
+        id: kv
+        run: |
+          find_id() { npx wrangler kv namespace list | node -e '
+            let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+              const a=JSON.parse(s.slice(s.indexOf("[")));
+              const t=process.env.KV_TITLE;
+              const ns=a.find(x=>x.title===t)||a.find(x=>x.title.endsWith(t));
+              process.stdout.write(ns?ns.id:"");});'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then
+            echo "KV '$KV_TITLE'이 없어서 새로 만들어요."
+            npx wrangler kv namespace create "$KV_TITLE" > /dev/null
+            ID=$(find_id)
+          fi
+          [ -z "$ID" ] && { echo "::error::KV id를 찾지 못했어요."; exit 1; }
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: wrangler 설정 채우기
+        run: node scripts/configure-wrangler.mjs "${{ steps.d1.outputs.id }}" "${{ steps.kv.outputs.id }}"
+
+      - name: DB 스키마 적용/업그레이드
+        run: node scripts/migrate.mjs --remote --db="$DB_NAME"
+
+      - name: 관리자(나)와 기본 방 만들기
+        run: |
+          node scripts/seed-admin.mjs > seed.sql
+          npx wrangler d1 execute "$DB_NAME" --remote --file=seed.sql > /dev/null
+          rm -f seed.sql
+
+      - name: Worker 배포
+        id: deploy
+        run: |
+          npx wrangler deploy 2>&1 | tee deploy.log
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: 서버 확인
+        run: |
+          URL="${{ steps.deploy.outputs.url }}"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$URL/health"; then break; fi
+            sleep 5
+          done
+          echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $DUET_ADMIN_TOKEN" "$URL/api/me")
+          [ "$code" = "200" ] || { echo "::error::관리자 토큰 확인 실패 (HTTP $code)"; exit 1; }
+          {
+            echo "## 덜누름 톡 서버 배포 완료"
+            echo
+            echo "- 서버 주소: $URL"
+            echo "- 관리자 토큰: 저장소 시크릿 DUET_ADMIN_TOKEN에 넣은 값"
+            echo "- 휴대폰 앱과 맥 앱에 위 주소와 관리자 토큰을 넣으면 연결돼요."
+          } >> "$GITHUB_STEP_SUMMARY"
