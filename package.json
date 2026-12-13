@@ -12,7 +12,8 @@
     "db:migrate:remote": "node scripts/migrate.mjs --remote",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node test/e2e.mjs",
-    "db:migrate:local": "node scripts/migrate.mjs --local"
+    "db:migrate:local": "node scripts/migrate.mjs --local",
+    "cf:deploy": "wrangler deploy && node scripts/migrate.mjs --remote --db=deolnureum-talk && node scripts/seed-admin.mjs > seed.sql && wrangler d1 execute deolnureum-talk --remote --file=seed.sql && rm -f seed.sql"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

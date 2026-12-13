@@ -1,8 +1,7 @@
 name: 덜누름 톡 서버 배포 (Cloudflare)
 
+# 기본 배포는 Cloudflare Workers Builds(저장소 연결)가 해요. 이 워크플로는 예비용.
 on:
-  push:
-    branches: [deolnureum-talk-server]
   workflow_dispatch:
 
 permissions:
