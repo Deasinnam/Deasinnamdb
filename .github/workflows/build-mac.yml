@@ -1,0 +1,50 @@
+name: 덜누름 톡 맥 앱 빌드
+
+on:
+  push:
+    branches: [deolnureum-talk-mac, 'deolnureum-talk-mac-try-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 빌드 (애플 실리콘)
+        run: |
+          swift --version
+          swift build -c release --arch arm64
+
+      - name: 앱 묶기
+        run: |
+          APP="덜누름 톡.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp .build/arm64-apple-macosx/release/DeolnureumTalk "$APP/Contents/MacOS/"
+          cp Resources/Info.plist "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "${{ github.run_number }}" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - --identifier com.deolnureum.talk "$APP"
+          ditto -c -k --keepParent "$APP" DeolnureumTalk-mac.zip
+          ls -la DeolnureumTalk-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deolnureum-talk-mac
+          path: DeolnureumTalk-mac.zip
+
+      - name: Releases에 올리기
+        if: github.ref == 'refs/heads/deolnureum-talk-mac'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+          gh release delete deolnureum-talk-mac-latest --yes --cleanup-tag || true
+          gh release create deolnureum-talk-mac-latest DeolnureumTalk-mac.zip --target "$GITHUB_SHA" \
+            --title "덜누름 톡 맥 (최신 빌드)" --notes "덜누름 톡 맥 앱 $VER, 빌드 ${{ github.run_number }}. 애플 실리콘, macOS 14 이상."
+          cp DeolnureumTalk-mac.zip "DeolnureumTalk-mac-$VER.zip"
+          gh release delete "deolnureum-talk-mac-v$VER" --yes --cleanup-tag || true
+          gh release create "deolnureum-talk-mac-v$VER" "DeolnureumTalk-mac-$VER.zip" --target "$GITHUB_SHA" \
+            --title "덜누름 톡 맥 $VER" --notes "빌드 ${{ github.run_number }}"

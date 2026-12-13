@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>덜누름 톡</string>
+    <key>CFBundleDisplayName</key><string>덜누름 톡</string>
+    <key>CFBundleIdentifier</key><string>com.deolnureum.talk</string>
+    <key>CFBundleExecutable</key><string>DeolnureumTalk</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSAppleEventsUsageDescription</key><string>AI 앱과 카카오톡을 조작해 결과를 주고받아요.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>AI가 만든 파일을 채팅방에 첨부해요.</string>
+</dict>
+</plist>
