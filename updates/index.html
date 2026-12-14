@@ -1098,7 +1098,7 @@ body[data-view="home"] { background: #f6f5f1; }
 .hm-big { margin-top: 8px; }
 .hm-big-card { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 32px; align-items: center; padding: 28px; border-radius: 24px; background: radial-gradient(120% 120% at 0% 0%, #2c2410 0%, #121212 55%); color: #fff; box-shadow: 0 18px 40px #0003; }
 .hm-big-vid { position: relative; border-radius: 18px; overflow: hidden; border: 6px solid #1d1d1d; box-shadow: 0 0 0 1px #3a3424; aspect-ratio: 720 / 800; background: #000; }
-.hm-big-vid video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hm-big-vid img, .hm-big-vid video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hm-big-tx h2 { margin: 12px 0 10px; font: 800 clamp(26px, 3.4vw, 40px)/1.18 var(--font-display); letter-spacing: -0.03em; word-break: keep-all; }
 .hm-big-tx h2 em { font-style: normal; color: #ffd21f; }
 .hm-big-tx p { margin: 0 0 14px; color: #d8d4c8; font-size: 15.5px; line-height: 1.65; word-break: keep-all; }
@@ -1134,6 +1134,13 @@ body[data-view="home"] { background: #f6f5f1; }
 .hm-big-card.is-all { background: radial-gradient(120% 120% at 0% 0%, #10283a 0%, #0f1114 58%); }
 .hm-big-card.is-all .hm-big-tx h2 em, .hm-big-card.is-all .hm-big-tx li b { color: #7dd3fc; }
 .hm-big-card.is-all .hm-big-act .go { background: #7dd3fc; color: #111; }
+.hm-big-card.is-exe { background: radial-gradient(120% 120% at 0% 0%, #0f2a44 0%, #0e1117 58%); }
+.hm-big-card.is-exe .hm-big-tx h2 em, .hm-big-card.is-exe .hm-big-tx li b { color: #60a5fa; }
+.hm-big-card.is-exe .hm-big-act .go { background: #60a5fa; color: #0b1220; }
+.hm-big-card.is-exe .hm-big-act .hm-ntf { display: inline-flex; align-items: center; color: #bfdbfe; border-color: #3b82f6; text-decoration: none; }
+.hm-big-card.is-exe .hm-big-tx p b { color: #fff; }
+.hm-big-vid.is-wide { aspect-ratio: 960 / 542; box-shadow: 0 0 0 1px #1e3a5f; }
+.hm-big-vid .tag { position: absolute; left: 10px; bottom: 10px; font-size: 12px; font-weight: 700; color: #fff; background: #000000b3; border-radius: 99px; padding: 4px 10px; }
 .hm-big-card.is-table { background: radial-gradient(120% 120% at 0% 0%, #3a2a16 0%, #14110d 58%); }
 .hm-big-card.is-table .hm-big-tx h2 em, .hm-big-card.is-table .hm-big-tx li b { color: #f0c58a; }
 .hm-big-card.is-table .hm-big-act .go { background: #e0a25e; color: #111; }
@@ -1494,6 +1501,22 @@ header.top nav a.nav-comm::after { opacity: .85; }
   <!-- 대표 업데이트 소식: 옆으로 넘겨 보기 (새 소식은 hm-big-track 맨 앞에 카드 하나, 점 단추도 하나 추가) -->
   <section class="wrap hm-big" aria-roledescription="회전 소식" aria-label="대표 업데이트 소식">
     <div class="hm-big-track" id="hmBigTrack" tabindex="0">
+    <div class="hm-big-card is-exe" id="hmBig-exe" role="group" aria-roledescription="소식" aria-label="개발 중 · 덜누름 EXE">
+      <div class="hm-big-vid is-wide"><img src="/media/app-exe-cover.jpg" alt="덜누름 EXE 실제 화면: 안드로이드 기기 안에 열린 윈도우 바탕 화면과 Computer 창(C: · D: · E: · Z: 드라이브)" width="990" height="563" loading="lazy"><span class="tag">실제 기기 화면 · 윈도우 바탕 화면</span></div>
+      <div class="hm-big-tx">
+        <span class="hm-chip hm-c-hot">개발 중 · 새 앱 미리 보기</span>
+        <h2><em>EXE 파일</em>을,<br>안드로이드에서 그대로.</h2>
+        <p>윈도우에서만 돌아가던 <b>.exe 프로그램과 고전 PC 게임</b>을 휴대폰 · 폴드 · 태블릿에서 실행하는 <b>덜누름 EXE</b>를 만들고 있어요. 실제 기기에서 설치 파일 실행 → 설치 → 게임까지 처음으로 성공했습니다.</p>
+        <ul>
+          <li><b>01</b><span>앱 안에 윈도우 바탕 화면 · 시작 메뉴 · 파일 관리자</span></li>
+          <li><b>02</b><span>x86 · x64 윈도우 프로그램을 ARM 기기에서 — Wine + Box64</span></li>
+          <li><b>03</b><span>DirectX 9~12 게임, 블루투스 마우스 · 키보드 · 게임패드</span></li>
+          <li><b>04</b><span>처음부터 한국어 화면과 한글 글꼴 — 글자가 네모로 깨지지 않게</span></li>
+        </ul>
+        <div class="hm-big-act"><a class="go" href="/exe/">자세히 보기 ›</a><a class="hm-ntf" href="#notify" data-fb-app="덜누름 EXE">공개되면 알림 받기</a></div>
+        <p class="hm-big-note">개발 중이라 아직 받을 수 없어요. 안드로이드 8 이상 64비트 기기용 · Microsoft와 관계없는 덜누름 앱이에요. 모든 프로그램이 돌아가지는 않아요.</p>
+      </div>
+    </div>
     <div class="hm-big-card is-mypc" id="hmBig-mypc" role="group" aria-roledescription="소식" aria-label="새로 나옴 · 덜누름 내 컴퓨터">
       <div class="hm-big-shots" data-rotate>
         <img class="on" src="/media/app-mypc-home.jpg?v=1205" alt="실제 태블릿의 덜누름 내 컴퓨터 첫 화면: 왼쪽 탐색 창, 폴더 6개(다운로드 · 문서 · 사진 · 카메라 · 음악 · 동영상), 장치와 드라이브의 내장 저장공간 사용량" loading="lazy" data-tag="새로 나옴 · 내 컴퓨터 첫 화면">
@@ -1647,13 +1670,14 @@ header.top nav a.nav-comm::after { opacity: .85; }
     </div>
     <div class="hm-big-bar">
       <div class="hm-big-dots" role="tablist" aria-label="소식 고르기">
-        <button type="button" role="tab" data-go="0" aria-current="true"><i></i><span>새로 나옴 · 덜누름 내 컴퓨터</span></button>
-        <button type="button" role="tab" data-go="1"><i></i><span>새로 나옴 · 덜누름 PC 런처</span></button>
-        <button type="button" role="tab" data-go="2"><i></i><span>덜누름 워크 1.0.18 · 파일 저장 권한</span></button>
-        <button type="button" role="tab" data-go="3"><i></i><span>덜누름 커뮤니티 오픈</span></button>
-        <button type="button" role="tab" data-go="4"><i></i><span>덜누름 테이블 · 관리비 0원</span></button>
-        <button type="button" role="tab" data-go="5"><i></i><span>스피드미터 1.98</span></button>
-        <button type="button" role="tab" data-go="6"><i></i><span>안드로이드 8 · 새 아이콘</span></button>
+        <button type="button" role="tab" data-go="0" aria-current="true"><i></i><span>개발 중 · 덜누름 EXE</span></button>
+        <button type="button" role="tab" data-go="1"><i></i><span>새로 나옴 · 덜누름 내 컴퓨터</span></button>
+        <button type="button" role="tab" data-go="2"><i></i><span>새로 나옴 · 덜누름 PC 런처</span></button>
+        <button type="button" role="tab" data-go="3"><i></i><span>덜누름 워크 1.0.18 · 파일 저장 권한</span></button>
+        <button type="button" role="tab" data-go="4"><i></i><span>덜누름 커뮤니티 오픈</span></button>
+        <button type="button" role="tab" data-go="5"><i></i><span>덜누름 테이블 · 관리비 0원</span></button>
+        <button type="button" role="tab" data-go="6"><i></i><span>스피드미터 1.98</span></button>
+        <button type="button" role="tab" data-go="7"><i></i><span>안드로이드 8 · 새 아이콘</span></button>
       </div>
       <div class="hm-big-nav"><button type="button" data-step="-1" aria-label="이전 소식">‹</button><button type="button" data-step="1" aria-label="다음 소식">›</button></div>
     </div>
@@ -4062,7 +4086,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
       <form class="fb-form" id="fbForm" novalidate>
         <fieldset>
           <legend><b>01</b> 어떤 앱에 대한 의견인가요?</legend>
-          <div class="chips"><label class="chip"><input type="radio" name="fbApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="radio" name="fbApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="radio" name="fbApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 전체" checked><span>덜누름 전체 · 사이트</span></label></div>
+          <div class="chips"><label class="chip"><input type="radio" name="fbApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="radio" name="fbApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="radio" name="fbApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 EXE"><span>덜누름 EXE</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 전체" checked><span>덜누름 전체 · 사이트</span></label></div>
         </fieldset>
         <fieldset>
           <legend><b>02</b> 어떤 의견인가요?</legend>
@@ -4085,7 +4109,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
         <div class="eyebrow-ink">NOTIFY</div>
         <h2>공개되면 알림 받기</h2>
         <p>기다리는 앱을 고르고 이메일을 남기면, 공개되는 날 한 번 알려 드립니다.</p>
-        <div class="chips"><label class="chip"><input type="checkbox" name="ntApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="checkbox" name="ntApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label></div>
+        <div class="chips"><label class="chip"><input type="checkbox" name="ntApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="checkbox" name="ntApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 EXE"><span>덜누름 EXE</span></label></div>
         <div class="fb-field">
           <label for="ntMail">이메일</label>
           <input id="ntMail" name="ntMail" type="email" autocomplete="email" inputmode="email" required placeholder="name@example.com">
