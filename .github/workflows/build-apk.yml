@@ -79,8 +79,9 @@ jobs:
           name: DeolnureumEXE-apk
           path: DeolnureumEXE.apk
 
+      # 개발 중에는 APK를 공개 릴리스에 올리지 않음(사용자 요청). 공개할 때 저장소 변수 EXE_PUBLISH=true
       - name: Releases에 APK 올리기
-        if: github.ref == 'refs/heads/deolnureum-windows'
+        if: github.ref == 'refs/heads/deolnureum-windows' && vars.EXE_PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
