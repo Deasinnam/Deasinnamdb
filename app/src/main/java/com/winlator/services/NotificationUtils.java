@@ -13,7 +13,7 @@ import java.lang.ref.WeakReference;
 
 public class NotificationUtils {
     private static final String CHANNEL_ID = "winlator_foreground_service";
-    private static final String CHANNEL_NAME = "덜누름 윈도우 실행 유지";
+    private static final String CHANNEL_NAME = "덜누름 EXE 실행 유지";
 
     private final Context context;
     private final NotificationManager notificationManager;
@@ -163,7 +163,7 @@ public class NotificationUtils {
                 CHANNEL_ID,
                 CHANNEL_NAME,
                 NotificationManager.IMPORTANCE_LOW,
-                "덜누름 윈도우가 실행 중임을 알림으로 보여 줍니다"
+                "덜누름 EXE가 실행 중임을 알림으로 보여 줍니다"
         );
     }
 

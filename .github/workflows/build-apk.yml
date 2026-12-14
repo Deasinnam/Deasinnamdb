@@ -1,8 +1,8 @@
-name: Build 덜누름 윈도우 APK
+name: Build 덜누름 EXE APK
 
 on:
   push:
-    branches: [deolnureum-windows, 'windows-try-*']
+    branches: [deolnureum-windows, 'exe-try-*']
   workflow_dispatch:
 
 permissions:
@@ -65,19 +65,19 @@ jobs:
           VARIANT=${VARIANT:-debug}
           if [ "$VARIANT" = release ]; then ./gradlew --no-daemon :app:assembleRelease; else ./gradlew --no-daemon :app:assembleDebug; fi
           rm -f "$RUNNER_TEMP/release.p12"
-          cp app/build/outputs/apk/$VARIANT/*.apk DeolnureumWindows.apk
-          ls -la DeolnureumWindows.apk
+          cp app/build/outputs/apk/$VARIANT/*.apk DeolnureumEXE.apk
+          ls -la DeolnureumEXE.apk
 
       - name: APK 정보 확인
         run: |
           AAPT=$(ls $ANDROID_HOME/build-tools/35.0.0/aapt2)
-          "$AAPT" dump badging DeolnureumWindows.apk | grep -E "^package|application-label|sdkVersion|native-code"
+          "$AAPT" dump badging DeolnureumEXE.apk | grep -E "^package|application-label|sdkVersion|native-code"
 
       - name: 시험용 APK 보관
         uses: actions/upload-artifact@v4
         with:
-          name: DeolnureumWindows-apk
-          path: DeolnureumWindows.apk
+          name: DeolnureumEXE-apk
+          path: DeolnureumEXE.apk
 
       - name: Releases에 APK 올리기
         if: github.ref == 'refs/heads/deolnureum-windows'
@@ -85,12 +85,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VARIANT=${VARIANT:-debug}
-          gh release delete windows-latest --yes --cleanup-tag || true
-          gh release create windows-latest DeolnureumWindows.apk --target "$GITHUB_SHA" --prerelease \
-            --title "덜누름 윈도우 (최신 빌드)" --notes "안드로이드에서 윈도우 프로그램 실행 (Wine + Box64, Winlator 기반). 빌드 ${{ github.run_number }} ($VARIANT)"
-          # 버전별 릴리스(windows-v<버전>): 사이트에서 이전 버전도 고를 수 있게 남겨 둠
+          gh release delete exe-latest --yes --cleanup-tag || true
+          gh release create exe-latest DeolnureumEXE.apk --target "$GITHUB_SHA" --prerelease \
+            --title "덜누름 EXE (최신 빌드)" --notes "EXE 파일을 안드로이드에서 실행 (Wine + Box64, Winlator 기반). 빌드 ${{ github.run_number }} ($VARIANT)"
+          # 버전별 릴리스(exe-v<버전>): 사이트에서 이전 버전도 고를 수 있게 남겨 둠
           VER=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
-          cp DeolnureumWindows.apk "DeolnureumWindows-$VER.apk"
-          gh release delete "windows-v$VER" --yes --cleanup-tag || true
-          gh release create "windows-v$VER" "DeolnureumWindows-$VER.apk" --target "$GITHUB_SHA" --prerelease --title "덜누름 윈도우 $VER" \
-            --notes "덜누름 윈도우 버전 $VER. 빌드 ${{ github.run_number }} ($VARIANT)"
+          cp DeolnureumEXE.apk "DeolnureumEXE-$VER.apk"
+          gh release delete "exe-v$VER" --yes --cleanup-tag || true
+          gh release create "exe-v$VER" "DeolnureumEXE-$VER.apk" --target "$GITHUB_SHA" --prerelease --title "덜누름 EXE $VER" \
+            --notes "덜누름 EXE 버전 $VER. 빌드 ${{ github.run_number }} ($VARIANT)"

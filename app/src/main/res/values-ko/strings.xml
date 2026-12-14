@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">덜누름 윈도우</string>
+    <string name="app_name">덜누름 EXE</string>
     <string name="run">실행</string>
     <string name="edit">편집</string>
     <string name="remove">삭제</string>
@@ -297,10 +297,10 @@
     <string name="full">자세히</string>
     <string name="renderer">렌더러</string>
     <string name="default_no_override">기본값 (바꾸지 않음)</string>
-    <string name="fgs_notification_channel_desc">안드로이드가 백그라운드 앱을 정리해도 Wine 세션이 끊기지 않도록 덜누름 윈도우를 계속 실행합니다.</string>
+    <string name="fgs_notification_channel_desc">안드로이드가 백그라운드 앱을 정리해도 Wine 세션이 끊기지 않도록 덜누름 EXE를 계속 실행합니다.</string>
     <string name="fgs_notification_content_container_background">컨테이너 세션이 백그라운드에서 실행 중입니다</string>
     <string name="fgs_notification_content_container_foreground">컨테이너 세션이 실행 중입니다</string>
-    <string name="fgs_notification_content_else">덜누름 윈도우가 백그라운드에서 실행 중입니다</string>
+    <string name="fgs_notification_content_else">덜누름 EXE가 백그라운드에서 실행 중입니다</string>
     <string name="save_mem_on_run_from_steam">Steam에서 실행할 때 메모리 아끼기</string>
     <string name="present_mode">표시 방식</string>
     <string name="async_pipeline_creation">파이프라인 비동기 생성</string>

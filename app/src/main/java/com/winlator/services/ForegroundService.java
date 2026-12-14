@@ -279,7 +279,7 @@ public class ForegroundService extends Service {
 
         Notification n = notificationUtils.createForegroundNotification(
                 getNotificationContent(),
-                "덜누름 윈도우",
+                "덜누름 EXE",
                 XServerDisplayActivity.class, // Service class for the 'Exit' action
                 null, // Exit action here, not used because might cause issues
                 targetActivity // Activity class for the 'Open' (notification tap) action
@@ -371,7 +371,7 @@ public class ForegroundService extends Service {
     @NonNull
     private static String getNotificationContent() {
         ForegroundService svc = instance;
-        if (svc == null) return "덜누름 윈도우가 백그라운드에서 실행 중입니다";
+        if (svc == null) return "덜누름 EXE가 백그라운드에서 실행 중입니다";
 
         if (sessionActive.get()) {
             return isSessionInBackground && (isDeviceLocked() || !isInPictureInPictureMode())

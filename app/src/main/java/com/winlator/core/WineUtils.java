@@ -91,7 +91,7 @@ public abstract class WineUtils {
             }
         }
 
-        // 덜누름 윈도우: 한글이 네모로 깨지지 않게 나눔고딕을 등록하고 기본 글꼴에 연결
+        // 덜누름 EXE: 한글이 네모로 깨지지 않게 나눔고딕을 등록하고 기본 글꼴에 연결
         try (WineRegistryEditor registryEditor = new WineRegistryEditor(systemRegFile)) {
             final String fontDir = "Z:\\opt\\wine\\share\\wine\\fonts\\";
             final String[][] koreanFonts = {

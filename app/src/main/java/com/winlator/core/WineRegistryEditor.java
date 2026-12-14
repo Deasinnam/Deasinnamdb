@@ -160,7 +160,7 @@ public class WineRegistryEditor implements Closeable {
         setRawValues(key, escapedItems);
     }
 
-    /** REG_MULTI_SZ 값 (덜누름 윈도우: 한글 글꼴 FontLink용) */
+    /** REG_MULTI_SZ 값 (덜누름 EXE: 한글 글꼴 FontLink용) */
     public void setMultiStringValue(String key, String name, String... values) {
         StringBuilder sb = new StringBuilder("str(7):\"");
         for (String v : values) sb.append(escape(v)).append("\\0");

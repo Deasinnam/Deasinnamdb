@@ -1,9 +1,9 @@
-# 덜누름 윈도우
+# 덜누름 EXE
 
-안드로이드(arm64, 안드로이드 8 이상)에서 윈도우(x86/x64) 프로그램을 실행하는 덜누름 앱입니다.
+EXE 파일(윈도우 x86/x64 프로그램)을 안드로이드(arm64, 안드로이드 8 이상)에서 실행하는 덜누름 앱입니다.
 
 - **Wine**이 윈도우 API를 리눅스 쪽으로 옮기고, **Box64**가 x86 코드를 ARM에서 돌리며, DXVK·VKD3D·Turnip 등이 그래픽을 맡습니다.
-- 패키지 `com.dnwindow` · 브랜치 `deolnureum-windows` · 릴리스 `windows-latest`, `windows-v<버전>`
+- 패키지 `com.dnwindow` · 브랜치 `deolnureum-windows` · 릴리스 `exe-latest`, `exe-v<버전>`
 - 사이트: https://deolnureum.com
 
 ## 덜누름에서 바꾼 것
