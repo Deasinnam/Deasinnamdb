@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 덜누름 윈도우: 창 네 칸 -->
+    <path android:fillColor="#000000" android:pathData="M34,34h19v19h-19z M55,34h19v19h-19z M34,55h19v19h-19z M55,55h19v19h-19z"/>
+</vector>
