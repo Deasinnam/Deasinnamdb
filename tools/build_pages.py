@@ -56,7 +56,7 @@ APPS = [
      "덜누름 테이블", "BusinessApplication", "/media/app-table-menu.jpg"),
     ("#app-exe", "/exe/", "덜누름 EXE — EXE 파일을 안드로이드에서 실행",
      "PC에서 쓰던 EXE 파일(윈도우 프로그램)을 휴대폰 · 폴드 · 태블릿에서 실행. Wine + Box64로 x86 · x64 프로그램, DirectX 게임은 DXVK · VKD3D, 한국어 화면과 한글 글꼴(나눔고딕) 기본 탑재. 안드로이드 8 이상 64비트, 무료. 개발 중.",
-     "덜누름 EXE", "UtilitiesApplication", "/media/app-exe-demo.jpg"),
+     "덜누름 EXE", "UtilitiesApplication", "/media/app-exe-cover.jpg"),
     ("#app-mypc", "/mypc/", "덜누름 내 컴퓨터 — 안드로이드 파일을 윈도우 내 컴퓨터처럼",
      "다운로드한 파일, 사진, 하위 폴더 속 파일까지 윈도우의 내 컴퓨터처럼 한 화면에서. 폴더 · 드라이브 · 최근 파일, 하위 폴더까지 이름 찾기, 새 폴더 · 복사 · 옮기기 · 이름 바꾸기 · 공유 · 삭제. 휴대폰 · 폴드 · 태블릿, 안드로이드 8 이상 무료.",
      "덜누름 내 컴퓨터", "UtilitiesApplication", "/media/app-mypc-home.jpg"),
