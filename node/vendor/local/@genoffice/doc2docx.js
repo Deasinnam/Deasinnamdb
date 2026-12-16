@@ -22443,6 +22443,10 @@ function bookmarksXml(ctx, names) {
     return `<w:bookmarkStart w:id="${id}" w:name="${escapeXmlAttr(name)}"/><w:bookmarkEnd w:id="${id}"/>`;
   }).join("");
 }
+function fieldInstructionXml(instr, deleted) {
+  const tag = deleted ? "w:delInstrText" : "w:instrText";
+  return `<w:r><${tag} xml:space="preserve"> ${escapeXmlText(instr)} </${tag}></w:r>`;
+}
 function generateRunsXml(runs, ctx) {
   return runsXml(runs, ctx.allocateHyperlinkRel, ctx.allocateRevisionId);
 }
@@ -22601,10 +22605,12 @@ function runFragmentXml(run, insideLink) {
     const markerRPr = run.rawRPr ?? '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>';
     return `<w:r>${markerRPr}<${tag} w:id="${escapeXmlAttr(run.noteRef.id)}"/></w:r>`;
   }
+  const deletedInstr = !!run.del && run.del.move === void 0;
+  const instrTag = deletedInstr ? "w:delInstrText" : "w:instrText";
   if (run.refField !== void 0) {
     const name = run.refField.replace(/"/g, "");
     const instr = run.refInstr ?? ` REF ${name} \\h `;
-    return `<w:r><w:fldChar w:fldCharType="begin"${run.fldDirty ? ' w:dirty="true"' : ""}/></w:r><w:r><w:instrText xml:space="preserve">${escapeXmlText(instr)}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>` + generateRunXml({ ...run, refField: void 0, fldDirty: void 0 }, insideLink) + '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+    return `<w:r><w:fldChar w:fldCharType="begin"${run.fldDirty ? ' w:dirty="true"' : ""}/></w:r><w:r><${instrTag} xml:space="preserve">${escapeXmlText(instr)}</${instrTag}></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>` + generateRunXml({ ...run, refField: void 0, fldDirty: void 0 }, insideLink) + '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
   }
   if (run.sdtCheckboxXml) {
     const glyphs = sdtCheckboxGlyphs(run.sdtCheckboxXml);
@@ -22617,7 +22623,7 @@ function runFragmentXml(run, insideLink) {
     );
   }
   if (run.instrField !== void 0) {
-    const instrXml = `<w:r><w:instrText xml:space="preserve"> ${escapeXmlText(run.instrField)} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>`;
+    const instrXml = fieldInstructionXml(run.instrField, deletedInstr) + '<w:r><w:fldChar w:fldCharType="separate"/></w:r>';
     const endXml = '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
     if (run.zoteroFieldPart && run.zoteroFieldPart !== "single") {
       const cachedXml = generateRunXml(
@@ -22660,7 +22666,7 @@ function runFragmentXml(run, insideLink) {
   let xml = run.text === "" ? "" : generateRunXml(run, insideLink);
   if (run.xeTerm !== void 0) {
     const term = run.xeTerm.replace(/"/g, "");
-    xml += `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> XE "${escapeXmlText(term)}" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+    xml += `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><${instrTag} xml:space="preserve"> XE "${escapeXmlText(term)}" </${instrTag}></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
   }
   return xml;
 }
@@ -23324,6 +23330,12 @@ var init_watermark = __esm({
   }
 });
 
+// node_modules/@genoffice/docx-engine/src/picture-paragraph-revision.ts
+var init_picture_paragraph_revision = __esm({
+  "node_modules/@genoffice/docx-engine/src/picture-paragraph-revision.ts"() {
+  }
+});
+
 // node_modules/@genoffice/docx-engine/src/parse-props.ts
 var init_parse_props = __esm({
   "node_modules/@genoffice/docx-engine/src/parse-props.ts"() {
@@ -23444,6 +23456,7 @@ var init_parse = __esm({
     init_zip_load();
     init_alt_chunk();
     init_watermark();
+    init_picture_paragraph_revision();
     init_xml_utils();
     init_parse_block_passes();
     init_eq_field();
@@ -23726,6 +23739,13 @@ var init_run_picture = __esm({
   }
 });
 
+// node_modules/@genoffice/docx-engine/src/inline-sdt-restore.ts
+var init_inline_sdt_restore = __esm({
+  "node_modules/@genoffice/docx-engine/src/inline-sdt-restore.ts"() {
+    init_parse_sdt();
+  }
+});
+
 // node_modules/@genoffice/docx-engine/src/patch.ts
 var import_jszip4;
 var init_patch = __esm({
@@ -23757,6 +23777,7 @@ var init_patch = __esm({
     init_zotero_doc_props();
     init_doc_properties();
     init_run_picture();
+    init_inline_sdt_restore();
   }
 });
 
@@ -23826,6 +23847,7 @@ var init_src7 = __esm({
     init_compare();
     init_char_class();
     init_table_width_thresholds();
+    init_picture_paragraph_revision();
   }
 });
 
@@ -29342,13 +29364,13 @@ var init_src8 = __esm({
   }
 });
 
-// entry-doc.ts
-var entry_doc_exports = {};
-__export(entry_doc_exports, {
+// entry.ts
+var entry_exports = {};
+__export(entry_exports, {
   convertLegacyDocToDocx: () => convertLegacyDocToDocx,
   isLegacyDocError: () => isLegacyDocError
 });
-module.exports = __toCommonJS(entry_doc_exports);
+module.exports = __toCommonJS(entry_exports);
 init_src8();
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
