@@ -121,6 +121,9 @@ final class OrderServer {
     }
 
     /** 관리자 비밀번호 확인(5번 틀리면 1분 잠금). 맞으면 열쇠, 아니면 예외 */
+    private volatile long waitLockUntil = 0;
+    private volatile int waitFails = 0;
+
     String ownerLogin(String pw) {
         long now = System.currentTimeMillis();
         if (now < ownerLockUntil) throw new IllegalStateException("비밀번호를 여러 번 틀렸어요. " + ((ownerLockUntil - now) / 1000 + 1) + "초 뒤에 다시 해 주세요");
@@ -387,9 +390,17 @@ final class OrderServer {
                             return;
                         }
                         case "/wait/tel": json(out, new JSONObject().put("ok", true).put("phone", store.waitingPhone(b.optString("id")))); return; // 메인만: 직접 전화 · 문자
-                        case "/wait/unlock": { // 웨이팅 태블릿 직원 화면 비밀번호(카운터 설정 › 웨이팅)
+                        case "/wait/unlock": { // 웨이팅 태블릿 직원 화면 비밀번호(카운터 설정 › 웨이팅). 0.8.5: 관리자 비밀번호도 통함, 5번 틀리면 1분 잠금
+                            long now = System.currentTimeMillis();
+                            if (now < waitLockUntil) throw new IllegalStateException("비밀번호를 여러 번 틀렸어요. " + ((waitLockUntil - now) / 1000 + 1) + "초 뒤에 다시 해 주세요");
                             String pin = store.adminView().getJSONObject("settings").optString("waitPin", "0000");
-                            if (!pin.equals(b.optString("pin"))) throw new IllegalArgumentException("비밀번호가 맞지 않아요");
+                            String in = b.optString("pin");
+                            boolean ok = !in.isEmpty() && (pin.equals(in) || (store.ownerSet() && store.ownerCheck(in)));
+                            if (!ok) {
+                                if (++waitFails >= 5) { waitFails = 0; waitLockUntil = now + 60_000; }
+                                throw new IllegalArgumentException("비밀번호가 맞지 않아요");
+                            }
+                            waitFails = 0;
                             json(out, new JSONObject().put("ok", true).put("defaultPin", "0000".equals(pin)));
                             return;
                         }

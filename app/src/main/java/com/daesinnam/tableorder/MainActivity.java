@@ -194,6 +194,8 @@ public class MainActivity extends Activity {
         super.onResume();
         foreground = true;
         if (relockOnResume && "table".equals(mode())) { relockOnResume = false; if (prefs.getBoolean("kiosk", false)) kiosk(true); js("window.onAdminBack && onAdminBack()"); }
+        // 0.8.5: 웨이팅 태블릿도 밖으로 나갔다 돌아오면 손님용 잠금을 다시
+        if (relockOnResume && waitMode()) { relockOnResume = false; if (prefs.getBoolean("waitKiosk", true)) kiosk(true); js("window.onAdminBack && onAdminBack()"); }
     }
 
     @Override
@@ -616,6 +618,40 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public boolean waitKioskOn() { return prefs.getBoolean("waitKiosk", true); }
+
+        /**
+         * 0.8.5: 웨이팅 태블릿에서 밖으로 나가기. 직원 화면 비밀번호(또는 카운터 관리자 비밀번호)를
+         * 카운터에 한 번 더 확인한 뒤, 손님용 잠금을 풀고 홈 화면으로. 앱을 다시 열면 다시 잠김.
+         * "ok" · "bad" · 그 밖의 문자열은 화면에 보일 까닭
+         */
+        @JavascriptInterface public String exitWait(String pin) {
+            if (!waitScreen() || pin == null || pin.isEmpty()) return "bad";
+            String host = prefs.getString("host", "");
+            try {
+                String r = http("POST", "http://" + host + ":" + OrderServer.PORT + "/api/admin/wait/unlock",
+                        new JSONObject().put("pin", pin).toString(), prefs.getString("subToken", ""));
+                if (r == null) return "카운터에 닿지 않았어요";
+                if (r.startsWith("ERR")) {
+                    try { return new JSONObject(r.substring(r.indexOf('{'))).optString("error", "비밀번호가 맞지 않아요"); }
+                    catch (Exception e) { return "비밀번호가 맞지 않아요"; }
+                }
+                JSONObject j = new JSONObject(r);
+                if (!j.optBoolean("ok")) return j.optString("error", "bad");
+            } catch (Exception e) {
+                return "카운터에 닿지 않았어요";
+            }
+            relockOnResume = prefs.getBoolean("waitKiosk", true);
+            kiosk(false);
+            ui.postDelayed(() -> moveTaskToBack(true), 250);
+            return "ok";
+        }
+
+        /** 0.8.5: 메인 카운터 · 서브 기기(주방 · 계산대)에서 밖으로 나가기(홈 화면). 주문은 계속 받음 */
+        @JavascriptInterface public boolean exitApp() {
+            if (!mainCounter() && !"sub".equals(MainActivity.this.mode())) return false;
+            ui.post(() -> moveTaskToBack(true));
+            return true;
+        }
 
         /** 웨이팅 문자 권한(메인 카운터 폰에서 바로 보내기) */
         @JavascriptInterface public boolean smsAllowed() { return checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED; }
