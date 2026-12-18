@@ -1,4 +1,5 @@
 /* 덜누름 내 컴퓨터 — PC 런처 안에 넣은 판 (PC 런처 0.8.5): 원본(deolnureum-desk 가지 pc/)에 압축(ZIP) 만들기 · 풀기를 더함
+ * 0.8.7: 첫 화면 맨 위 빠른 찾기(자주 찾는 곳: 카메라 · 스크린샷 · 다운로드 · 카카오톡 · 화면 녹화 · 메신저 / 종류별: 이미지 · 동영상 · 오디오 · 문서 · 앱 설치 파일 · 압축) — 데스크 쪽은 아직 없음
  * 탐색기 본체(buildFiles)는 덜누름 데스크 1.7.0 desk.js의 "내 컴퓨터"와 같은 코드입니다. 고칠 때 두 곳을 함께 고칩니다. */
 (function () {
   "use strict";
@@ -36,6 +37,9 @@
         drives: [{ name: "내장 저장공간", path: H, total: 512e9, free: 301e9, removable: false }, { name: "SD 카드", path: "/storage/1A2B-3C4D", total: 128e9, free: 12e9, removable: true }] });
       if (method === "fsList") return Promise.resolve({ path: args[0], items: files, canWrite: true, access: true });
       if (method === "fsRecent") return Promise.resolve({ items: files.filter((x) => !x.d).slice(0, args[0] || 12) });
+      if (method === "fsQuick") return Promise.resolve({ access: true, cats: [["image", 2841], ["video", 312], ["audio", 96], ["doc", 58], ["apk", 7], ["zip", 12]].map(([key, count]) => ({ key, name: QK[key][0], count })),
+        spots: [["camera", 2210, 2], ["shot", 418, 5], ["down", 134, 1], ["kakao", 527, 3], ["rec", 21, 72]].map(([key, count, ago]) => ({ key, name: { camera: "카메라", shot: "스크린샷", down: "다운로드", kakao: "카카오톡 받은 파일", rec: "화면 녹화" }[key], count, m: now - ago * 3600e3, path: key === "down" ? D : undefined })) });
+      if (method === "fsCategory") return Promise.resolve({ items: files.filter((x) => !x.d) });
       if (method === "fsSearch") return Promise.resolve({ items: files.filter((x) => x.n.includes(args[1])) });
     }
     return Promise.resolve(true);
@@ -133,7 +137,24 @@
 
   // ---------- 내 컴퓨터 (파일 탐색기, 1.7.0) ----------
   // 내장 저장공간 · SD 카드 · USB의 폴더와 파일을 윈도우 탐색기처럼 봅니다. 파일 읽기·옮기기는 앱 쪽(Files.java)이 합니다.
-  const FX_PC = ":pc", FX_RECENT = ":recent";
+  const FX_PC = ":pc", FX_RECENT = ":recent", FX_CAT = ":cat:";
+  // 빠른 찾기(0.8.7): 구글 파일 앱처럼 종류별 · 자주 쓰는 곳을 맨 위에
+  const QK = {
+    image: ["이미지", "#2fa36b", ["M4 5h16v14H4z", "M4 16l5-5 4 4 3-3 4 4", "M15.5 8.5h.01"]],
+    video: ["동영상", "#9b51e0", ["M3 6h13v12H3z", "M16 10l5-3v10l-5-3"]],
+    audio: ["오디오", "#e8801c", ["M9 18V5l11-2v13", "M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", "M17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"]],
+    doc: ["문서", "#2f6fe0", ["M6 3h8l4 4v14H6z", "M14 3v4h4", "M9 12h6", "M9 16h6"]],
+    apk: ["앱 설치 파일", "#7c6cf0", ["M5 9h14v10H5z", "M8 9V7a4 4 0 0 1 8 0v2", "M9 13.5h.01", "M15 13.5h.01"]],
+    zip: ["압축 파일", "#a87b3f", ["M6 3h9l4 4v14H6z", "M11 3v2h2v2h-2v2h2v2h-2", "M10.5 14h3v4h-3z"]],
+    camera: ["카메라", "#3f7ff0", ["M4 8h4l2-3h4l2 3h4v12H4z", "M12 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"]],
+    shot: ["스크린샷", "#0ea5a4", ["M4 8V4h4", "M16 4h4v4", "M20 16v4h-4", "M8 20H4v-4", "M9 9h6v6H9z"]],
+    down: ["다운로드", "#36b37e", ["M12 4v11", "M7 10l5 5 5-5", "M5 20h14"]],
+    kakao: ["카카오톡 받은 파일", "#f2c200", ["M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.3 6L6.5 20.5l4-2.6c.5.1 1 .1 1.5.1 5 0 9-3.1 9-7s-4-7-9-7z"]],
+    rec: ["화면 녹화", "#e5484d", ["M3 5h18v12H3z", "M8 21h8", "M12 17v4", "M12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"]],
+    messenger: ["메신저 받은 파일", "#2aa3e0", ["M21 4L3 11l6 2 2 6 3-4 5 4z", "M9 13l12-9"]],
+  };
+  const QK_GRID = ["image", "video", "camera", "shot", "kakao", "rec", "messenger"]; // 사진 · 영상처럼 큰 그림으로 보는 곳
+  const qkKey = (p) => p.slice(FX_CAT.length);
   let fxClip = null;            // { paths, move } 잘라내기·복사한 항목
   const fxPrefs = () => (S.fx = Object.assign({ view: "details", sort: "name", desc: false, hidden: false }, S.fx || {}));
   const FX_KINDS = {
@@ -156,6 +177,11 @@
     if (!t) return "";
     const d = new Date(t), p = (n) => String(n).padStart(2, "0"), hh = d.getHours();
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + (hh < 12 ? "오전 " : "오후 ") + ((hh % 12) || 12) + ":" + p(d.getMinutes());
+  }
+  function fxAgo(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "방금 새 파일"; if (m < 60) return m + "분 전 새 파일"; if (m < 1440) return Math.round(m / 60) + "시간 전 새 파일";
+    const d = Math.round(m / 1440); return d < 30 ? d + "일 전 새 파일" : "";
   }
   const fxThumb = (p) => "/thumb" + p.split("/").map(encodeURIComponent).join("/");
   // 화면 규칙(CSP)상 style 속성 글은 막히므로 색·비율은 CSS 변수로 넣음
@@ -234,6 +260,7 @@
     function nameOf(p) {
       if (p === FX_PC) return "내 컴퓨터";
       if (p === FX_RECENT) return "최근 파일";
+      if (p.startsWith(FX_CAT)) return (QK[qkKey(p)] || ["파일"])[0];
       const pl = places().find((x) => x.path === p); if (pl) return pl.name;
       const dr = drives().find((x) => x.path === p); if (dr) return dr.name;
       return p.split("/").pop() || p;
@@ -242,6 +269,7 @@
       const out = [[FX_PC, "내 컴퓨터"]];
       if (p === FX_PC) return out;
       if (p === FX_RECENT) return out.concat([[FX_RECENT, "최근 파일"]]);
+      if (p.startsWith(FX_CAT)) return out.concat([[p, nameOf(p)]]);
       const dr = drives().slice().sort((a, b) => b.path.length - a.path.length).find((x) => p === x.path || p.startsWith(x.path + "/"));
       if (!dr) { let acc = ""; for (const s of p.split("/").filter(Boolean)) { acc += "/" + s; out.push([acc, s]); } return out; }
       out.push([dr.path, dr.name]);
@@ -249,7 +277,9 @@
       for (const s of p.slice(dr.path.length).split("/").filter(Boolean)) { acc += "/" + s; out.push([acc, nameOf(acc)]); }
       return out;
     }
-    const real = () => st.path !== FX_PC && st.path !== FX_RECENT && !st.q;
+    const real = () => st.path !== FX_PC && st.path !== FX_RECENT && !st.path.startsWith(FX_CAT) && !st.q;
+    const virt = () => st.path === FX_RECENT || st.path.startsWith(FX_CAT);
+    const bigView = () => P.view === "icons" || (!st.q && st.path.startsWith(FX_CAT) && QK_GRID.includes(qkKey(st.path)) && P.catIcons !== false);
 
     // ---- 주소 표시줄 ----
     function drawAddr() {
@@ -285,6 +315,10 @@
         return b;
       };
       row(FX_RECENT, "최근 파일", tint(h("i", { class: "fx-pi" }, svg(FXI.clock)), "--c", "#6b7a90"));
+      const qk = st.quick || { cats: [], spots: [] };
+      if (qk.spots.length || qk.cats.length) nav.append(h("small", { class: "fx-nhead", text: "빠른 찾기" }));
+      for (const sp of qk.spots) row(sp.path && sp.key === "down" ? sp.path : FX_CAT + sp.key, sp.name, tint(h("i", { class: "fx-pi" }, svg(QK[sp.key][2])), "--c", QK[sp.key][1]), " sub");
+      for (const ct of qk.cats) row(FX_CAT + ct.key, ct.name, tint(h("i", { class: "fx-pi" }, svg(QK[ct.key][2])), "--c", QK[ct.key][1]), " sub");
       nav.append(h("hr"));
       row(FX_PC, "내 컴퓨터", fxPcArt("fx-pi art"));
       for (const pl of places()) row(pl.path, pl.name, tint(h("i", { class: "fx-pi" }, svg(PLACE_IC[pl.kind] || FXI.folder)), "--c", PLACE_COLOR[pl.kind]), " sub");
@@ -301,7 +335,7 @@
     function goFwd() { if (!st.fwd.length) return; st.back.push(st.path); st.path = st.fwd.pop(); return load(); }
     function goUp() {
       if (st.path === FX_PC) return;
-      if (st.path === FX_RECENT || drives().some((d) => d.path === st.path) || !st.path.includes("/", 1)) return go(FX_PC);
+      if (virt() || drives().some((d) => d.path === st.path) || !st.path.includes("/", 1)) return go(FX_PC);
       return go(st.path.slice(0, st.path.lastIndexOf("/")) || FX_PC);
     }
     async function roots() {
@@ -323,17 +357,19 @@
       stat.textContent = "불러오는 중…";
       st.loading = (async () => {
         if (!st.roots) await roots();
+        if (!st.quick || st.path === FX_PC) { const q = await call("fsQuick"); if (q && !q.error) st.quick = q; }
         if (my !== st.token) return;
         drawAddr(); drawNav();
         if (st.path === FX_PC) return drawPc(my);
         let r;
         if (st.q) r = await call("fsSearch", st.searchBase, st.q, 500);
         else if (st.path === FX_RECENT) r = await call("fsRecent", 60);
+        else if (st.path.startsWith(FX_CAT)) r = await call("fsCategory", qkKey(st.path), 800);
         else r = await call("fsList", st.path);
         if (my !== st.token) return;
         if (!r || r.error) { st.items = []; main.append(h("div", { class: "fx-empty", text: (r && r.error) || "읽지 못했습니다" })); stat.textContent = ""; return; }
         st.items = r.items || [];
-        st.where = st.q || st.path === FX_RECENT ? "loc" : "";
+        st.where = st.q || virt() ? "loc" : "";
         st.denied = !!r.denied; st.cut = !!r.cut;
         drawItems();
       })().catch((e) => { stat.textContent = "오류: " + e; });
@@ -360,6 +396,22 @@
             tint(h("span", { class: "fx-meter" + (used > .9 ? " full" : "") }), "--u", Math.round(used * 100) + "%"),
             h("small", { text: d.total ? fxSize(d.free) + " 남음 / 전체 " + fxSize(d.total) : "크기를 알 수 없음" }))));
       }
+      // 빠른 찾기: 자주 쓰는 곳(카메라 · 스크린샷 · 다운로드 · 카카오톡 …)과 종류별(이미지 · 동영상 …)을 맨 위에
+      const qk = st.quick || { cats: [], spots: [] };
+      const qcard = (key, name, count, sub, target) => h("button", { class: "fx-qk", onclick: () => go(target), "data-key": key, title: name },
+        tint(h("i", { class: "fx-qi" }, svg(QK[key][2])), "--c", QK[key][1]),
+        h("span", { class: "fx-ql" }, h("b", { text: name }), h("small", { text: sub })));
+      const cnt = (n) => n > 0 ? n.toLocaleString() + "개" : n === 0 ? "비어 있음" : "";
+      if (qk.spots.length) {
+        const box = h("div", { class: "fx-qks spots" });
+        for (const sp of qk.spots) box.append(qcard(sp.key, sp.name, sp.count, sp.m ? cnt(sp.count) + " · " + fxAgo(sp.m) : cnt(sp.count), sp.key === "down" && sp.path ? sp.path : FX_CAT + sp.key));
+        main.append(sec("자주 찾는 곳"), box);
+      }
+      if (qk.cats.length) {
+        const box = h("div", { class: "fx-qks cats" });
+        for (const ct of qk.cats) box.append(qcard(ct.key, ct.name, ct.count, cnt(ct.count), FX_CAT + ct.key));
+        main.append(sec("종류별로 보기"), box);
+      }
       main.append(sec("폴더 (" + places().length + ")"), fold, sec("장치와 드라이브 (" + drives().length + ")"), drv);
       stat.textContent = "항목 " + (places().length + drives().length) + "개";
       const rb = h("div", { class: "fx-recent" });
@@ -380,12 +432,12 @@
       const col = (a, b) => a.n.localeCompare(b.n, "ko", { numeric: true, sensitivity: "base" });
       const by = { name: col, date: (a, b) => (a.m - b.m) || col(a, b), size: (a, b) => ((a.s || 0) - (b.s || 0)) || col(a, b), type: (a, b) => fxType(a).localeCompare(fxType(b), "ko") || col(a, b) }[P.sort] || col;
       const dir = P.desc ? -1 : 1;
-      if (st.path === FX_RECENT && !st.q && P.sort === "name") return list.sort((a, b) => b.m - a.m);
+      if (virt() && !st.q && P.sort === "name") return list.sort((a, b) => b.m - a.m);
       return list.sort((a, b) => (a.d !== b.d ? (a.d ? -1 : 1) : dir * by(a, b)));
     }
     function locOf(p) { const parent = p.slice(0, p.lastIndexOf("/")); return crumbs(parent).slice(1).map((x) => x[1]).join(" › ") || parent; }
     function rowEl(it, i, compact) {
-      const icons = P.view === "icons" && !compact;
+      const icons = bigView() && !compact;
       const el = h("div", { class: icons ? "fx-cell" : "fx-row", role: "option", "data-i": i, title: it.n },
         h("span", { class: "fx-chk" }, svg(FXI.check)),
         fxIcon(it, icons),
@@ -402,7 +454,7 @@
     function drawItems() {
       main.textContent = "";
       st.view = sorted();
-      const icons = P.view === "icons";
+      const icons = bigView();
       if (!icons) {
         const hd = (k, t, cls) => h("button", { class: "fx-hc " + cls + (P.sort === k ? " on" + (P.desc ? " desc" : "") : ""), onclick: () => { if (P.sort === k) P.desc = !P.desc; else { P.sort = k; P.desc = k === "date" || k === "size"; } save(); drawItems(); } }, t);
         main.append(h("div", { class: "fx-head" }, h("span", { class: "fx-chk" }), h("span", { class: "fx-ico" }), hd("name", "이름", "fx-n"), hd("date", "수정한 날짜", "fx-m"),
@@ -793,6 +845,8 @@
       const drv = document.querySelectorAll(".fx-drive").length;
       log((acc && acc.granted && drv >= 1 && placeNames.includes("다운로드") && document.title.startsWith("내 컴퓨터") && document.querySelector(".fx-nav .fx-nitem.on") ? "PASS" : "FAIL") +
         " pc home drives=" + drv + " places=" + placeNames.join() + " title=" + document.title + " access=" + JSON.stringify(acc) + " seed=" + JSON.stringify(seed).slice(0, 160));
+      const qks = [...document.querySelectorAll(".fx-qk")].map((b) => b.dataset.key);
+      log((qks.includes("down") && qks.includes("image") && qks.includes("video") ? "PASS" : "FAIL") + " quick=" + qks.join());
       await wait(1200);
       log("SHOT-HOME");
       await wait(2500);
