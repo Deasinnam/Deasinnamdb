@@ -27,7 +27,7 @@ header{display:flex;align-items:center;gap:14px;padding:18px 24px 6px}
 .cta[disabled]{opacity:.45}
 .agree{display:flex;gap:12px;align-items:center;justify-content:center;font-size:18px;font-weight:700;margin:12px 0 0;text-align:left}
 .agree input{width:28px;height:28px}
-.gear{position:fixed;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;opacity:.25;font-size:22px}
+.gear{background:#fff;border:2px solid var(--line);border-radius:30px;padding:10px 18px;font-size:17px;font-weight:800;color:var(--sub)}
 .off{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:var(--bad);color:#fff;padding:10px 18px;border-radius:30px;font-weight:700;z-index:30}
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(20,18,15,.92);color:#fff;padding:14px 22px;border-radius:30px;font-size:18px;z-index:99;max-width:86%;text-align:center}
 .mask{position:fixed;inset:0;background:rgba(20,15,8,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
@@ -37,11 +37,10 @@ header{display:flex;align-items:center;gap:14px;padding:18px 24px 6px}
 </style></head>
 <body>
 <div class="app">
-  <header><div class="mark">⭐</div><div class="ttl"><b id="shop">마일리지 적립</b><span>계산 후 휴대폰 번호로 적립해 드려요</span></div></header>
+  <header><div class="mark">⭐</div><div class="ttl"><b id="shop">마일리지 적립</b><span>계산 후 휴대폰 번호로 적립해 드려요</span></div><button class="gear" id="gear" aria-label="직원 메뉴">⚙ 직원</button></header>
   <div class="main"><div class="card" id="v"></div></div>
 </div>
 <div class="off hide" id="off">카운터에 닿지 않아요 · 다시 연결하는 중…</div>
-<button class="gear" id="gear" aria-label="직원 메뉴">⚙</button>
 <div id="modal"></div>
 <script>
 window.onerror=function(m,u,l){console.error("JS "+m+" @"+l)};
@@ -98,7 +97,7 @@ function poll(){
       xhr("GET","/api/admin",null,function(s2,k){var r=k&&k.me&&k.me.role;
         if(s2===200&&r&&r!=="point"){if(!(T&&T.subRole&&T.subRole(r)))location.replace(r==="wait"?"/wait.html":"/admin.html");return}
         $("off").textContent="연결이 끊겼어요. ⚙ › 연결 끊기 후 다시 연결해 주세요";$("off").classList.remove("hide");setTimeout(poll,5000)});return}
-    if(++fails>1)$("off").classList.remove("hide");setTimeout(poll,2000);
+    if(++fails>2)$("off").classList.remove("hide");setTimeout(poll,fails>5?4000:1500);
   },25000);
 }
 
@@ -114,17 +113,24 @@ $("gear").onclick=function(){
 };
 function staffMenu(){
   modal('<h2>직원 메뉴</h2><p class="s">이 기기는 <b>마일리지 적립 화면</b>이에요. 번호와 마일리지는 메인 카운터에만 저장돼요.</p><div class="stack">'+
-    '<button class="cta ghost" id="out">↗ 밖으로 나가기 (홈 화면)</button><p class="s" style="font-size:14px;margin:6px 0 0">앱을 다시 열면 손님용 잠금이 다시 걸려요.</p>'+
-    '<button class="cta ghost" id="leave">연결 끊기 (다른 쓰임으로 바꾸기)</button><button class="cta" id="close">닫기</button></div>');
+    '<button class="cta" id="out">↗ 밖으로 나가기 (홈 화면)</button><p class="s" style="font-size:14px;margin:6px 0 0">잠금을 풀고 홈 화면으로 나가요. 덜누름 테이블을 다시 열면 이 적립 화면으로 돌아오고 잠금도 다시 걸려요.</p>'+
+    '<button class="cta ghost" id="close">닫기</button><button class="cta ghost" id="leave" style="font-size:16px;color:var(--bad);border-color:#F3C9B5">연결 끊기 (이 기기를 다른 쓰임으로)</button></div>');
   $("close").onclick=function(){staffPin="";modal()};
   $("out").onclick=function(){
     if(!T||!T.exitWait){toast("이 기기에서는 쓸 수 없어요. 앱을 업데이트해 주세요");return}
-    var r=T.exitWait(staffPin);if(r!=="ok")toast(r==="bad"?"비밀번호가 맞지 않아요":r)};
-  $("leave").onclick=function(){if(T&&T.leaveSub)T.leaveSub()};
+    var r=T.exitWait(staffPin);
+    if(r==="ok")return;
+    if(r==="bad"&&T.exitApp&&T.exitApp())return; // 예전 앱: 잠금 없이 연결된 경우
+    toast(r==="bad"?"이 기기에서 나가지 못했어요. 앱을 최신 버전으로 업데이트해 주세요":r)};
+  $("leave").onclick=function(){
+    modal('<h2>연결을 끊을까요?</h2><p class="s">끊으면 이 기기는 처음 화면으로 돌아가고, 다시 쓰려면 메인 카운터 › 기기 추가에서 새 코드를 받아야 해요. <b>잠깐 나가려면 「밖으로 나가기」</b>를 누르세요.</p><div class="row"><button class="cta ghost" id="lNo">아니요</button><button class="cta" id="lYes" style="background:var(--bad)">연결 끊기</button></div>');
+    $("lNo").onclick=staffMenu;$("lYes").onclick=function(){if(T&&T.leaveSub)T.leaveSub()};
+  };
 }
 window.onAdminBack=function(){staffPin="";modal()};
 window.onBack=function(){modal()};
 
+if(T&&T.subRole)try{T.subRole("point")}catch(e){} // 메인에서 쓰임을 바꾼 기기: 앱도 적립 화면으로 맞추고 잠금
 draw();poll();
 </script>
 </body></html>

@@ -664,10 +664,10 @@ public class MainActivity extends Activity {
         private boolean mainCounter() { return currentUrl.startsWith("http://127.0.0.1:"); }
 
         /** 웨이팅 태블릿 화면(연결된 카운터의 wait.html) */
-        private boolean waitScreen() { String h = prefs.getString("host", ""); return waitMode() && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/wait.html"); }
+        private boolean waitScreen() { String h = prefs.getString("host", ""); return "sub".equals(MainActivity.this.mode()) && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/wait.html"); }
 
         /** 0.8.5: 마일리지 적립 화면(연결된 카운터의 point.html) */
-        private boolean pointScreen() { String h = prefs.getString("host", ""); return pointMode() && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/point.html"); }
+        private boolean pointScreen() { String h = prefs.getString("host", ""); return "sub".equals(MainActivity.this.mode()) && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/point.html"); }
 
         /** 영수증 · 번호표 프린터를 쓸 수 있는 화면: 메인 카운터 · 웨이팅 태블릿 */
         private boolean printerScreen() { return mainCounter() || waitScreen(); }
@@ -702,7 +702,9 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "카운터에 닿지 않았어요";
             }
-            relockOnResume = pointScreen() || prefs.getBoolean("waitKiosk", true);
+            boolean pt = pointScreen();
+            if (pt && !pointMode()) prefs.edit().putString("subRole", "point").apply(); // 0.8.7: 메인에서 쓰임을 바꾼 기기도 앱 쪽을 맞춤
+            relockOnResume = pt || prefs.getBoolean("waitKiosk", true);
             kiosk(false);
             ui.postDelayed(() -> moveTaskToBack(true), 250);
             return "ok";
