@@ -1780,6 +1780,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
           <p class="pk-note">휴대폰 크롬에서 "여러 파일을 내려받으려 합니다"가 뜨면 <b>허용</b>을 눌러 주세요. 패키지로 받아도 앱마다 내려받은 수가 1씩 올라갑니다.</p>
         </div>
         <ul class="hm-grid" id="hmGrid">
+      <li class="hm-card" data-app="app-starprotector" data-cat="game"><img src="media/starp-trailer.jpg" alt="STAR PROTECTOR 오프닝 화면: 불타는 일식 아래 제목 STAR PROTECTOR" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">곧 공개</span><span class="hm-ver"></span></div><h3><a href="#post-starprotector">STAR PROTECTOR</a></h3><p>갤럭시 DeX에 맞춘 실시간 전략 게임. 키보드 · 마우스로 지휘.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#post-starprotector">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-exe" data-cat="work"><img src="media/app-exe-cover.jpg" style="object-position:12% 0" alt="덜누름 EXE 실제 화면: 안드로이드 기기 안에 열린 윈도우 바탕 화면과 Computer 창" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">개발 중</span><span class="hm-ver"></span></div><h3><a href="#app-exe">덜누름 EXE</a></h3><p>EXE 파일을 안드로이드에서 그대로 실행. 한국어 · 한글 글꼴 기본 탑재.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-exe">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-mypc" data-cat="work"><img src="media/app-mypc-home.jpg?v=1205" alt="덜누름 내 컴퓨터 첫 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">새로 나옴</span><span class="hm-ver"></span></div><h3><a href="#app-mypc">덜누름 내 컴퓨터</a></h3><p>윈도우 내 컴퓨터처럼 폴더 · 다운로드 파일을 손쉽게 찾는 파일 탐색기.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-mypc">자세히</a></div></div></li>
       <li class="hm-card" data-app="app-pclauncher" data-cat="work"><img src="media/app-pclauncher-start.jpg?v=1204c" alt="덜누름 PC 런처 시작 메뉴 화면" loading="lazy"><div class="hm-body"><div class="hm-meta"><span class="hm-chip hm-c-hot hm-soon">새로 나옴</span><span class="hm-ver"></span></div><h3><a href="#app-pclauncher">덜누름 PC 런처</a></h3><p><b>태블릿용</b> · 안드로이드 태블릿을 윈도우 노트북처럼. TV 무선 미러링까지.</p><div class="hm-btns"><span class="hm-dl"></span><a class="key hm-more" href="#app-pclauncher">자세히</a></div></div></li>
@@ -1954,6 +1955,11 @@ header.top nav a.nav-comm::after { opacity: .85; }
           <p class="pk-note">휴대폰 크롬에서 "여러 파일을 내려받으려 합니다"가 뜨면 <b>허용</b>을 눌러 주세요. 패키지로 받아도 앱마다 내려받은 수가 1씩 올라갑니다.</p>
         </div>
         <ul class="al">
+        <li class="al-row" data-app="app-starprotector">
+          <a class="al-thumb" href="#post-starprotector" tabindex="-1" aria-hidden="true"><img src="media/starp-base.jpg" alt="" loading="lazy"></a>
+          <div class="al-info"><small><span class="hm-newver">곧 공개</span> 실시간 전략 게임</small><b><a href="#post-starprotector"><img class="al-ic" src="media/icons/starp.png" alt="" width="28" height="28">STAR PROTECTOR</a></b><span>갤럭시 DeX에 맞춘 실시간 전략 시뮬레이션. 키보드 · 마우스 지휘, Wi-Fi 대전</span><em>안드로이드 · 갤럭시 DeX(키보드 · 마우스) 최적화</em></div>
+          <div class="al-act"><span class="al-dl"><span class="al-soon">곧 공개</span></span><a class="al-more" href="#post-starprotector">자세히 보기</a></div>
+        </li>
         <li class="al-row" data-app="app-exe">
           <a class="al-thumb" href="#app-exe" tabindex="-1" aria-hidden="true"><img src="media/app-exe-cover.jpg" style="object-position:12% 0" alt="" loading="lazy"></a>
           <div class="al-info"><small><span class="hm-newver">개발 중</span> EXE 실행</small><b><a href="#app-exe"><img class="al-ic" src="media/icons/exe.png" alt="" width="28" height="28">덜누름 EXE</a></b><span>EXE 파일을 안드로이드에서 실행. Wine + Box64, 한국어 · 한글 글꼴 기본</span><em>휴대폰 · 폴드 · 태블릿 · 안드로이드 8 이상 (64비트)</em></div>
@@ -6311,6 +6317,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
   var REPO = "Deasinnam/Deasinnamdb";
   var DL = {
     "app-amp":     { open: false, tag: "latest",         file: "DaesinnamAmp.apk",     base: 0 },
+    "app-starprotector": { open: false, base: 0 },
     "app-exe":     { open: false, min: 8, tag: "exe-latest", file: "DeolnureumEXE.apk", base: 0 },
     "app-mypc":    { open: true,  min: 8, tag: "pc-latest", file: "DeolnureumMyPC.apk", base: 0,
                      /* 버전별 내려받기: 새 버전을 내면 맨 위에 한 줄 추가 (릴리스 pc-v<버전>은 빌드가 자동으로 만듦, 원본 브랜치 deolnureum-desk의 pc/ 모듈) */
