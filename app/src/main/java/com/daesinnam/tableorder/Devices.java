@@ -20,6 +20,7 @@ final class Devices {
     private final SharedPreferences p;
     private final SecureRandom rnd = new SecureRandom();
     private String code = "";
+    private String codeRole = ""; // 0.8.6: 메인 카운터가 「기기 추가」에서 고른 쓰임(비어 있으면 서브 기기가 고른 것)
     private long codeUntil;
     private int fails;
 
@@ -32,11 +33,14 @@ final class Devices {
     private void put(JSONArray a) { p.edit().putString("list", a.toString()).apply(); }
 
     /** 새 연결 코드(메인이 「기기 추가」를 누를 때) */
-    synchronized JSONObject newCode() throws Exception {
+    synchronized JSONObject newCode() throws Exception { return newCode(""); }
+
+    synchronized JSONObject newCode(String role) throws Exception {
+        codeRole = KITCHEN.equals(role) || COUNTER.equals(role) || WAIT.equals(role) || POINT.equals(role) ? role : "";
         code = String.format("%06d", rnd.nextInt(1_000_000));
         codeUntil = System.currentTimeMillis() + CODE_MS;
         fails = 0;
-        return new JSONObject().put("code", code).put("until", codeUntil);
+        return new JSONObject().put("code", code).put("until", codeUntil).put("role", codeRole);
     }
 
     /** 서브 기기가 코드로 연결 → 열쇠를 돌려줌 */
@@ -47,6 +51,7 @@ final class Devices {
             throw new IllegalArgumentException("연결 코드가 맞지 않아요");
         }
         code = ""; // 한 번 쓰면 끝
+        if (!codeRole.isEmpty()) role = codeRole; // 메인에서 고른 쓰임이 먼저
         String r = KITCHEN.equals(role) ? KITCHEN : WAIT.equals(role) ? WAIT : POINT.equals(role) ? POINT : COUNTER;
         String n = name == null ? "" : name.trim();
         if (n.isEmpty()) n = KITCHEN.equals(r) ? "주방" : WAIT.equals(r) ? "웨이팅" : POINT.equals(r) ? "마일리지" : "계산대";
@@ -93,6 +98,16 @@ final class Devices {
         JSONArray a = all(), keep = new JSONArray();
         for (int i = 0; i < a.length(); i++) { JSONObject d = a.optJSONObject(i); if (d != null && !d.optString("id").equals(id)) keep.put(d); }
         put(keep);
+    }
+
+    /** 0.8.6: 연결된 기기의 쓰임 바꾸기(다시 연결하지 않고) */
+    synchronized void setRole(String id, String role) throws Exception {
+        if (!(KITCHEN.equals(role) || COUNTER.equals(role) || WAIT.equals(role) || POINT.equals(role))) throw new IllegalArgumentException("쓰임이 올바르지 않아요");
+        JSONArray a = all();
+        boolean found = false;
+        for (int i = 0; i < a.length(); i++) { JSONObject d = a.optJSONObject(i); if (d != null && d.optString("id").equals(id)) { d.put("role", role); found = true; } }
+        if (!found) throw new IllegalArgumentException("기기를 찾지 못했어요");
+        put(a);
     }
 
     synchronized boolean codeActive() { return !code.isEmpty() && System.currentTimeMillis() < codeUntil; }

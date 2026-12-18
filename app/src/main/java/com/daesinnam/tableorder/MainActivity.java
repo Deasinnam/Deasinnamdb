@@ -428,6 +428,19 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** 0.8.6: 카운터에 적힌 이 기기의 쓰임(메인에서 바꾼 것)을 앱에도 맞추고 그 화면으로. 바뀌면 true */
+        @JavascriptInterface public boolean subRole(String r) {
+            String h = prefs.getString("host", "");
+            if (!"sub".equals(MainActivity.this.mode()) || h.isEmpty() || !currentUrl.startsWith("http://" + h + ":")) return false;
+            if (!("kitchen".equals(r) || "counter".equals(r) || "wait".equals(r) || "point".equals(r))) return false;
+            if (r.equals(prefs.getString("subRole", ""))) return false;
+            boolean wasLocked = waitMode() || pointMode();
+            prefs.edit().putString("subRole", r).apply();
+            if (wasLocked && !waitMode() && !pointMode()) kiosk(false);
+            ui.post(MainActivity.this::go);
+            return true;
+        }
+
         /** 서브 기기 연결 끊고 처음 화면으로 */
         @JavascriptInterface public void leaveSub() {
             if (!"sub".equals(MainActivity.this.mode())) return;
@@ -1120,8 +1133,11 @@ public class MainActivity extends Activity {
                         && ptLook.getLong("points") == 1142 && ptLook.getInt("visits") == 2 && ptSub != null && ptSub.startsWith("ERR 403") && !ptAdmS.contains("9876")
                         && ptList.getJSONArray("list").length() == 1 && !ptGone.getBoolean("found"), "mileage earn · use · privacy · delete " + ptLook.optLong("points"));
                 // 0.8.5: 마일리지 적립 전용 화면(point) — 메인이 결제를 띄우면 적립 태블릿이 번호를 받아 적립 · 번호는 가려서만 · 다른 일은 못 함
-                String pcode = new JSONObject(http("POST", base + "/api/admin/devices/code", "{}", key)).getString("code");
-                String pk = new JSONObject(http("POST", base + "/api/pair", new JSONObject().put("code", pcode).put("role", "point").toString(), null)).getString("token");
+                // 0.8.6: 메인이 「기기 추가」에서 고른 쓰임이 먼저(서브 기기가 기본값 주방으로 보내도 적립 화면으로)
+                String pcode = new JSONObject(http("POST", base + "/api/admin/devices/code", "{\"role\":\"point\"}", key)).getString("code");
+                JSONObject pPair = new JSONObject(http("POST", base + "/api/pair", new JSONObject().put("code", pcode).put("role", "kitchen").toString(), null));
+                String pk = pPair.getString("token");
+                check("point".equals(pPair.getString("role")) && "point".equals(new JSONObject(http("GET", base + "/api/admin", null, pk)).getJSONObject("me").getString("role")), "device role chosen on main wins");
                 http("POST", base + "/api/order", "{\"table\":8,\"items\":[{\"id\":\"cake\",\"qty\":2}]}", null);
                 String pPay = new JSONObject(http("POST", base + "/api/admin/clear", new JSONObject().put("table", 8).put("pay", new JSONObject(ptCash.toString())).toString(), key)).getJSONObject("payment").getString("id");
                 String pReqSub = http("POST", base + "/api/admin/point/request", new JSONObject().put("pay", pPay).toString(), pk);
@@ -1138,6 +1154,15 @@ public class MainActivity extends Activity {
                         && !pPend.toString().contains("2222") && pNoAg != null && pNoAg.startsWith("ERR 400") && pOk.getLong("earn") == 650 && pOk.getLong("balance") == 650
                         && !pOk.toString().contains("22223333") && pTwice != null && pTwice.startsWith("ERR 400") && pMem != null && pMem.startsWith("ERR 403")
                         && pSet != null && pSet.startsWith("ERR 403") && pUnl != null && pUnl.contains("\"ok\":true") && pLook.getLong("points") == 650, "point tablet earn · privacy · view only");
+                // 0.8.6: 연결된 기기 쓰임 바꾸기(메인만)
+                String pdid = null;
+                JSONArray pds = new JSONObject(http("GET", base + "/api/admin/devices", null, key)).getJSONArray("devices");
+                for (int i = 0; i < pds.length(); i++) if ("point".equals(pds.getJSONObject(i).optString("role"))) pdid = pds.getJSONObject(i).getString("id");
+                String roleSub = http("POST", base + "/api/admin/devices/role", new JSONObject().put("id", pdid).put("role", "kitchen").toString(), pk);
+                http("POST", base + "/api/admin/devices/role", new JSONObject().put("id", pdid).put("role", "counter").toString(), key);
+                String roleNow = new JSONObject(http("GET", base + "/api/admin", null, pk)).getJSONObject("me").getString("role");
+                http("POST", base + "/api/admin/devices/role", new JSONObject().put("id", pdid).put("role", "point").toString(), key);
+                check(pdid != null && roleSub != null && roleSub.startsWith("ERR 403") && "counter".equals(roleNow), "change device role on main");
                 // 0.8.5: 백업 zip 만들기 → 되살리기(같은 내용) · 엉뚱한 파일은 막고 지금 상태 그대로
                 Store live = OrderService.store(this);
                 int itemsBefore = new JSONObject(live.snapshot()).getJSONArray("items").length();

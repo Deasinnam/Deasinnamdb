@@ -355,7 +355,8 @@ final class OrderServer {
                     if (devices == null) throw new IllegalArgumentException("서브 기기를 쓸 수 없어요");
                     switch (a) {
                         case "/devices": json(out, new JSONObject().put("ok", true).put("devices", devices.list()).put("codeActive", devices.codeActive())); return;
-                        case "/devices/code": json(out, devices.newCode().put("ok", true)); return;
+                        case "/devices/code": json(out, devices.newCode(b.optString("role")).put("ok", true)); return;
+                        case "/devices/role": devices.setRole(b.optString("id"), b.optString("role")); json(out, new JSONObject().put("ok", true)); return;
                         case "/devices/remove": devices.remove(b.optString("id")); json(out, new JSONObject().put("ok", true)); return;
                         default: send(out, 404, "text/plain", bytes("없음")); return;
                     }

@@ -94,7 +94,10 @@ function poll(){
       var r=j.req&&j.req.state==="wait"?j.req:null;
       if((r&&(!REQ||REQ.id!==r.id))||(!r&&REQ)){if(r&&(!REQ||REQ.id!==r.id)){tel="";agreeAsk=false}REQ=r;if(!(DONE&&Date.now()<doneUntil))draw()}
       setTimeout(poll,200);return}
-    if(st===403){$("off").textContent="연결이 끊겼어요. ⚙ › 연결 끊기 후 다시 연결해 주세요";$("off").classList.remove("hide");setTimeout(poll,5000);return}
+    if(st===403){ // 0.8.6: 메인에서 이 기기의 쓰임을 바꿨으면 그 화면으로
+      xhr("GET","/api/admin",null,function(s2,k){var r=k&&k.me&&k.me.role;
+        if(s2===200&&r&&r!=="point"){if(!(T&&T.subRole&&T.subRole(r)))location.replace(r==="wait"?"/wait.html":"/admin.html");return}
+        $("off").textContent="연결이 끊겼어요. ⚙ › 연결 끊기 후 다시 연결해 주세요";$("off").classList.remove("hide");setTimeout(poll,5000)});return}
     if(++fails>1)$("off").classList.remove("hide");setTimeout(poll,2000);
   },25000);
 }
