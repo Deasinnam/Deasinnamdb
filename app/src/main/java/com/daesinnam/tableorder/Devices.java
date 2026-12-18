@@ -15,7 +15,7 @@ import java.security.SecureRandom;
  * 역할: kitchen(주방 — 주문판만, 가격 숨김) · counter(계산대 — 주문판 + 테이블 결제) · wait(웨이팅 — 입구 접수 · 번호표 · 부르기)
  */
 final class Devices {
-    static final String KITCHEN = "kitchen", COUNTER = "counter", WAIT = "wait";
+    static final String KITCHEN = "kitchen", COUNTER = "counter", WAIT = "wait", POINT = "point";
     private static final long CODE_MS = 10 * 60 * 1000L;
     private final SharedPreferences p;
     private final SecureRandom rnd = new SecureRandom();
@@ -47,9 +47,9 @@ final class Devices {
             throw new IllegalArgumentException("연결 코드가 맞지 않아요");
         }
         code = ""; // 한 번 쓰면 끝
-        String r = KITCHEN.equals(role) ? KITCHEN : WAIT.equals(role) ? WAIT : COUNTER;
+        String r = KITCHEN.equals(role) ? KITCHEN : WAIT.equals(role) ? WAIT : POINT.equals(role) ? POINT : COUNTER;
         String n = name == null ? "" : name.trim();
-        if (n.isEmpty()) n = KITCHEN.equals(r) ? "주방" : WAIT.equals(r) ? "웨이팅" : "계산대";
+        if (n.isEmpty()) n = KITCHEN.equals(r) ? "주방" : WAIT.equals(r) ? "웨이팅" : POINT.equals(r) ? "마일리지" : "계산대";
         if (n.length() > 20) n = n.substring(0, 20);
         byte[] b = new byte[16];
         rnd.nextBytes(b);

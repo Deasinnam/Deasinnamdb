@@ -161,6 +161,9 @@ public class MainActivity extends Activity {
         } else if (waitMode() && !prefs.getString("host", "").isEmpty()) { // 웨이팅 태블릿: 입구 접수 · 번호표 · 부르기
             load("http://" + prefs.getString("host", "") + ":" + OrderServer.PORT + "/wait.html");
             if (prefs.getBoolean("waitKiosk", true)) kiosk(true);
+        } else if (pointMode() && !prefs.getString("host", "").isEmpty()) { // 0.8.5: 마일리지 적립 전용 화면(손님용 잠금 항상)
+            load("http://" + prefs.getString("host", "") + ":" + OrderServer.PORT + "/point.html");
+            kiosk(true);
         } else if ("sub".equals(m) && !prefs.getString("host", "").isEmpty()) { // 서브 기기: 메인 카운터의 주문판을 그대로
             load("http://" + prefs.getString("host", "") + ":" + OrderServer.PORT + "/admin.html");
         } else if ("table".equals(m) && !prefs.getString("host", "").isEmpty()) {
@@ -177,6 +180,9 @@ public class MainActivity extends Activity {
 
     /** 웨이팅 태블릿(서브 기기 중 웨이팅 역할) */
     private boolean waitMode() { return "sub".equals(mode()) && "wait".equals(prefs.getString("subRole", "")); }
+
+    /** 0.8.5: 마일리지 적립 전용 화면(서브 기기 중 point 역할) */
+    private boolean pointMode() { return "sub".equals(mode()) && "point".equals(prefs.getString("subRole", "")); }
 
     /** 서버가 실제로 켜질 때까지 잠깐 기다렸다가 화면을 띄움 */
     private void waitServerThen(Runnable r) {
@@ -196,6 +202,7 @@ public class MainActivity extends Activity {
         if (relockOnResume && "table".equals(mode())) { relockOnResume = false; if (prefs.getBoolean("kiosk", false)) kiosk(true); js("window.onAdminBack && onAdminBack()"); }
         // 0.8.5: 웨이팅 태블릿도 밖으로 나갔다 돌아오면 손님용 잠금을 다시
         if (relockOnResume && waitMode()) { relockOnResume = false; if (prefs.getBoolean("waitKiosk", true)) kiosk(true); js("window.onAdminBack && onAdminBack()"); }
+        if (relockOnResume && pointMode()) { relockOnResume = false; kiosk(true); js("window.onAdminBack && onAdminBack()"); }
     }
 
     @Override
@@ -209,7 +216,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if ("table".equals(mode()) || waitMode()) { js("window.onBack && onBack()"); return; } // 손님이 뒤로 가기로 나가지 못하게
+        if ("table".equals(mode()) || waitMode() || pointMode()) { js("window.onBack && onBack()"); return; } // 손님이 뒤로 가기로 나가지 못하게
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
@@ -219,6 +226,43 @@ public class MainActivity extends Activity {
         if (req == 8) { // 화면 잠금 확인 → 한 번 쓰는 허가(5분)를 카운터 화면에
             String g = res == RESULT_OK ? OrderServer.newResetGrant() : "";
             js("window.onOwnerLock && onOwnerLock(" + JSONObject.quote(g) + ")");
+            return;
+        }
+        if (req == 11) { // 백업 저장
+            Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+            if (u == null) { js("window.onBackup && onBackup('')"); return; }
+            new Thread(() -> {
+                String msg;
+                try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                    int n = Backup.write(MainActivity.this, o);
+                    msg = "백업 파일을 저장했어요 (사진 · 소리 " + n + "개 포함)";
+                } catch (Exception e) {
+                    Log.w(TAG, "backup: " + e);
+                    msg = "백업하지 못했어요: " + e.getMessage();
+                }
+                js("window.onBackup && onBackup(" + JSONObject.quote(msg) + ")");
+            }).start();
+            return;
+        }
+        if (req == 12) { // 백업에서 되살리기
+            Uri u = res == RESULT_OK && data != null ? data.getData() : null;
+            if (u == null) { js("window.onRestore && onRestore('', false)"); return; }
+            new Thread(() -> {
+                String msg; boolean ok = false;
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    Backup.read(MainActivity.this, in);
+                    ok = true;
+                    msg = "백업을 되살렸어요. 메뉴 · 가격 · 설정 · 마일리지 · 기록이 모두 옮겨졌어요";
+                } catch (Exception e) {
+                    Log.w(TAG, "restore: " + e);
+                    msg = e instanceof IllegalArgumentException ? e.getMessage() : "되살리지 못했어요: " + e.getMessage();
+                }
+                final boolean fok = ok; final String fm = msg;
+                ui.post(() -> {
+                    if (fok && !"counter".equals(mode())) { prefs.edit().putString("mode", "counter").apply(); go(); ui.postDelayed(() -> toastJs(fm), 1500); return; }
+                    js("window.onRestore && onRestore(" + JSONObject.quote(fm) + "," + fok + ")");
+                });
+            }).start();
             return;
         }
         if (req == 7 && fileCb != null) {
@@ -234,6 +278,8 @@ public class MainActivity extends Activity {
     private volatile boolean relockOnResume = false;
 
     private void js(String code) { ui.post(() -> web.evaluateJavascript(code, null)); }
+
+    private void toastJs(String m) { ui.post(() -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show()); }
 
     /** 블루투스 연결 권한: 안드로이드 12(API 31)부터 BLUETOOTH_CONNECT, 그 아래는 설치할 때 받은 BLUETOOTH */
     private boolean btAllowed() {
@@ -385,7 +431,7 @@ public class MainActivity extends Activity {
         /** 서브 기기 연결 끊고 처음 화면으로 */
         @JavascriptInterface public void leaveSub() {
             if (!"sub".equals(MainActivity.this.mode())) return;
-            if (waitMode()) kiosk(false);
+            if (waitMode() || pointMode()) kiosk(false);
             prefs.edit().putString("mode", "").remove("subToken").apply();
             load("file:///android_asset/web/start.html");
         }
@@ -607,6 +653,9 @@ public class MainActivity extends Activity {
         /** 웨이팅 태블릿 화면(연결된 카운터의 wait.html) */
         private boolean waitScreen() { String h = prefs.getString("host", ""); return waitMode() && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/wait.html"); }
 
+        /** 0.8.5: 마일리지 적립 화면(연결된 카운터의 point.html) */
+        private boolean pointScreen() { String h = prefs.getString("host", ""); return pointMode() && !h.isEmpty() && currentUrl.startsWith("http://" + h + ":" + OrderServer.PORT + "/point.html"); }
+
         /** 영수증 · 번호표 프린터를 쓸 수 있는 화면: 메인 카운터 · 웨이팅 태블릿 */
         private boolean printerScreen() { return mainCounter() || waitScreen(); }
 
@@ -625,7 +674,7 @@ public class MainActivity extends Activity {
          * "ok" · "bad" · 그 밖의 문자열은 화면에 보일 까닭
          */
         @JavascriptInterface public String exitWait(String pin) {
-            if (!waitScreen() || pin == null || pin.isEmpty()) return "bad";
+            if ((!waitScreen() && !pointScreen()) || pin == null || pin.isEmpty()) return "bad";
             String host = prefs.getString("host", "");
             try {
                 String r = http("POST", "http://" + host + ":" + OrderServer.PORT + "/api/admin/wait/unlock",
@@ -640,7 +689,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "카운터에 닿지 않았어요";
             }
-            relockOnResume = prefs.getBoolean("waitKiosk", true);
+            relockOnResume = pointScreen() || prefs.getBoolean("waitKiosk", true);
             kiosk(false);
             ui.postDelayed(() -> moveTaskToBack(true), 250);
             return "ok";
@@ -650,6 +699,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean exitApp() {
             if (!mainCounter() && !"sub".equals(MainActivity.this.mode())) return false;
             ui.post(() -> moveTaskToBack(true));
+            return true;
+        }
+
+        /**
+         * 0.8.5: 백업 파일 만들기(메인 카운터). 메뉴 · 가격 · 설정 · 마일리지 · 결제 기록 · 장부 · 메뉴 사진 · 알림벨을
+         * zip 하나로. 저장할 곳(내 파일 · 드라이브 · USB)은 안드로이드 저장 창에서 고름. 답은 window.onBackup(문구)
+         */
+        @JavascriptInterface public boolean backupSave() {
+            if (!mainCounter()) return false;
+            String name = "덜누름테이블-백업-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.KOREA).format(new java.util.Date()) + ".zip";
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, name);
+            ui.post(() -> { try { startActivityForResult(i, 11); } catch (Exception e) { js("window.onBackup && onBackup('저장 창을 열지 못했어요')"); } });
+            return true;
+        }
+
+        /** 0.8.5: 백업 파일로 되살리기(메인 카운터 · 처음 화면). 처음 화면이면 이 기기가 메인 카운터가 됨. 답은 window.onRestore(문구, 성공) */
+        @JavascriptInterface public boolean backupLoad() {
+            if (!mainCounter() && !(currentUrl.startsWith("file:///android_asset/") && "".equals(MainActivity.this.mode()))) return false;
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream", "application/json"});
+            ui.post(() -> { try { startActivityForResult(i, 12); } catch (Exception e) { js("window.onRestore && onRestore('파일 창을 열지 못했어요', false)"); } });
             return true;
         }
 
@@ -1049,6 +1119,36 @@ public class MainActivity extends Activity {
                         && ptRec2.getLong("paid") == 12850 && ptRec2.getJSONObject("point").getLong("use") == 150 && ptRec2.getJSONObject("point").getLong("earn") == 642
                         && ptLook.getLong("points") == 1142 && ptLook.getInt("visits") == 2 && ptSub != null && ptSub.startsWith("ERR 403") && !ptAdmS.contains("9876")
                         && ptList.getJSONArray("list").length() == 1 && !ptGone.getBoolean("found"), "mileage earn · use · privacy · delete " + ptLook.optLong("points"));
+                // 0.8.5: 마일리지 적립 전용 화면(point) — 메인이 결제를 띄우면 적립 태블릿이 번호를 받아 적립 · 번호는 가려서만 · 다른 일은 못 함
+                String pcode = new JSONObject(http("POST", base + "/api/admin/devices/code", "{}", key)).getString("code");
+                String pk = new JSONObject(http("POST", base + "/api/pair", new JSONObject().put("code", pcode).put("role", "point").toString(), null)).getString("token");
+                http("POST", base + "/api/order", "{\"table\":8,\"items\":[{\"id\":\"cake\",\"qty\":2}]}", null);
+                String pPay = new JSONObject(http("POST", base + "/api/admin/clear", new JSONObject().put("table", 8).put("pay", new JSONObject(ptCash.toString())).toString(), key)).getJSONObject("payment").getString("id");
+                String pReqSub = http("POST", base + "/api/admin/point/request", new JSONObject().put("pay", pPay).toString(), pk);
+                JSONObject pReq = new JSONObject(http("POST", base + "/api/admin/point/request", new JSONObject().put("pay", pPay).toString(), key));
+                JSONObject pPend = new JSONObject(http("GET", base + "/api/admin/point/pending", null, pk));
+                String pNoAg = http("POST", base + "/api/admin/point/claim", new JSONObject().put("id", pReq.getString("id")).put("phone", "010-2222-3333").toString(), pk);
+                JSONObject pOk = new JSONObject(http("POST", base + "/api/admin/point/claim", new JSONObject().put("id", pReq.getString("id")).put("phone", "010-2222-3333").put("agree", true).toString(), pk));
+                String pTwice = http("POST", base + "/api/admin/point/request", new JSONObject().put("pay", pPay).toString(), key);
+                String pMem = http("GET", base + "/api/admin/members", null, pk);
+                String pSet = http("POST", base + "/api/admin/settings", "{\"shop\":\"x\"}", pk);
+                String pUnl = http("POST", base + "/api/admin/wait/unlock", "{\"pin\":\"0000\"}", pk);
+                JSONObject pLook = new JSONObject(http("GET", base + "/api/admin/member?phone=01022223333", null, key));
+                check(pReqSub != null && pReqSub.startsWith("ERR 403") && pReq.getLong("earn") == 650 && "wait".equals(pPend.getJSONObject("req").getString("state"))
+                        && !pPend.toString().contains("2222") && pNoAg != null && pNoAg.startsWith("ERR 400") && pOk.getLong("earn") == 650 && pOk.getLong("balance") == 650
+                        && !pOk.toString().contains("22223333") && pTwice != null && pTwice.startsWith("ERR 400") && pMem != null && pMem.startsWith("ERR 403")
+                        && pSet != null && pSet.startsWith("ERR 403") && pUnl != null && pUnl.contains("\"ok\":true") && pLook.getLong("points") == 650, "point tablet earn · privacy · view only");
+                // 0.8.5: 백업 zip 만들기 → 되살리기(같은 내용) · 엉뚱한 파일은 막고 지금 상태 그대로
+                Store live = OrderService.store(this);
+                int itemsBefore = new JSONObject(live.snapshot()).getJSONArray("items").length();
+                ByteArrayOutputStream bz = new ByteArrayOutputStream();
+                Backup.write(this, bz);
+                Backup.read(this, new java.io.ByteArrayInputStream(bz.toByteArray()));
+                boolean badBlocked = false;
+                try { Backup.read(this, new java.io.ByteArrayInputStream("{\"x\":1}".getBytes(StandardCharsets.UTF_8))); } catch (IllegalArgumentException e) { badBlocked = true; }
+                JSONObject afterRestore = new JSONObject(live.snapshot());
+                check(bz.size() > 200 && afterRestore.getJSONArray("items").length() == itemsBefore && itemsBefore > 0 && badBlocked
+                        && afterRestore.getJSONArray("members").length() >= 1 && new JSONObject(http("GET", base + "/api/admin/member?phone=01022223333", null, key)).getLong("points") == 650, "backup zip · restore · bad file blocked");
                 // 장부의 결제 방식별 · 할인(계산하기 할인 1,000원 + 위 마일리지 사용 150P도 할인으로 남음)
                 JSONObject sa2 = new JSONObject(http("GET", base + "/api/admin/sales", null, key, new JSONObject(http("POST", base + "/api/owner/login", "{\"pw\":\"11223\"}", null)).getString("owner")));
                 check(sa2.getJSONObject("dayMethods").getLong("외상") == 13000 && sa2.getJSONObject("daySummary").getLong("discount") == 1000 + 150

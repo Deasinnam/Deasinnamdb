@@ -475,6 +475,92 @@ final class Store {
         if (a.length() > 5000) { JSONArray keep = new JSONArray(); for (int i = a.length() - 4000; i < a.length(); i++) keep.put(a.get(i)); s.put("pointLog", keep); }
     }
 
+    // ---------- 0.8.5: 마일리지 적립 전용 화면(서브 기기 point) ----------
+    // 메인 카운터가 계산을 마친 결제 기록 하나를 「적립 화면에 띄우기」 → 적립 태블릿에 금액 · 적립 포인트가 뜨고
+    // 손님이 휴대폰 번호를 넣으면 그 결제에 적립. 번호는 이 카운터 기기에만 저장(적립 화면에는 가린 번호만 돌려줌).
+    private JSONObject pointReq = null;
+
+    private JSONObject paymentById(String id) throws JSONException {
+        JSONArray a = s.getJSONArray("payments");
+        for (int i = a.length() - 1; i >= 0; i--) if (a.getJSONObject(i).optString("id").equals(id)) return a.getJSONObject(i);
+        return null;
+    }
+
+    /** 메인: 결제 하나를 적립 화면에 띄움 */
+    synchronized JSONObject pointRequest(String payId) throws JSONException {
+        JSONObject rec = paymentById(payId);
+        if (rec == null) throw new IllegalArgumentException("결제 기록을 찾지 못했어요");
+        if (rec.has("point")) throw new IllegalArgumentException("이 결제는 이미 마일리지를 적립했어요");
+        JSONObject st = s.getJSONObject("settings");
+        long paid = rec.optLong("paid");
+        long earn = paid * Math.max(0, Math.min(30, st.optInt("pointRate", 5))) / 100;
+        if (earn <= 0) throw new IllegalArgumentException("적립할 포인트가 없어요(설정 › 마일리지 적립률을 확인해 주세요)");
+        pointReq = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("pay", payId).put("table", rec.optInt("table"))
+                .put("paid", paid).put("earn", earn).put("rate", st.optInt("pointRate", 5)).put("at", System.currentTimeMillis()).put("state", "wait");
+        changed();
+        return new JSONObject(pointReq.toString());
+    }
+
+    /** 적립 화면 · 메인이 보는 지금 요청(3분 지나면 사라짐). 번호는 가린 것만 */
+    synchronized JSONObject pointPending() throws JSONException {
+        JSONObject o = new JSONObject().put("ok", true).put("shop", s.getJSONObject("settings").optString("shop")).put("rev", rev);
+        if (pointReq != null && System.currentTimeMillis() - pointReq.optLong("at") < 3 * 60_000) {
+            JSONObject r = new JSONObject(pointReq.toString());
+            o.put("req", r);
+        }
+        return o;
+    }
+
+    /** 적립 화면: 손님이 번호를 넣음 → 적립. 처음 오는 손님은 동의가 있어야 */
+    synchronized JSONObject pointClaim(String reqId, String rawPhone, boolean agree) throws JSONException {
+        if (pointReq == null || !pointReq.optString("id").equals(reqId) || !"wait".equals(pointReq.optString("state"))
+                || System.currentTimeMillis() - pointReq.optLong("at") > 3 * 60_000)
+            throw new IllegalArgumentException("적립 시간이 지났어요. 카운터에 말씀해 주세요");
+        String phone = mobile(rawPhone);
+        if (phone.isEmpty()) throw new IllegalArgumentException("휴대폰 번호를 확인해 주세요");
+        JSONObject rec = paymentById(pointReq.optString("pay"));
+        if (rec == null || rec.has("point")) throw new IllegalArgumentException("이미 적립했거나 결제 기록이 없어요");
+        JSONObject member = memberByPhone(phone);
+        long now = System.currentTimeMillis();
+        if (member == null) {
+            if (!agree) throw new IllegalArgumentException("처음 적립하시면 번호 보관에 동의해 주세요");
+            member = new JSONObject().put("id", UUID.randomUUID().toString().substring(0, 8)).put("phone", phone).put("points", 0).put("visits", 0).put("spent", 0)
+                    .put("first", now).put("agree", now);
+            s.getJSONArray("members").put(member);
+        }
+        long earn = pointReq.optLong("earn");
+        member.put("points", member.optLong("points") + earn).put("visits", member.optInt("visits") + 1).put("spent", member.optLong("spent") + rec.optLong("paid")).put("last", now);
+        pointLog(member.optString("id"), earn, rec.optInt("table") + "번 테이블 계산 적립(적립 화면)", rec.optString("id"));
+        rec.put("point", new JSONObject().put("member", member.optString("id")).put("masked", maskPhone(phone)).put("use", 0).put("earn", earn).put("balance", member.optLong("points")));
+        pointReq.put("state", "done").put("masked", maskPhone(phone)).put("balance", member.optLong("points"));
+        changed();
+        return new JSONObject().put("ok", true).put("earn", earn).put("balance", member.optLong("points")).put("masked", maskPhone(phone));
+    }
+
+    /** 적립 안 함(손님) · 취소(메인) */
+    synchronized void pointCancel(String reqId) {
+        if (pointReq != null && (reqId == null || reqId.isEmpty() || pointReq.optString("id").equals(reqId))) {
+            try { pointReq.put("state", "canceled"); } catch (JSONException ignored) { }
+            pointReq = null;
+            changed();
+        }
+    }
+
+    // ---------- 0.8.5: 백업 · 다른 기기로 옮기기 ----------
+
+    /** 백업에 넣을 전체 상태(메뉴 · 가격 · 설정 · 마일리지 · 결제 기록 · 장부 · 관리자 비밀번호) */
+    synchronized String snapshot() { return s.toString(); }
+
+    /** 백업에서 되살리기: 지금 상태를 통째로 바꿈 */
+    synchronized void restore(String json) throws JSONException {
+        JSONObject n = new JSONObject(json);
+        if (!n.has("settings") || !n.has("items")) throw new IllegalArgumentException("덜누름 테이블 백업이 아니에요");
+        s = n;
+        pointReq = null;
+        ensure();
+        changed();
+    }
+
     /** 계산하기 화면: 번호로 찾기 */
     synchronized JSONObject memberLookup(String rawPhone) throws JSONException {
         String phone = mobile(rawPhone);

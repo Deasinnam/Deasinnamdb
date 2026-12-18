@@ -288,6 +288,8 @@ final class OrderServer {
                 boolean waitApi = a.startsWith("/wait") && !a.equals("/wait/tel"); // 웨이팅 태블릿: 접수 · 부르기 · 입장(번호 보기는 메인만)
                 boolean allowed = dev == null || books || ((a.equals("") || a.equals("/")) && "GET".equals(method))
                         || (waitApi && "wait".equals(role))
+                        || ("point".equals(role) && (a.equals("/point/pending") || a.equals("/point/claim") || a.equals("/point/cancel") || a.equals("/wait/unlock")))
+                        || ("wait".equals(role) && a.equals("/wait/unlock"))
                         || (a.equals("/owner/recover") && "POST".equals(method)); // 사장님 휴대폰(서브)에서도 복구 코드로 다시 정하기
                 if (!allowed) { send(out, 403, "application/json", bytes("{\"ok\":false,\"error\":\"이 기기는 주문 보기 전용이에요. 처리 · 수정은 메인 카운터에서 해 주세요\"}")); return; }
                 if (a.equals("/image") && "POST".equals(method)) { // 메뉴 사진(화면에서 줄인 JPEG)
@@ -404,6 +406,20 @@ final class OrderServer {
                             json(out, new JSONObject().put("ok", true).put("defaultPin", "0000".equals(pin)));
                             return;
                         }
+                        default: send(out, 404, "text/plain", bytes("없음")); return;
+                    }
+                }
+                if (a.startsWith("/point/")) { // 0.8.5: 마일리지 적립 전용 화면(서브 기기 point) ↔ 메인 카운터
+                    switch (a) {
+                        case "/point/request": json(out, store.pointRequest(b.optString("pay")).put("ok", true)); return; // 메인만(서브는 위에서 막힘)
+                        case "/point/pending": {
+                            long known = parseLong(qs.get("rev"));
+                            if (known > 0) store.waitChange(known, 20_000);
+                            json(out, store.pointPending());
+                            return;
+                        }
+                        case "/point/claim": json(out, store.pointClaim(b.optString("id"), b.optString("phone"), b.optBoolean("agree"))); return;
+                        case "/point/cancel": store.pointCancel(b.optString("id")); json(out, new JSONObject().put("ok", true)); return;
                         default: send(out, 404, "text/plain", bytes("없음")); return;
                     }
                 }
