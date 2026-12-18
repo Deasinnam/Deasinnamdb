@@ -1139,6 +1139,12 @@ body[data-view="home"] { background: #f6f5f1; }
 .hm-big-card.is-exe .hm-big-act .go { background: #60a5fa; color: #0b1220; }
 .hm-big-card.is-exe .hm-big-act .hm-ntf { display: inline-flex; align-items: center; color: #bfdbfe; border-color: #3b82f6; text-decoration: none; }
 .hm-big-card.is-exe .hm-big-tx p b { color: #fff; }
+.hm-big-card.is-starp { background: radial-gradient(120% 120% at 0% 0%, #3a1d0a 0%, #0e1117 60%); }
+.hm-big-card.is-starp .hm-big-tx h2 em, .hm-big-card.is-starp .hm-big-tx li b { color: #ffb067; }
+.hm-big-card.is-starp .hm-big-act .go { background: #ffb067; color: #1a0f05; }
+.hm-big-card.is-starp .hm-big-act .hm-ntf { display: inline-flex; align-items: center; color: #ffe3c4; border-color: #f59e42; text-decoration: none; }
+.hm-big-card.is-starp .hm-big-tx p b { color: #fff; }
+.hm-big-vid.is-starp { aspect-ratio: 16 / 10; box-shadow: 0 0 0 1px #5a3414; }
 .hm-big-vid.is-wide { aspect-ratio: 960 / 542; box-shadow: 0 0 0 1px #1e3a5f; }
 .hm-big-vid .tag { position: absolute; left: 10px; bottom: 10px; font-size: 12px; font-weight: 700; color: #fff; background: #000000b3; border-radius: 99px; padding: 4px 10px; }
 .hm-big-card.is-table { background: radial-gradient(120% 120% at 0% 0%, #3a2a16 0%, #14110d 58%); }
@@ -1501,6 +1507,22 @@ header.top nav a.nav-comm::after { opacity: .85; }
   <!-- 대표 업데이트 소식: 옆으로 넘겨 보기 (새 소식은 hm-big-track 맨 앞에 카드 하나, 점 단추도 하나 추가) -->
   <section class="wrap hm-big" aria-roledescription="회전 소식" aria-label="대표 업데이트 소식">
     <div class="hm-big-track" id="hmBigTrack" tabindex="0">
+    <div class="hm-big-card is-starp" id="hmBig-starp" role="group" aria-roledescription="소식" aria-label="곧 공개 · STAR PROTECTOR">
+      <div class="hm-big-vid is-starp"><video src="/media/starp-trailer.mp4" poster="/media/starp-trailer.jpg" autoplay muted loop playsinline preload="metadata" aria-label="STAR PROTECTOR 오프닝 영상: 화산 지대에서 우주 보호자 부대가 외계 생명체와 싸우고 제목이 나타나는 장면"></video><span class="tag">게임 오프닝 영상</span></div>
+      <div class="hm-big-tx">
+        <span class="hm-chip hm-c-hot">곧 공개 · 새 게임</span>
+        <h2><em>STAR PROTECTOR</em>,<br>곧 공개합니다.</h2>
+        <p><b>갤럭시 DeX에 맞춰 만든</b> 안드로이드 실시간 전략 시뮬레이션 게임입니다. 키보드와 마우스로 부대를 지휘하던 <b>그 시절 PC 전략 게임의 추억</b>이 있는 분들을 위해 만들었어요.</p>
+        <ul>
+          <li><b>01</b><span>DeX 키보드 + 마우스 — 드래그로 고르고 우클릭으로 명령, 단축키로 지휘</span></li>
+          <li><b>02</b><span>자원을 캐고 기지를 짓고 부대를 키워, 중앙을 점령하는 실시간 전략</span></li>
+          <li><b>03</b><span>같은 Wi-Fi에 있는 친구와 대전</span></li>
+          <li><b>04</b><span>전장 도감과 3D 모델 연구실 — 유닛 · 건물 모델 41종</span></li>
+        </ul>
+        <div class="hm-big-act"><a class="go" href="#post-starprotector">자세히 보기 ›</a><a class="hm-ntf" href="#notify" data-fb-app="STAR PROTECTOR">공개되면 알림 받기</a></div>
+        <p class="hm-big-note">곧 공개 예정이라 아직 받을 수 없어요. 갤럭시 DeX(키보드 · 마우스 연결)에 맞춰 만든 안드로이드 게임이에요.</p>
+      </div>
+    </div>
     <div class="hm-big-card is-exe" id="hmBig-exe" role="group" aria-roledescription="소식" aria-label="개발 중 · 덜누름 EXE">
       <div class="hm-big-vid is-wide"><img src="/media/app-exe-cover.jpg" alt="덜누름 EXE 실제 화면: 안드로이드 기기 안에 열린 윈도우 바탕 화면과 Computer 창(C: · D: · E: · Z: 드라이브)" width="990" height="563" loading="lazy"><span class="tag">실제 기기 화면 · 윈도우 바탕 화면</span></div>
       <div class="hm-big-tx">
@@ -1671,14 +1693,15 @@ header.top nav a.nav-comm::after { opacity: .85; }
     </div>
     <div class="hm-big-bar">
       <div class="hm-big-dots" role="tablist" aria-label="소식 고르기">
-        <button type="button" role="tab" data-go="0" aria-current="true"><i></i><span>개발 중 · 덜누름 EXE</span></button>
-        <button type="button" role="tab" data-go="1"><i></i><span>새로 나옴 · 덜누름 내 컴퓨터</span></button>
-        <button type="button" role="tab" data-go="2"><i></i><span>새로 나옴 · 덜누름 PC 런처</span></button>
-        <button type="button" role="tab" data-go="3"><i></i><span>덜누름 워크 1.0.19 · 이음오피스 v0.14.2</span></button>
-        <button type="button" role="tab" data-go="4"><i></i><span>덜누름 커뮤니티 오픈</span></button>
-        <button type="button" role="tab" data-go="5"><i></i><span>덜누름 테이블 · 관리비 0원</span></button>
-        <button type="button" role="tab" data-go="6"><i></i><span>스피드미터 1.98</span></button>
-        <button type="button" role="tab" data-go="7"><i></i><span>안드로이드 8 · 새 아이콘</span></button>
+        <button type="button" role="tab" data-go="0" aria-current="true"><i></i><span>곧 공개 · STAR PROTECTOR</span></button>
+        <button type="button" role="tab" data-go="1"><i></i><span>개발 중 · 덜누름 EXE</span></button>
+        <button type="button" role="tab" data-go="2"><i></i><span>새로 나옴 · 덜누름 내 컴퓨터</span></button>
+        <button type="button" role="tab" data-go="3"><i></i><span>새로 나옴 · 덜누름 PC 런처</span></button>
+        <button type="button" role="tab" data-go="4"><i></i><span>덜누름 워크 1.0.19 · 이음오피스 v0.14.2</span></button>
+        <button type="button" role="tab" data-go="5"><i></i><span>덜누름 커뮤니티 오픈</span></button>
+        <button type="button" role="tab" data-go="6"><i></i><span>덜누름 테이블 · 관리비 0원</span></button>
+        <button type="button" role="tab" data-go="7"><i></i><span>스피드미터 1.98</span></button>
+        <button type="button" role="tab" data-go="8"><i></i><span>안드로이드 8 · 새 아이콘</span></button>
       </div>
       <div class="hm-big-nav"><button type="button" data-step="-1" aria-label="이전 소식">‹</button><button type="button" data-step="1" aria-label="다음 소식">›</button></div>
     </div>
@@ -4089,7 +4112,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
       <form class="fb-form" id="fbForm" novalidate>
         <fieldset>
           <legend><b>01</b> 어떤 앱에 대한 의견인가요?</legend>
-          <div class="chips"><label class="chip"><input type="radio" name="fbApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="radio" name="fbApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="radio" name="fbApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 EXE"><span>덜누름 EXE</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 전체" checked><span>덜누름 전체 · 사이트</span></label></div>
+          <div class="chips"><label class="chip"><input type="radio" name="fbApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="radio" name="fbApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="radio" name="fbApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 EXE"><span>덜누름 EXE</span></label><label class="chip"><input type="radio" name="fbApp" value="STAR PROTECTOR"><span>STAR PROTECTOR</span></label><label class="chip"><input type="radio" name="fbApp" value="덜누름 전체" checked><span>덜누름 전체 · 사이트</span></label></div>
         </fieldset>
         <fieldset>
           <legend><b>02</b> 어떤 의견인가요?</legend>
@@ -4112,7 +4135,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
         <div class="eyebrow-ink">NOTIFY</div>
         <h2>공개되면 알림 받기</h2>
         <p>기다리는 앱을 고르고 이메일을 남기면, 공개되는 날 한 번 알려 드립니다.</p>
-        <div class="chips"><label class="chip"><input type="checkbox" name="ntApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="checkbox" name="ntApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 EXE"><span>덜누름 EXE</span></label></div>
+        <div class="chips"><label class="chip"><input type="checkbox" name="ntApp" value="Daesinnam Amp"><span>Daesinnam Amp</span></label><label class="chip"><input type="checkbox" name="ntApp" value="대신남 스피드미터"><span>대신남 스피드미터</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 워크"><span>덜누름 워크</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 데스크탑앱"><span>덜누름 데스크탑앱</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 브라우저"><span>덜누름 브라우저</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 게임"><span>덜누름 게임</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 패드"><span>덜누름 패드</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 TV"><span>덜누름 TV</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜씀"><span>덜씀</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 로컬 AI"><span>덜누름 로컬 AI</span></label><label class="chip"><input type="checkbox" name="ntApp" value="덜누름 EXE"><span>덜누름 EXE</span></label><label class="chip"><input type="checkbox" name="ntApp" value="STAR PROTECTOR"><span>STAR PROTECTOR</span></label></div>
         <div class="fb-field">
           <label for="ntMail">이메일</label>
           <input id="ntMail" name="ntMail" type="email" autocomplete="email" inputmode="email" required placeholder="name@example.com">
@@ -4242,6 +4265,11 @@ header.top nav a.nav-comm::after { opacity: .85; }
     <div class="wrap">
       <div id="ntList">
       <ul class="nt-list">
+        <li><a class="nt-row" href="#post-starprotector">
+          <span class="nt-no">024</span>
+          <span class="nt-tt"><span class="nt-tags"><span class="nt-tag">STAR PROTECTOR</span><span class="nt-tag">새 게임</span><span class="nt-tag done">곧 공개</span></span><h2>갤럭시 DeX에 맞춘 실시간 전략 게임, STAR PROTECTOR를 곧 공개합니다</h2></span>
+          <span class="nt-date">2026.12.18</span>
+        </a></li>
         <li><a class="nt-row" href="#post-work-1019">
           <span class="nt-no">023</span>
           <span class="nt-tt"><span class="nt-tags"><span class="nt-tag">덜누름 워크</span><span class="nt-tag">이음오피스</span><span class="nt-tag done">업데이트 1.0.19</span></span><h2>이음오피스 최신판(v0.14.2) 반영 — 새 기능은 더하고, 덜누름 최적화는 그대로</h2></span>
@@ -4642,6 +4670,36 @@ header.top nav a.nav-comm::after { opacity: .85; }
           </ol>
           <p>모두 해도 안 되면 기종, DroidDeck 버전, 멈춘 화면 캡처를 의견 보내기로 보내 주세요. 확인해서 이 글에 방법을 더하겠습니다.</p>
           <p class="ap-disc light"><b>꼭 확인하세요</b>DroidDeck과 배틀넷은 덜누름이 만든 앱이 아닙니다. 덜누름 게임은 설치와 설정을 쉽게 안내할 뿐이며, 배틀넷 자체의 오류는 블리자드 상황에 따라 해결이 늦어질 수 있습니다.</p>
+        </div>
+        <a class="nt-back" href="/updates/">← 목록으로</a>
+      </article>
+      <article class="nt-article" id="post-starprotector" data-post hidden>
+        <a class="nt-back" href="/updates/">← 목록으로</a>
+        <header class="nt-head">
+          <div class="nt-tags"><span class="nt-tag">STAR PROTECTOR</span><span class="nt-tag">새 게임</span><span class="nt-tag done">곧 공개</span></div>
+          <h2>갤럭시 DeX에 맞춘 실시간 전략 게임, STAR PROTECTOR를 곧 공개합니다</h2>
+          <span class="nt-date">024 · 2026.12.18</span>
+        </header>
+        <div class="nt-body">
+          <p><img src="/media/starp-hero.jpg" alt="STAR PROTECTOR 첫 화면: 우주복을 입은 지휘관과 거대한 외계 생명체, 전투 준비 · Wi-Fi 대전 · 전장 도감 단추" width="1600" height="1000" loading="lazy" style="width:100%;height:auto;border-radius:14px;display:block"></p>
+          <p>덜누름이 만든 첫 전략 게임 <b>STAR PROTECTOR</b>를 곧 공개합니다. <b>갤럭시 DeX에 최적화한 안드로이드 실시간 전략 시뮬레이션 게임</b>으로, 키보드와 마우스로 일꾼을 부리고 기지를 짓고 부대를 지휘하던 그 시절 PC 전략 게임의 추억이 있는 분들을 위해 만들었습니다.</p>
+          <p>무대는 화산 지대의 마지막 자원 지대 KEPLER-19. 중앙을 점령하고 적의 건물을 모두 무너뜨리면 이깁니다.</p>
+          <h3>실제 게임 화면</h3>
+          <p><video src="/media/starp-play.mp4" poster="/media/starp-play.jpg" controls muted playsinline preload="none" aria-label="STAR PROTECTOR 실제 플레이 영상: 일꾼으로 자원을 캐고 착륙 기지 · 생산동을 지어 기지를 넓히는 장면" style="width:100%;height:auto;border-radius:14px;display:block;background:#000"></video></p>
+          <h3>이런 게임이에요</h3>
+          <ul>
+            <li><b>DeX 키보드 + 마우스</b> — 드래그로 여러 유닛을 고르고 우클릭으로 명령합니다. B 본진 · F2 전군 같은 단축키, 회전 · 확대 · 축소로 전장을 둘러봅니다.</li>
+            <li><b>실시간 전략</b> — 일꾼으로 자원을 캐고, 착륙 기지 · 생산동 · 연구소를 지어 부대를 키운 뒤 중앙을 점령합니다.</li>
+            <li><b>Wi-Fi 대전</b> — 같은 Wi-Fi에 있는 친구와 겨룰 수 있습니다.</li>
+            <li><b>전장 도감 · 3D 모델 연구실</b> — 게임에 나오는 유닛과 건물 모델 41종을 돌려 보며 살펴봅니다.</li>
+          </ul>
+          <p><img src="/media/starp-base.jpg" alt="STAR PROTECTOR 게임 화면: 본진 둘레에 푸른 수정 자원이 있고 주황색 일꾼들이 자원을 캐는 모습, 아래에 미니맵 · 지휘관 얼굴 · 명령 단추" width="1600" height="1000" loading="lazy" style="width:100%;height:auto;border-radius:14px;display:block"></p>
+          <p class="ap-disc light"><b>알아 두세요</b>아직 공개 전이라 내려받을 수 없습니다. 갤럭시 DeX(키보드 · 마우스 연결) 환경에 맞춰 만들었고, 기기와 안드로이드 버전에 따라 일부 기능이 동작하지 않거나 느릴 수 있습니다.</p>
+          <h3>공개 소식 받기</h3>
+          <ol>
+            <li><a href="#notify" data-fb-app="STAR PROTECTOR">공개되면 알림 받기</a>에서 STAR PROTECTOR를 고르고 이메일을 남겨 주세요. 공개하는 날 알려 드립니다.</li>
+            <li>바라는 점이 있으면 <a href="/feedback/" data-fb-app="STAR PROTECTOR">의견 보내기</a>로 알려 주세요.</li>
+          </ol>
         </div>
         <a class="nt-back" href="/updates/">← 목록으로</a>
       </article>
