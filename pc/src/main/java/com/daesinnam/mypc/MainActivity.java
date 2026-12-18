@@ -306,6 +306,10 @@ public class MainActivity extends ComponentActivity {
                 return Files.search(a.getString(0), a.getString(1), a.optInt(2, 400));
             case "fsRecent":
                 return Files.recent(a.optInt(0, 40));
+            case "fsQuick": // 빠른 찾기 목록(종류별 · 자주 쓰는 곳, 개수 포함)
+                return Files.quick(this);
+            case "fsCategory": // 종류 또는 자주 쓰는 곳 하나의 파일들(최신순)
+                return Files.category(this, a.getString(0), a.optInt(1, 800));
             case "fsOpen":
                 return Files.open(this, a.getString(0), a.optBoolean(1, false));
             case "fsShare":

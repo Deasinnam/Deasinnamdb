@@ -191,6 +191,25 @@ button.fx-hc:hover { background: var(--panel-2); }
 .fx.tiny .fx-sbox { width: 40px; padding: 0 12px; } .fx.tiny .fx-sbox:focus-within { width: 150px; }
 .fx.tiny .fx-nb:nth-child(3) { display: none; }
 .fx.tiny .fx-tiles { grid-template-columns: 1fr; }
+/* 빠른 찾기 (0.8.7): 자주 찾는 곳 · 종류별로 보기 — 구글 파일 앱처럼 색 아이콘 카드 */
+.fx-qks { display: grid; gap: 8px; margin: 0 4px 4px; }
+.fx-qks.spots { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.fx-qks.cats { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.fx-qk { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border-radius: 12px; text-align: left; background: var(--panel-2); border: 1px solid var(--line); }
+.fx-qk:hover { background: var(--panel-3); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.fx-qk:active { background: var(--panel-4); transform: scale(.985); }
+.fx-qks.cats .fx-qk { flex-direction: column; align-items: flex-start; gap: 10px; min-height: 96px; }
+.fx-qi { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); }
+.fx-qi svg { width: 22px; height: 22px; }
+.fx-ql { display: grid; gap: 2px; min-width: 0; }
+.fx-ql b { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-ql small { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-qk[data-key="kakao"] .fx-qi { color: #3b1e1e; background: #fee500; }
+.fx-nhead { display: block; margin: 10px 8px 2px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .02em; }
+.fx.tiny .fx-qks.spots { grid-template-columns: 1fr 1fr; }
+.fx.tiny .fx-qks.cats { grid-template-columns: repeat(3, 1fr); }
+.fx.tiny .fx-qk { min-height: 56px; padding: 8px 10px; gap: 8px; }
+.fx.tiny .fx-qks.cats .fx-qk { min-height: 84px; }
 @media (pointer: coarse) { .fx-row { height: 44px; } .fx-nitem { height: 40px; } .fx-cb { height: 40px; min-width: 40px; } }
 
 /* ---------- 따로 쓰는 앱 화면 (창 대신 화면 전체) ---------- */

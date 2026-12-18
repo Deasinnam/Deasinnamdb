@@ -220,6 +220,116 @@ final class Files {
         return new JSONObject().put("items", items);
     }
 
+    // ---------- 빠른 찾기 (0.8.7): 구글 파일 앱처럼 종류별 · 자주 쓰는 곳 ----------
+    /** 종류별 묶음: 키, 이름 */
+    static final String[][] CATS = {
+            {"image", "이미지"}, {"video", "동영상"}, {"audio", "오디오"}, {"doc", "문서"}, {"apk", "앱 설치 파일"}, {"zip", "압축 파일"},
+    };
+    /** 자주 쓰는 곳: 키, 이름, 기본 저장공간 안의 폴더들(있는 것만) */
+    static final String[][] SPOTS = {
+            {"camera", "카메라", "DCIM/Camera"},
+            {"shot", "스크린샷", "DCIM/Screenshots|Pictures/Screenshots"},
+            {"down", "다운로드", "Download"},
+            {"kakao", "카카오톡 받은 파일", "Download/KakaoTalk|KakaoTalkDownload|Pictures/KakaoTalk|Movies/KakaoTalk|Documents/KakaoTalk|Android/media/com.kakao.talk"},
+            {"rec", "화면 녹화", "DCIM/Screen recordings|Movies/Screen recordings|Movies/ScreenRecords|DCIM/ScreenRecorder"},
+            {"messenger", "메신저 받은 파일", "Pictures/Telegram|Download/Telegram|Telegram|Pictures/Instagram|Pictures/LINE|Pictures/Messenger|Android/media/com.whatsapp/WhatsApp/Media"},
+    };
+    private static final String[] DOC_EXT = {"pdf", "doc", "docx", "hwp", "hwpx", "odt", "rtf", "xls", "xlsx", "csv", "ods", "cell", "ppt", "pptx", "odp", "show", "txt", "md"};
+    private static final String[] ZIP_EXT = {"zip", "rar", "7z", "tar", "gz", "alz", "egg"};
+    private static final String[] APK_EXT = {"apk", "apks", "xapk"};
+
+    private static List<File> spotDirs(String paths) {
+        File p = primary();
+        List<File> out = new ArrayList<>();
+        for (String s : paths.split("\\|")) { File f = new File(p, s); if (f.isDirectory()) out.add(f); }
+        return out;
+    }
+
+    /** 내 컴퓨터 첫 화면 맨 위에 보일 빠른 찾기 목록 (개수 포함) */
+    static JSONObject quick(Context c) throws JSONException {
+        JSONArray cats = new JSONArray();
+        for (String[] k : CATS) {
+            int n = -1;
+            try (android.database.Cursor cur = catCursor(c, k[0], new String[]{android.provider.MediaStore.Files.FileColumns._ID})) {
+                if (cur != null) n = cur.getCount();
+            } catch (Exception ignored) { }
+            cats.put(new JSONObject().put("key", k[0]).put("name", k[1]).put("count", n));
+        }
+        JSONArray spots = new JSONArray();
+        long until = System.currentTimeMillis() + 2500;
+        for (String[] k : SPOTS) {
+            List<File> dirs = spotDirs(k[2]);
+            if (dirs.isEmpty() && !"down".equals(k[0])) continue; // 없는 곳은 숨김(다운로드는 늘 보여 줌)
+            JSONObject o = new JSONObject().put("key", k[0]).put("name", k[1]);
+            if (dirs.size() == 1) o.put("path", dirs.get(0).getPath());
+            else if (dirs.isEmpty()) o.put("path", new File(primary(), "Download").getPath());
+            List<File> found = new ArrayList<>();
+            for (File d : dirs) collect(d, found, 2, until);
+            long newest = 0;
+            for (File f : found) newest = Math.max(newest, f.lastModified());
+            o.put("count", found.size()).put("m", newest);
+            spots.put(o);
+        }
+        return new JSONObject().put("cats", cats).put("spots", spots).put("access", granted(c));
+    }
+
+    private static String extSel(String[] exts, List<String> args) {
+        StringBuilder sb = new StringBuilder("(");
+        for (int i = 0; i < exts.length; i++) {
+            if (i > 0) sb.append(" OR ");
+            sb.append(android.provider.MediaStore.Files.FileColumns.DATA).append(" LIKE ?");
+            args.add("%." + exts[i]);
+        }
+        return sb.append(")").toString();
+    }
+
+    private static android.database.Cursor catCursor(Context c, String key, String[] cols) {
+        String col = android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE, data = android.provider.MediaStore.Files.FileColumns.DATA;
+        List<String> args = new ArrayList<>();
+        String sel;
+        switch (key) {
+            case "image": sel = col + "=" + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE; break;
+            case "video": sel = col + "=" + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO; break;
+            case "audio": sel = col + "=" + android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO; break;
+            case "doc": sel = extSel(DOC_EXT, args); break;
+            case "apk": sel = extSel(APK_EXT, args); break;
+            case "zip": sel = extSel(ZIP_EXT, args); break;
+            default: return null;
+        }
+        // 앱 내부 · 숨김 폴더 · 휴지통은 빼기
+        sel += " AND " + data + " NOT LIKE ? AND " + data + " NOT LIKE ? AND " + android.provider.MediaStore.Files.FileColumns.SIZE + ">0";
+        args.add("%/Android/data/%");
+        args.add("%/.%");
+        return c.getContentResolver().query(android.provider.MediaStore.Files.getContentUri("external"), cols, sel,
+                args.toArray(new String[0]), android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC");
+    }
+
+    /** 종류별(이미지 · 동영상 …) 또는 자주 쓰는 곳(카메라 · 카카오톡 …)의 파일을 최신순으로 */
+    static JSONObject category(Context c, String key, int limit) throws JSONException {
+        JSONArray items = new JSONArray();
+        boolean cut = false;
+        for (String[] k : SPOTS) {
+            if (!k[0].equals(key)) continue;
+            List<File> found = new ArrayList<>();
+            long until = System.currentTimeMillis() + 5000;
+            for (File d : spotDirs(k[2])) collect(d, found, 3, until);
+            found.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            for (File f : found) { if (items.length() >= limit) { cut = true; break; } items.put(item(f)); }
+            return new JSONObject().put("items", items).put("cut", cut);
+        }
+        try (android.database.Cursor cur = catCursor(c, key, new String[]{android.provider.MediaStore.Files.FileColumns.DATA})) {
+            if (cur == null) return new JSONObject().put("error", "알 수 없는 종류입니다");
+            while (cur.moveToNext()) {
+                if (items.length() >= limit) { cut = true; break; }
+                String path = cur.getString(0);
+                if (path == null) continue;
+                File f = new File(path);
+                if (f.isFile()) items.put(item(f));
+            }
+        }
+        return new JSONObject().put("items", items).put("cut", cut);
+    }
+
     private static void collect(File d, List<File> out, int depth, long until) {
         if (depth < 0 || System.currentTimeMillis() > until || out.size() > 4000) return;
         File[] kids = d.listFiles();
