@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-18T22:09:14+09:00",
+ "updated": "2026-12-19T14:50:00+09:00",
  "apps": {
+  "starprotector": {
+   "version": "4.0.1",
+   "date": "2026.12.19",
+   "note": "캠페인 7개와 전장 14개 공개. 임무 달성 후 전투 계속하기와 패배 후 체크포인트 재도전 지원",
+   "page": "https://deolnureum.com/starprotector/",
+   "changes": "https://deolnureum.com/releases/"
+  },
   "mypc": {
    "version": "1.1.0",
    "date": "2026.12.18",
