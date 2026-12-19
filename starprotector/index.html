@@ -449,6 +449,54 @@ footer b { color: var(--ink); font-family: var(--font-display); }
 .takeoff-copy b { display: block; font: 600 clamp(14px, 1.7vw, 26px)/1 "Noto Serif KR", "Nanum Myeongjo", serif; letter-spacing: .3em; color: #fff6d8; text-shadow: 0 1px 12px rgba(3,20,50,.8); }
 .takeoff-copy h2 { margin-top: 16px; font: 600 clamp(22px, 3.5vw, 54px)/1.35 "Noto Serif KR", "Nanum Myeongjo", serif; letter-spacing: .1em; text-shadow: 0 1px 3px rgba(3,20,50,.6), 0 2px 30px rgba(3,20,50,.9); }
 .ap { padding-top: 36px; min-height: 78vh; }
+/* STAR PROTECTOR 게임 소개 페이지 (전용 배치, 따라 내려오는 sticky 없음) */
+#app-starprotector { padding: 0; background: #07090c; min-height: 0; }
+.spx { background: #07090c; color: #e7e2d9; }
+.spx-hero { position: relative; min-height: min(92vh, 860px); display: flex; align-items: flex-end; overflow: hidden; }
+.spx-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.spx-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,9,12,.15) 0%, rgba(7,9,12,.35) 45%, #07090c 96%); }
+.spx-hero-in { position: relative; z-index: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 120px 24px 56px; text-align: center; }
+.spx-back { position: absolute; z-index: 2; top: 24px; left: max(24px, calc(50% - 536px)); color: #e7e2d9; }
+.spx-eye { font: 700 13px/1.4 var(--font-mono, monospace); letter-spacing: .32em; color: #7dd3c7; margin: 0 0 14px; }
+.spx h1 { margin: 0; font-size: clamp(44px, 9vw, 112px); line-height: .95; font-weight: 900; letter-spacing: .01em; color: #fff4e4; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
+.spx h1 span { color: #ffb067; }
+.spx-lead { margin: 22px 0 8px; font-size: clamp(19px, 2.6vw, 26px); font-weight: 800; color: #fff; }
+.spx-sub { margin: 0 auto; max-width: 620px; color: #c9c2b6; font-size: 16px; line-height: 1.7; }
+.spx .amp-cta { justify-content: center; }
+.spx .amp-cta .amp-btn { background: #ffb067; color: #1a0f05; border-color: #ffb067; }
+.spx .amp-cta .dl-fit, .spx .amp-cta .dl-note, .spx .amp-cta .dl-upd { flex-basis: 100%; text-align: center; color: #a8a196; }
+.spx-meta { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; margin: 22px 0 0; }
+.spx-meta li { font-size: 13px; color: #d6cfc3; border: 1px solid #3a3226; background: rgba(10,12,16,.6); border-radius: 99px; padding: 6px 12px; }
+.spx-wrap { max-width: 1120px; margin: 0 auto; padding: 8px 24px 96px; }
+.spx-warn { max-width: 760px; margin: 0 auto; border: 1.5px solid #f59e42; background: rgba(245,158,66,.08); border-radius: 14px; padding: 14px 18px; color: #e7e2d9; font-size: 15px; line-height: 1.6; }
+.spx-warn b { display: block; color: #ffb067; margin-bottom: 4px; }
+.spx-block { margin-top: 88px; }
+.spx-k { margin: 0 0 8px; font: 700 12px/1 var(--font-mono, monospace); letter-spacing: .3em; color: #7dd3c7; }
+.spx h2 { margin: 0 0 24px; font-size: clamp(24px, 3.4vw, 36px); font-weight: 900; color: #fff4e4; }
+.spx-vid { border-radius: 18px; overflow: hidden; border: 1px solid #2a2f36; box-shadow: 0 40px 90px -40px #000, 0 0 120px -50px rgba(255,176,103,.45); background: #000; }
+.spx-vid video { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.spx-cap { margin: 18px 0 0; max-width: 760px; color: #b9b2a6; line-height: 1.7; }
+.spx-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.spx-card { border-radius: 16px; padding: 24px 22px; border: 1px solid #2a2f36; background: linear-gradient(160deg, #141820, #0b0d11); }
+.spx-card b { display: block; font-size: 19px; color: #fff; margin-bottom: 8px; }
+.spx-card p { margin: 0; color: #b9b2a6; line-height: 1.6; }
+.spx-card.c1 { border-top: 3px solid #f59e42; } .spx-card.c2 { border-top: 3px solid #a855f7; } .spx-card.c3 { border-top: 3px solid #38bdf8; }
+.spx-split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+.spx-shot img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid #2a2f36; }
+.spx-modes { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+.spx-modes li { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: start; }
+.spx-modes em { font-style: normal; font-weight: 900; font-size: 30px; color: #ffb067; text-align: center; border: 1px solid #3a3226; border-radius: 12px; padding: 8px 0; }
+.spx-modes b { display: block; color: #fff; margin-bottom: 4px; }
+.spx-modes span { color: #b9b2a6; line-height: 1.6; }
+.spx-steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.spx-steps li { counter-increment: s; border: 1px solid #2a2f36; border-radius: 16px; padding: 20px; background: #0d1014; }
+.spx-steps li::before { content: "0" counter(s); display: block; font: 800 13px/1 var(--font-mono, monospace); color: #7dd3c7; margin-bottom: 12px; }
+.spx-steps b { display: block; color: #fff; font-size: 17px; margin-bottom: 6px; }
+.spx-steps span { color: #b9b2a6; line-height: 1.6; font-size: 15px; }
+.spx kbd { font: 700 12px/1 var(--font-mono, monospace); border: 1px solid #4a4f57; border-bottom-width: 2px; border-radius: 6px; padding: 2px 6px; color: #fff; background: #1a1e24; }
+.spx .speed-req { margin-top: 0; }
+@media (max-width: 900px) { .spx-cards, .spx-split { grid-template-columns: 1fr; } .spx-steps { grid-template-columns: 1fr 1fr; } .spx-hero { min-height: 78vh; } }
+@media (max-width: 560px) { .spx-steps { grid-template-columns: 1fr; } .spx-hero-in { padding: 96px 16px 40px; } .spx-wrap { padding: 8px 16px 72px; } .spx-block { margin-top: 64px; } .spx-modes li { grid-template-columns: 52px 1fr; } }
 .ap .amp-wrap { max-width: 1120px; padding: 0 24px; }
 .ap-back { grid-column: 1 / -1; justify-self: start; font: 600 13px/1 var(--font-mono); color: #a1a1aa; text-decoration: none; border: 1px solid #3f3f46; border-radius: 999px; padding: 10px 14px; margin-bottom: 14px; }
 .ap-back:hover { color: #fff; border-color: #71717a; }
@@ -2937,37 +2985,70 @@ header.top nav a.nav-comm::after { opacity: .85; }
   </section>
 
   <section class="amp-stage ap" id="app-starprotector" aria-labelledby="ap-starprotector-t">
-    <div class="amp-wrap">
-      <a class="ap-back" href="/apps/">← 앱센터</a>
-      <div class="amp-copy">
-        <div class="amp-eyebrow">덜누름 오리지널 · 3D 실시간 전략</div>
-        <h1 id="ap-starprotector-t" style="font-size:clamp(21px,4vw,40px)"><img class="ap-ic" src="/media/icons/starp.png" alt="" width="48" height="48">STAR PROTECTOR</h1>
-        <p class="amp-kind">Android 8 이상 · 무료 APK · 48.4 MB</p>
-        <p class="amp-lead">좁은 입구를 지킬까,<br>하늘로 우회할까?</p>
-        <p class="ap-desc">일꾼을 보내 광물과 가스를 모으고 첫 기지를 세우세요. 길목을 지키며 시간을 벌지, 그 자원으로 비행 부대를 뽑아 적의 본진을 노릴지 결정하는 건 지휘관의 몫입니다.</p>
+  <div class="spx">
+    <div class="spx-hero">
+      <img class="spx-bg" src="/media/starp-hero-art.jpg" alt="" width="1920" height="714">
+      <a class="ap-back spx-back" href="/apps/">← 앱센터</a>
+      <div class="spx-hero-in">
+        <p class="spx-eye">KEPLER · 19 &nbsp;/&nbsp; 덜누름 오리지널 · 3D 실시간 전략</p>
+        <h1 id="ap-starprotector-t"><span>STAR</span> PROTECTOR</h1>
+        <p class="spx-lead">좁은 입구를 지킬까, 하늘로 우회할까?</p>
+        <p class="spx-sub">갤럭시 DeX에 맞춰 만든 안드로이드 실시간 전략 시뮬레이션. 키보드와 마우스로 일꾼을 부리고, 기지를 세우고, 부대를 지휘하세요.</p>
         <div class="amp-cta"><a class="amp-btn" href="/starprotector/?download=4.0.1">내려받기 <small>APK</small></a><span class="dl-count" aria-live="polite"></span></div>
-        <p class="ap-desc"><b>4.0 사용자는 확인해 주세요.</b> 4.0.1은 별도 앱으로 설치됩니다. 기존 진행 기록이 자동으로 옮겨지지 않으니 이전 앱을 먼저 삭제하지 마세요.</p>
-        <ul class="amp-points">
-          <li><b>01</b><span>세 진영 중 하나를 지휘하세요. 인류 연합군은 벙커와 고정 포격으로 길목을 잡고, 외계 군체는 애벌레를 변태시켜 병력을 늘립니다. 세이라 의회는 첨단 기술로 맞섭니다.</span></li>
-          <li><b>02</b><span>혼자라면 캠페인 임무 7개에 도전하세요. 목표를 달성한 뒤에도 전투를 이어갈 수 있고, 패배하면 이번 전투의 체크포인트에서 재도전할 수 있습니다.</span></li>
-          <li><b>03</b><span>전장 14개에서 1대1 또는 2대2로 싸우세요. 컴퓨터와 한 팀을 이루거나 같은 Wi-Fi에 연결된 친구와 방을 만들어 대전할 수 있습니다.</span></li>
-          <li><b>04</b><span>옵저버로 참가하면 전장의 안개 없이 양 팀의 움직임이 보입니다. 전투를 중계하거나 상대의 빌드 순서를 살펴보세요.</span></li>
-        </ul>
-        <div class="ap-howto"><h2>첫 출격 가이드</h2><ol>
+        <ul class="spx-meta"><li>4.0.1 · 2026.12.19</li><li>Android 8 이상</li><li>무료 APK · 48.4 MB</li><li>갤럭시 DeX · 키보드 + 마우스</li></ul>
+      </div>
+    </div>
+
+    <div class="spx-wrap">
+      <p class="spx-warn" role="note"><b>4.0 사용자는 확인해 주세요</b>4.0.1은 별도 앱으로 설치됩니다. 기존 진행 기록이 자동으로 옮겨지지 않으니 이전 앱을 먼저 삭제하지 마세요.</p>
+
+      <div class="spx-block">
+        <p class="spx-k">GAMEPLAY</p>
+        <h2>실제 게임 화면</h2>
+        <div class="spx-vid"><video controls muted playsinline preload="none" src="/media/starp-play.mp4" poster="/media/starp-play.jpg" aria-label="STAR PROTECTOR 실제 플레이 영상: 일꾼으로 자원을 모으고 기지를 넓혀 부대를 지휘하는 장면"></video></div>
+        <p class="spx-cap">일꾼을 보내 광물과 가스를 모으고 첫 기지를 세우세요. 길목을 지키며 시간을 벌지, 그 자원으로 비행 부대를 뽑아 적의 본진을 노릴지는 지휘관의 몫입니다.</p>
+      </div>
+
+      <div class="spx-block">
+        <p class="spx-k">FACTIONS</p>
+        <h2>세 진영 중 하나를 지휘하세요</h2>
+        <div class="spx-cards">
+          <article class="spx-card c1"><b>인류 연합군</b><p>벙커와 고정 포격으로 길목을 잡고 버티는 진영.</p></article>
+          <article class="spx-card c2"><b>외계 군체</b><p>애벌레를 변태시켜 병력을 빠르게 늘리는 진영.</p></article>
+          <article class="spx-card c3"><b>세이라 의회</b><p>첨단 기술로 맞서는 진영.</p></article>
+        </div>
+      </div>
+
+      <div class="spx-block spx-split">
+        <div class="spx-shot"><img src="/media/starp-base.jpg" alt="본진 둘레의 푸른 수정 자원과 자원을 캐는 주황색 일꾼들, 아래쪽 미니맵 · 지휘관 얼굴 · 명령 단추" width="1600" height="1000" loading="lazy"></div>
+        <div>
+          <p class="spx-k">MODES</p>
+          <h2>혼자서도, 친구와도</h2>
+          <ul class="spx-modes">
+            <li><em>7</em><span><b>캠페인 임무</b>목표를 달성한 뒤에도 전투를 이어갈 수 있고, 패배하면 이번 전투의 체크포인트에서 다시 도전합니다.</span></li>
+            <li><em>14</em><span><b>전장 · 1대1 / 2대2</b>컴퓨터와 한 팀을 이루거나, 같은 Wi-Fi의 친구와 방을 만들어 대전합니다.</span></li>
+            <li><em>OB</em><span><b>옵저버</b>전장의 안개 없이 양 팀의 움직임을 봅니다. 중계하거나 상대의 빌드 순서를 살펴보세요.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="spx-block">
+        <p class="spx-k">FIRST SORTIE</p>
+        <h2>첫 출격 가이드</h2>
+        <ol class="spx-steps">
           <li><b>설치하기</b><span>내려받기가 끝나면 다운로드 폴더에서 StarProtector-4.0.1.apk를 열어 설치하세요. 앱 안에서 저장이 안 되면 Chrome이나 삼성 인터넷에서 이 페이지를 여세요.</span></li>
-          <li><b>전장 준비</b><span>갤럭시 DeX에 키보드와 마우스를 연결하고 캠페인에서 첫 임무를 선택하세요. 먼저 일꾼을 생산하고 보급 한도를 확인하세요.</span></li>
-          <li><b>부대 지휘</b><span>드래그로 부대를 고르고 우클릭으로 이동하거나 공격합니다. B는 본진 보기, F2는 전군 선택, Enter는 채팅입니다.</span></li>
-          <li><b>시점 조작</b><span>휠로 확대하거나 축소하고 Alt를 누른 채 마우스 왼쪽으로 드래그해 전장을 회전하세요.</span></li>
-        </ol></div>
+          <li><b>전장 준비</b><span>갤럭시 DeX에 키보드와 마우스를 연결하고 캠페인에서 첫 임무를 고르세요. 먼저 일꾼을 생산하고 보급 한도를 확인하세요.</span></li>
+          <li><b>부대 지휘</b><span>드래그로 부대를 고르고 우클릭으로 이동하거나 공격합니다. <kbd>B</kbd> 본진 보기 · <kbd>F2</kbd> 전군 선택 · <kbd>Enter</kbd> 채팅.</span></li>
+          <li><b>시점 조작</b><span>휠로 확대 · 축소하고, <kbd>Alt</kbd>를 누른 채 마우스 왼쪽으로 드래그해 전장을 회전하세요.</span></li>
+        </ol>
+      </div>
+
+      <div class="spx-block">
         <dl class="speed-req"><div><dt>최신 버전</dt><dd>4.0.1 · 2026.12.19</dd></div><div><dt>권장 환경</dt><dd>갤럭시 DeX · 키보드와 마우스 · WebGL 2 지원 기기</dd></div><div><dt>임무 복구</dt><dd>체크포인트는 현재 전투에서만 유지됩니다. 앱을 종료하면 사라집니다.</dd></div></dl>
         <div class="ap-fb"><a class="amp-btn" href="/feedback/" data-fb-app="STAR PROTECTOR">게임에 의견 보내기</a><a class="amp-btn ap-hw" href="#post-starprotector-401">4.0.1 변경 사항</a></div>
       </div>
-      <div class="ap-media">
-        <video controls muted playsinline preload="none" style="display:block;width:100%;border-radius:16px" src="/media/starp-play.mp4" poster="/media/starp-play.jpg" aria-label="STAR PROTECTOR 전투 영상"></video>
-        <p class="ap-cap">플레이 영상 · 기지 건설과 부대 지휘</p>
-        <img src="/media/starp-base.jpg" style="display:block;width:100%;border-radius:16px;margin-top:24px" alt="기지 주변 광물과 일꾼 배치" loading="lazy">
-      </div>
     </div>
+  </div>
   </section>
   <section class="amp-stage ap" id="app-game" aria-labelledby="ap-game-t" hidden>
     <div class="amp-wrap">
