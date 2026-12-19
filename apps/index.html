@@ -471,6 +471,15 @@ footer b { color: var(--ink); font-family: var(--font-display); }
 .spx-warn { max-width: 760px; margin: 0 auto; border: 1.5px solid #f59e42; background: rgba(245,158,66,.08); border-radius: 14px; padding: 14px 18px; color: #e7e2d9; font-size: 15px; line-height: 1.6; }
 .spx-warn b { display: block; color: #ffb067; margin-bottom: 4px; }
 .spx-block { margin-top: 88px; }
+.spx-credits { display:grid; grid-template-columns:2fr 3fr; gap:24px 6%; border-top:1px solid #30383c; padding-top:36px; }
+.spx-credits .spx-sign { margin:0; font-size:15px; line-height:1.7; color:#b9b2a6; }
+.spx-credits .spx-sign strong { color:#ffb067; letter-spacing:.08em; }
+.spx-credits dl { margin:0; }
+.spx-credits dl div { display:flex; align-items:baseline; justify-content:space-between; gap:14px; padding:13px 0; border-bottom:1px solid #282e33; }
+.spx-credits dt { color:#c2c8cf; font-size:15px; line-height:1.5; }
+.spx-credits dd { margin:0; color:#fff4e4; font-weight:700; white-space:nowrap; }
+.spx-credits .spx-rights { grid-column:1/-1; margin:0; color:#a4adb5; font-size:13px; }
+@media(max-width:800px){ .spx-credits { grid-template-columns:1fr; } .spx-credits dt,.spx-credits dd { font-size:14px; } }
 .spx-k { margin: 0 0 8px; font: 700 12px/1 var(--font-mono, monospace); letter-spacing: .3em; color: #7dd3c7; }
 .spx h2 { margin: 0 0 24px; font-size: clamp(24px, 3.4vw, 36px); font-weight: 900; color: #fff4e4; }
 .spx-vid { border-radius: 18px; overflow: hidden; border: 1px solid #2a2f36; box-shadow: 0 40px 90px -40px #000, 0 0 120px -50px rgba(255,176,103,.45); background: #000; }
@@ -3046,6 +3055,22 @@ header.top nav a.nav-comm::after { opacity: .85; }
       <div class="spx-block">
         <dl class="speed-req"><div><dt>최신 버전</dt><dd>4.0.1 · 2026.12.19</dd></div><div><dt>권장 환경</dt><dd>갤럭시 DeX · 키보드와 마우스 · WebGL 2 지원 기기</dd></div><div><dt>임무 복구</dt><dd>체크포인트는 현재 전투에서만 유지됩니다. 앱을 종료하면 사라집니다.</dd></div></dl>
         <div class="ap-fb"><a class="amp-btn" href="/feedback/" data-fb-app="STAR PROTECTOR">게임에 의견 보내기</a><a class="amp-btn ap-hw" href="#post-starprotector-401">4.0.1 변경 사항</a></div>
+      </div>
+
+      <div class="spx-block spx-credits" role="region" aria-labelledby="spx-credits-title">
+        <div>
+          <p class="spx-k">CREDITS</p>
+          <h2 id="spx-credits-title">제작진</h2>
+          <p class="spx-sign"><strong>STAR PROTECTOR</strong><br>Developed by Deolnureum Software</p>
+        </div>
+        <dl>
+          <div><dt>Game Direction</dt><dd>대신남</dd></div>
+          <div><dt>AI-assisted Development</dt><dd>OpenAI</dd></div>
+          <div><dt>Cinematic Video</dt><dd>Google Gemini</dd></div>
+          <div><dt>Original Background Music</dt><dd>Google Gemini</dd></div>
+          <div><dt>Graphics Engine</dt><dd>Three.js</dd></div>
+        </dl>
+        <p class="spx-rights">© 2026 Deolnureum Software</p>
       </div>
     </div>
   </div>
