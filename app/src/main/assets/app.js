@@ -50,6 +50,8 @@ const skinOk=k=>APP==='amp'?AUDIO_SKINS.includes(k):APP==='one'?ONE_SKINS.includ
 const SKIN_DEF=APP==='amp'?'blue':'carnival7';
 if(APP==='one')store.set('ckFocus','gps'); /* 1.56: 대신남 원은 켤 때마다 스피드미터 화면(폴드7에서 가장 보기 편한 비율)으로 시작 */
 const SKIN_LIST=SKINS.filter(s=>skinOk(s[0]));
+/* 2.00 사용자: 스페셜(라디오 판)은 1.83에서 쓰던 대신남 3D 맵(실제 지도 3D·도시 불빛)으로 — 처음 2.00을 켤 때 한 번만 바꿈(그 뒤 고른 스킨은 그대로) */
+if(BUILD==='special'&&!window.__build&&!/airline/.test(DISTF)&&!store.get('sk3dMig200',false)){store.set('sk3dMig200',true);store.set('skin2','carnival8')}
 let skin=store.get('skin2',SKIN_DEF), layoutMode=store.get('layout','auto'), mode=HAS_EXT?store.get('mode','local'):'local'; // 처음 설치: 콕핏 2(전체 보기·콕핏 PFD·아날로그 시계)
 // 1.18: 스킨 정리 — 콕핏·콕핏 2는 콕핏(예전 콕핏 수정판)으로, 드라이브는 자동차 모드로
 {const M={carnival2:'carnival5',carnival3:'carnival5',drive:'carnival'};if(M[skin]){skin=M[skin];store.set('skin2',skin);window.__skinNote=skin}if(!skinOk(skin)){skin=SKIN_DEF;store.set('skin2',skin);window.__skinNote=skin}}store.set('ckrSwitched',true);
