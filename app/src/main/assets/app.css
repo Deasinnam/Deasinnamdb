@@ -71,6 +71,24 @@
   --led1:#46f0d0; --led2:#46f0d0; --led3:#e8e05a; --led4:#f0704a; --peak:#e8fff9; --led-off:#46f0d012; --grid:#06261f;
   --text:#f4e8d6; --muted:#c3a887; --accent:#e6a24a; --track:#2a1a0e; --logo-word:#fff6e8; --logo-blue:#5a86ff; --logo-tag:#c3a887; color-scheme:dark;
 }
+:root[data-skin="phono"]{ /* 2.02 전축: 호두나무 장 · 금빛 테 · 은색 알루미늄 단추 · 밤에 켠 라디오 다이얼처럼 따뜻한 호박색 */
+  --bg:#120a05; --bg-glow:#4a2810; --panel:#3e2412; --panel-2:#5a3519; --edge:#0b0603; --frame-hi:#ffdca61f; --frame-in:#7a4f2a;
+  --bar-a:#ecdcb4; --bar-b:#b39563; --bar-text:#2b1806; --groove:#8a6c3e;
+  --metal-a:#f6f1e4; --metal-b:#d8cfba; --metal-c:#a39880; --metal-d:#bdb39c; --metal-ink:#2b1806;
+  --hot-a:#ffd38a; --hot-b:#f0a238; --hot-c:#b8650e; --hot-ink:#2a1500;
+  --lcd:#1c0f04; --lcd-edge:#5a3a18; --lcd-text:#ffbf55; --lcd-text-2:#fff0c8; --lcd-dim:#6a4318; --lcd-fg:#f6e2b8; --lcd-glow:#ffb64888;
+  --led1:#e8c26a; --led2:#ffb040; --led3:#ff8a2a; --led4:#ff4a1a; --peak:#fff0c8; --led-off:#ffb64812; --grid:#2c1906;
+  --text:#f6e8cf; --muted:#c9ab82; --accent:#f0a238; --track:#2a180a; --logo-word:#fff3dc; --logo-blue:#f0a238; --logo-tag:#c9ab82; color-scheme:dark;
+}
+:root[data-skin="caraudio"]{ /* 2.02 차량 오디오: 피아노 블랙 · 크롬 테 · 빨강 세그먼트 표시(순정 헤드유닛 느낌) */
+  --bg:#040405; --bg-glow:#2a0606; --panel:#111113; --panel-2:#1a1a1d; --edge:#000; --frame-hi:#ffffff1c; --frame-in:#34343a;
+  --bar-a:#2c2c31; --bar-b:#0e0e10; --bar-text:#ececf0; --groove:#45454c;
+  --metal-a:#55555c; --metal-b:#34343a; --metal-c:#1a1a1e; --metal-d:#27272c; --metal-ink:#f4f4f6;
+  --hot-a:#ff8a70; --hot-b:#ff3a1f; --hot-c:#b81808; --hot-ink:#ffffff;
+  --lcd:#070202; --lcd-edge:#2a0d08; --lcd-text:#ff3a1f; --lcd-text-2:#ffb19e; --lcd-dim:#3d0e07; --lcd-fg:#ffd9cf; --lcd-glow:#ff3a1f99;
+  --led1:#ff5a1f; --led2:#ff7a2a; --led3:#ffb03a; --led4:#ffffff; --peak:#ffffff; --led-off:#ff3a1f12; --grid:#1c0603;
+  --text:#f2f2f4; --muted:#9a9aa3; --accent:#ff3a1f; --track:#232327; --logo-word:#ffffff; --logo-blue:#ff3a1f; --logo-tag:#9a9aa3; color-scheme:dark;
+}
 :root[data-skin="carnival"]{
   --bg:#0a0a0b; --bg-glow:#3a1a08; --panel:#1b1c1f; --panel-2:#2e3034; --edge:#0b0b0c; --frame-hi:#ffffff1a; --frame-in:#4a4d53;
   --bar-a:#3e4147; --bar-b:#26282c; --bar-text:#eceae6; --groove:#e0803a;
@@ -3321,3 +3339,77 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 #wRadio[data-tx88="side"][data-txsign="s88"] .tx-88{align-self:center;aspect-ratio:4/1;height:auto;min-height:0}
 /* 2.01 대신남 라이트: 스피드미터·라디오·음악(외부 앱)만 */
 :root[data-lite] #ckRail button[hidden],:root[data-lite] .wbtn.rd-taxi,:root[data-lite] #bEject,:root[data-lite] .ckrail .ckr-sep{display:none!important}
+
+/* ===== 2.02 대신남 AMP: 라디오 없음 · 외부 음악 · 빠른 설정 · 차량 화면 배치 ===== */
+:root[data-app="amp"] :is(#radioBtn,#wRadio,#bSwap){display:none!important}
+:root[data-app="amp"] #xinPick{display:flex;flex-wrap:wrap;max-width:min(92vw,420px);gap:6px}
+:root[data-app="amp"] #xinPick[hidden]{display:none}
+:root[data-app="amp"] #wExt .launch.amp-apps{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+:root[data-app="amp"] #wExt .amp-app{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px;padding:10px 12px;text-align:left;position:relative}
+:root[data-app="amp"] #wExt .amp-app>i{width:12px;height:12px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 2px #0006,0 0 8px var(--ac)}
+:root[data-app="amp"] #wExt .amp-app b{font-size:16px}
+:root[data-app="amp"] #wExt .amp-app .xl-open{font-size:12px;opacity:.75}
+:root[data-app="amp"] #wExt .xp-head{display:none}
+:root[data-app="amp"] #wExt .amp-xhow{margin:4px 0 10px;font-size:13px;line-height:1.55;color:var(--muted)}
+:root[data-app="amp"] #wExt .amp-xhow b{color:var(--text)}
+/* 빠른 설정 */
+#secQuick{background:linear-gradient(180deg,#ffffff08,#ffffff00)}
+#secQuick .aq-row{padding:10px 0;border-top:1px solid #ffffff0a}
+#secQuick .aq-row>b{display:block;font-size:15px;margin-bottom:8px}
+#secQuick .aq-row>small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:6px}
+#secQuick .aq-chips{display:flex;flex-wrap:wrap;gap:6px}
+#secQuick .aq-chips .pill{min-height:44px;padding:0 14px;font-size:14px}
+#secQuick .aq-ext{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#secQuick .aq-ext span{flex:1;min-width:10em;font-size:14px;color:var(--muted)}
+#secQuick .aq-ext span.ok{color:var(--led1)}
+#secQuick .aq-ext .pill{min-height:44px;padding:0 16px}
+.set-card details.set-more>summary{list-style:none;cursor:pointer;padding:16px;font-weight:700;font-size:15px;color:var(--text);border-bottom:1px solid #ffffff10;display:flex;align-items:center;justify-content:space-between}
+.set-card details.set-more>summary::-webkit-details-marker{display:none}
+.set-card details.set-more>summary::after{content:"펼치기 ▾";font-size:13px;font-weight:600;color:var(--muted)}
+.set-card details.set-more[open]>summary::after{content:"접기 ▴"}
+/* 차량 화면 배치(가로로 넓은 차량 모니터): 위는 한 줄, 아래는 플레이어 | NOW PLAYING (| EQ)을 화면 높이에 맞춤 */
+:root[data-ampcar]{--acGap:10px;--acH:calc(100vh - var(--acHdr,64px) - 18px)}
+@supports (height:1dvh){:root[data-ampcar]{--acH:calc(100dvh - var(--acHdr,64px) - 18px)}}
+:root[data-ampcar] header.top{flex-wrap:nowrap!important;padding-block:6px!important;gap:12px!important}
+:root[data-ampcar] header.top .brand{flex:none}
+:root[data-ampcar] header.top .brand .mark{width:30px!important}
+:root[data-ampcar] header.top .brand .wm{font-size:22px!important}
+:root[data-ampcar] header.top .brand .tag{display:none!important}
+:root[data-ampcar] header.top .tools{flex:1;min-width:0}
+:root[data-ampcar] .app.app{gap:var(--acGap)!important;padding-block:4px 16px!important;grid-template-rows:var(--acH)!important;grid-auto-rows:auto!important}
+:root[data-ampcar="2"] .app.app{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)!important;grid-template-areas:"main vis" "eq pl" "log log"!important}
+:root[data-ampcar="3"] .app.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.95fr)!important;grid-template-areas:"main vis eq" "pl pl pl" "log log log"!important}
+:root[data-ampcar] .app>:is(#wMain,#wVis){height:var(--acH)!important;min-height:0!important;max-height:var(--acH)!important;display:flex;flex-direction:column;overflow:hidden}
+:root[data-ampcar="3"] .app>#wEq{height:var(--acH)!important;min-height:0!important;max-height:var(--acH)!important;display:flex;flex-direction:column;overflow:hidden}
+:root[data-ampcar] .app>:is(#wMain,#wVis,#wEq)>.body{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+:root[data-ampcar] .app>:is(#wMain,#wVis,#wEq).collapsed{height:auto!important}
+:root[data-ampcar] .app>#wMain>.body{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+:root[data-ampcar] #wMain .lcd{flex:0 0 auto}
+:root[data-ampcar] #wMain .transport .tb{min-height:clamp(48px,10vh,80px)}
+:root[data-ampcar] #wMain .transport .tb svg{width:clamp(20px,3.6vh,30px);height:clamp(20px,3.6vh,30px)}
+:root[data-ampcar] #wMain .subrow .tog{min-height:clamp(44px,8vh,64px)}
+@media (max-height:520px){:root[data-ampcar] header.top .brand .wm{font-size:18px!important}:root[data-ampcar] header.top .brand .mark{width:24px!important}}
+
+/* 2.02 전축·차량 오디오 스킨 무늬 */
+:root[data-skin="phono"] body{background-image:radial-gradient(ellipse at 50% -10%,var(--bg-glow),transparent 60%),repeating-linear-gradient(45deg,#ffffff05 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#00000022 0 1px,transparent 1px 4px)!important;background-color:var(--bg)!important}
+:root[data-skin="phono"] .win{background-image:repeating-linear-gradient(91deg,#ffd9a00a 0 2px,transparent 2px 6px,#0000001a 6px 8px,transparent 8px 13px,#ffd9a006 13px 14px,transparent 14px 22px),linear-gradient(180deg,#ffffff0d,transparent 30%),linear-gradient(180deg,var(--panel-2),var(--panel));box-shadow:0 0 0 1px #000,inset 0 0 0 1px #d9b26a55,0 10px 26px #000a}
+:root[data-skin="phono"] .win>.bar{box-shadow:inset 0 1px 0 #fff8,inset 0 -1px 0 #6b5028}
+:root[data-skin="phono"] .lcd{box-shadow:inset 0 0 0 2px #2a1606,inset 0 0 22px #ffb64822,0 0 0 1px #d9b26a77!important}
+:root[data-skin="phono"] .wm em{color:var(--hot-b)}
+:root[data-skin="caraudio"] body{background-image:radial-gradient(ellipse at 50% 0%,var(--bg-glow),transparent 55%),repeating-linear-gradient(45deg,#ffffff04 0 2px,#00000030 2px 4px),repeating-linear-gradient(-45deg,#ffffff03 0 2px,#00000028 2px 4px)!important;background-color:var(--bg)!important}
+:root[data-skin="caraudio"] .win{background-image:linear-gradient(180deg,#ffffff12,#ffffff00 18%),linear-gradient(180deg,var(--panel-2),var(--panel));box-shadow:0 0 0 1px #000,inset 0 0 0 1px #8a8a9255,0 12px 28px #000c;border-radius:12px}
+:root[data-skin="caraudio"] .win>.bar{background:linear-gradient(180deg,#3a3a40,#121214 55%,#0a0a0c)!important;box-shadow:inset 0 1px 0 #ffffff30;border-radius:11px 11px 0 0}
+:root[data-skin="caraudio"] .tb,:root[data-skin="caraudio"] .tog{border-radius:10px!important;box-shadow:inset 0 1px 0 #ffffff26,inset 0 -2px 0 #ff3a1f44,0 0 0 1px #000,0 3px 8px #000a!important}
+:root[data-skin="caraudio"] .lcd{border-radius:8px!important;box-shadow:inset 0 0 0 2px #1a0503,inset 0 0 26px #ff3a1f1f,0 0 0 1px #6a6a72!important}
+:root[data-skin="caraudio"] .lcd .time{text-shadow:0 0 6px var(--lcd-glow),0 0 18px #ff3a1f55}
+:root[data-ampcar] #wMain .lcd{flex:1 1 auto!important;align-content:center}
+:root[data-ampcar] #wMain .time{font-size:clamp(44px,min(8.5vh,6vw),104px)}
+:root[data-ampcar] #wMain .marquee{font-size:clamp(15px,2.6vh,22px)}
+:root[data-ampcar] #wVis .body{grid-template-columns:minmax(150px,40%) minmax(0,1fr)!important}
+:root[data-ampcar] #wVis .cover{width:100%!important;height:auto!important;aspect-ratio:1;max-height:calc(var(--acH) - 190px)}
+/* 전축: 음반이 없을 때 앨범 자리는 LP판 */
+:root[data-skin="phono"] #wVis .cover.empty:not([data-brand]){background:radial-gradient(circle,#c9302a 0 13%,#8a1a14 13.5% 15%,#111 15.5% 17%,transparent 17.5%),repeating-radial-gradient(circle,#1a1a1a 0 1.6%,#0b0b0b 1.6% 2.4%),#0b0b0b!important;border-radius:50%!important;box-shadow:0 0 0 2px #2a1606,0 0 0 4px #d9b26a88,0 6px 14px #000c!important}
+/* 2.02 좁은 화면에서 권한 줄의 버튼이 글자 칸을 눌러 세로로 한 글자씩 보이던 것: 줄바꿈 허용 */
+.perm li{flex-wrap:wrap}
+.perm li>div{flex:1 1 200px}
+.perm li>.permbtns{flex:0 1 auto;justify-content:flex-end}

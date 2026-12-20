@@ -4,7 +4,7 @@
  *  lite: 외부 앱 소리(YouTube Music·Spotify) 가져오기도 뺌 — 내 음악만. full판은 외부 앱 그대로 */
 const DIST=DISTF;
 (function(){
-  const R=document.documentElement,noRadio=/noradio/.test(DIST),lite=/lite/.test(DIST);
+  const R=document.documentElement,noRadio=/noradio/.test(DIST)||APP==='amp',lite=/lite/.test(DIST); // 2.02 대신남 AMP도 라디오 없음(택시 미터기로 바꾸지 않음 — 99-zz-taxi는 DISTF만 봄)
   if(!noRadio&&!lite)return;
   if(noRadio){
     R.setAttribute('data-noradio','');

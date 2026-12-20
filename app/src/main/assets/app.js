@@ -32,7 +32,7 @@ const PRESETS={
   'Treble Boost':[-2,-2,-1,0,1,3,6,8,9,9],
   'Live':[-3,0,3,4,4,4,3,2,2,2]
 };
-const SKINS=[['blue','대신남 블루'],['amber','클래식 앰버'],['base','베이스 그린'],['neon','네온 시티'],['ice','아이스 크롬'],['red','레드 라인'],['wood','우드 하이파이'],['carnival','대신남 자동차 모드'],['carnival5','대신남 자동차 모드 · 콕핏'],['carnival4','대신남 자동차 모드 · 콕핏 그레이'],['carnival6','대신남 자동차 모드 · 콕핏 스페셜'],['carnival7','대신남 에어라인'],['carnival8','대신남 3D 맵'],['tablet','대신남 태블릿 가로모드'],['tablet2','대신남 태블릿 가로모드 2']];
+const SKINS=[['blue','대신남 블루'],['amber','클래식 앰버'],['base','베이스 그린'],['neon','네온 시티'],['ice','아이스 크롬'],['red','레드 라인'],['wood','우드 하이파이'],['phono','전축'],['caraudio','차량 오디오'],['carnival','대신남 자동차 모드'],['carnival5','대신남 자동차 모드 · 콕핏'],['carnival4','대신남 자동차 모드 · 콕핏 그레이'],['carnival6','대신남 자동차 모드 · 콕핏 스페셜'],['carnival7','대신남 에어라인'],['carnival8','대신남 3D 맵'],['tablet','대신남 태블릿 가로모드'],['tablet2','대신남 태블릿 가로모드 2']];
 const CAR_SKINS=['carnival8','carnival','carnival2','carnival3','carnival4','carnival5','carnival6','carnival7','drive','tablet','tablet2'];const isTab=()=>skin==='tablet'||skin==='tablet2';const isCk2=()=>skin==='carnival3'||skin==='carnival4'||skin==='carnival5'||skin==='carnival6'||skin==='carnival7';/* 원형 계기 색: 콕핏 스페셜 2는 황동 베젤·황동 나사·짙은 올리브 판 */
 const DIAL=()=>document.documentElement.hasAttribute('data-cp')?{pl:['#2f3424','#12150d'],bz:['#f3d99c','#9a7638','#2e2210'],sc:['#fbe7b5','#7a5a2c'],ink:'#efe6cf'}:{pl:['#3a4236','#151a14'],bz:['#6b7468','#22281f','#0b0e0a'],sc:['#d9dee3','#4c535b'],ink:'#e7e9df'};
 const isCks=()=>skin==='carnival6'||skin==='carnival7';const isCp=()=>skin==='carnival2'||isCk2();const isCk=()=>isCp()||isTab();const isCar=()=>CAR_SKINS.includes(skin);
@@ -45,7 +45,7 @@ const RETIRED=['carnival5','carnival4','carnival6','tablet','tablet2'],ALL_SKINS
 /* 1.55 앱 나누기: 대신남 AMP(build 'amp') = 오디오 스킨 7개만, 대신남 원(build 'one') = 자동차 모드·에어라인만. 기존 통합 앱은 그대로 */
 /* 1.86 배포판 플래그(네이티브 distFlags, 시험은 window.__dist): airline이면 스킨은 에어라인 하나 — 자동차 모드·3D 맵은 정식판에서 */
 const DISTF=(()=>{let s=window.__dist;if(s==null)try{s=NB&&NB.distFlags?String(NB.distFlags()):''}catch(e){s=''}return String(s||'')})();window.__distFlags=DISTF;
-const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
+const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood','phono','caraudio'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
 const skinOk=k=>APP==='amp'?AUDIO_SKINS.includes(k):APP==='one'?ONE_SKINS.includes(k):(ALL_SKINS||!RETIRED.includes(k));
 const SKIN_DEF=APP==='amp'?'blue':'carnival7';
 if(APP==='one')store.set('ckFocus','gps'); /* 1.56: 대신남 원은 켤 때마다 스피드미터 화면(폴드7에서 가장 보기 편한 비율)으로 시작 */
@@ -3373,7 +3373,7 @@ window.AmpExtInput=ExtInput;
 function skinPickClose(){$('#skinPick').hidden=true}
 function skinPickOpen(){const p=$('#skinPick'),l=$('#skinPickList');l.innerHTML='';
   // 1.52 오디오 스킨(블루~우드 하이파이)은 다크 블루, 대신남 에어라인은 스카이 블루 버튼
-  const AUDIO=['blue','amber','base','neon','ice','red','wood'];
+  const AUDIO=AUDIO_SKINS; // 2.02 전축·차량 오디오 포함
   for(const [k,n] of SKIN_LIST){const b=document.createElement('button');b.className='pill'+(k===(skinPref||skin)?' on':'')+(AUDIO.includes(k)?' sk-audio':k==='carnival7'||k==='carnival8'?' sk-air':' sk-car');b.dataset.k=k;b.textContent=n.replace('대신남 자동차 모드 · ','자동차 · ');l.appendChild(b)}
   p.hidden=false;const r=$('#skinBtn').getBoundingClientRect(),pr=p.getBoundingClientRect();
   p.style.left=Math.max(8,Math.min(innerWidth-pr.width-8,r.left))+'px';p.style.top=Math.min(innerHeight-pr.height-8,r.bottom+6)+'px'}
@@ -3951,6 +3951,80 @@ if(PLAY){const r=$('#sLaunch');if(r){const row=r.closest('.row');if(row)row.hidd
 if(APP==='one'&&isCk2()){let touched=false;const stop=()=>{touched=true};['pointerdown','wheel','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,stop,{once:true,passive:true}));
   const go=()=>{if(touched||!appEl.classList.contains('FX'))return;const w=$('#wGps');if(!w)return;let y=0;for(let e=w;e;e=e.offsetParent)y+=e.offsetTop;y=Math.max(0,y-4);window.scrollTo(0,y);document.body.scrollTop=y};
   [60,350,900,1600].forEach(t=>setTimeout(go,t))}
+/* ===== 99-zz-amp.js ===== */
+/* 2.02 대신남 AMP 정리(APP==='amp'일 때만, 사용자 요청):
+ *  ① 라디오 빼기 — 99-zz-dist가 noRadio로 처리(버튼·창·레일·자동 재생 음원), 위 라디오 버튼 자리는 없앰
+ *  ② 외부 음악 연동 — 위 [내 음악 | 외부 음악] 늘 보임, 외부 음악 창에 국내외 음악 앱 7개 바로가기(멜론·지니·FLO·벅스·VIBE·YouTube Music·Spotify),
+ *     어떤 앱이든 알림 접근으로 곡 정보·재생 조작(네이티브 MediaListener). 상표 그림 없이 이름만
+ *  ③ 쉬운 설정 — 설정 맨 위 '빠른 설정'(스킨·화면 배치·화면 크기·외부 음악 연결), 나머지는 '자세한 설정'으로 접음
+ *  ④ 차량 화면(가로로 넓은 화면) — 자동으로 위는 한 줄, 아래는 플레이어 | NOW PLAYING (| EQ) 를 화면 높이에 꽉 맞춤(data-ampcar)
+ *     아주 낮은 화면은 98-carfit 배율이 함께 줄여 줌 */
+const AmpLite=(()=>{
+  if(APP!=='amp')return null;
+  const R=document.documentElement;
+  /* ---------- ② 외부 음악 ---------- */
+  const APPS=[['com.iloen.melon','멜론','#16c142'],['com.ktmusic.geniemusic','지니','#1d6af0'],['skplanet.musicmate','FLO','#3f3fff'],['com.neowiz.android.bugs','벅스','#ff3c3c'],
+    ['com.naver.vibe','VIBE','#a14cff'],['com.google.android.apps.youtube.music','YouTube Music','#ff2a2a'],['com.spotify.music','Spotify','#1ed760']];
+  try{for(const [p,n] of APPS)if(window.AmpExt&&!AmpExt.NAME[p])AmpExt.NAME[p]=n}catch(e){}
+  const seg=$('#srcSeg');
+  if(seg){seg.hidden=false;const eb=seg.querySelector('[data-src="ext"]');if(eb)eb.textContent='외부 음악';
+    // 웹 미리보기처럼 외부 앱 연결이 없는 곳: 누르면 안내만
+    if(!HAS_EXT&&eb)eb.addEventListener('click',e=>{e.stopImmediatePropagation();toast('외부 음악(멜론·지니·YouTube Music 등) 연결은 안드로이드 앱에서 동작해요.')},true)}
+  const rb=$('#radioBtn');if(rb)rb.hidden=true; // 라디오 자리 없앰(CSS로도 숨김)
+  {const xp=$('#xinPick');if(xp)xp.innerHTML=APPS.map(([p,n])=>'<button class="pill" data-xin="'+p+'">'+n+'</button>').join('')} // [⏏] 외부 입력 고르기도 7개
+  const ex=$('#wExt');
+  if(ex){const t=ex.querySelector('.bar .t');if(t)t.textContent='External Music';
+    const ln=ex.querySelector('.launch');
+    if(ln){ln.classList.add('amp-apps');ln.innerHTML=APPS.map(([p,n,c])=>'<button class="tb xl amp-app" data-xstart="'+p+'" style="--ac:'+c+'"><i aria-hidden="true"></i><b>'+n+'</b><span class="xl-open">열기 ↗</span></button>').join('');
+      ln.querySelectorAll('[data-xstart]').forEach(b=>b.onclick=()=>{try{AmpExt.start(b.dataset.xstart);AmpExt.render($('#xPick'))}catch(e){}})}
+    const now=ex.querySelector('.now small');if(now)now.textContent='지금 소리를 내는 음악 앱';
+    if(!ex.querySelector('.amp-xhow')){const p=document.createElement('p');p.className='amp-xhow';
+      p.innerHTML='<b>쓰는 방법</b> ① 아래에서 음악 앱을 눌러 곡을 고르고 ② 이 앱으로 돌아오면 재생·정지·곡 넘김·EQ를 여기서 해요. 처음 한 번은 <b>[외부 음악 연결]</b>(알림 접근 허용)이 필요해요.';
+      const body=ex.querySelector('.body');if(body&&ln)body.insertBefore(p,ln)}}
+  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent='음악을 추가하거나, 위 [외부 음악]에서 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
+  {const nr=$('#npRadio');if(nr){nr.textContent='외부 음악';nr.onclick=()=>{const eb=seg&&seg.querySelector('[data-src="ext"]');if(eb)eb.click()}}}
+  /* ---------- ③ 빠른 설정 ---------- */
+  const card=$('#settings .set-card');
+  function quick(){if(!card||$('#secQuick'))return;
+    const s=document.createElement('section');s.id='secQuick';
+    s.innerHTML='<h3>빠른 설정</h3>'
+      +'<div class="aq-row"><b>스킨</b><div class="aq-chips" id="aqSkin"></div></div>'
+      +'<div class="aq-row"><b>화면 배치</b><div class="aq-chips" id="aqLay"></div><small>차량 화면은 가로로 넓은 차량 모니터에 맞춰 플레이어와 NOW PLAYING을 한 화면에 보여 줘요. 자동이면 화면 모양을 보고 알아서 골라요.</small></div>'
+      +'<div class="aq-row"><b>화면 크기</b><div class="aq-chips" id="aqFit"></div><small>글자·버튼이 화면에 다 안 들어오면 줄여요. 자동은 낮은 차량 화면(800×480 등)에서만 줄여요.</small></div>'
+      +'<div class="aq-row"><b>외부 음악 연결</b><div class="aq-ext"><span id="aqExtSt">확인 중</span><button class="pill on" type="button" id="aqExtBtn">외부 음악 연결</button></div><small>멜론·지니·FLO·벅스·VIBE·YouTube Music·Spotify 곡 정보를 보고 이 앱에서 조작하려면 알림 접근을 한 번 허용해 주세요.</small></div>';
+    const head=card.querySelector('.set-head');head.after(s);
+    // 나머지 설정은 접어 둠
+    const more=document.createElement('details');more.className='set-more';more.id='setMore';more.innerHTML='<summary>자세한 설정</summary>';
+    [...card.children].filter(el=>el!==head&&el!==s&&el.tagName!=='SCRIPT').forEach(el=>more.appendChild(el));card.appendChild(more);
+    chips()}
+  const chip=(box,items,cur,on)=>{box.innerHTML='';for(const [v,t] of items){const b=document.createElement('button');b.type='button';b.className='pill'+(String(v)===String(cur)?' on':'');b.textContent=t;b.dataset.v=v;
+    b.onclick=()=>{on(v);chips()};box.appendChild(b)}};
+  function chips(){if(!$('#secQuick'))return;
+    chip($('#aqSkin'),SKIN_LIST,skinPref||skin,v=>{const s=$('#skin');s.value=v;s.dispatchEvent(new Event('change'))});
+    chip($('#aqLay'),[['auto','자동'],['1','휴대폰(세로)'],['car','차량 화면'],['3','가로 한 줄']],layoutMode,v=>{const s=$('#layout');s.value=v;s.dispatchEvent(new Event('change'))});
+    const fs=$('#sCarFit');chip($('#aqFit'),[['auto','자동'],['1','원래 크기'],['0.9','90%'],['0.8','80%'],['0.7','70%']],store.get('carFit','auto'),v=>{if(fs){fs.value=v;fs.dispatchEvent(new Event('change'))}else{store.set('carFit',v);try{AmpCarFit.apply(true)}catch(e){}}});
+    extSt()}
+  function extSt(){const st=$('#aqExtSt'),b=$('#aqExtBtn');if(!st)return;const n=$('#xNotif'),ok=!!(n&&n.classList.contains('ok'));
+    st.textContent=!HAS_EXT?'안드로이드 앱에서 연결해요':ok?'연결됨 · 곡 정보와 조작을 쓸 수 있어요':'아직 연결 안 됨';st.classList.toggle('ok',ok);b.hidden=ok||!HAS_EXT}
+  if(card){quick();
+    $('#aqExtBtn').onclick=()=>{const n=$('#xNotif');if(n)n.click();else try{NB.openNotificationAccess()}catch(e){}};
+    const so=$('#setBtn');if(so)so.addEventListener('click',()=>setTimeout(chips,30));
+    setInterval(()=>{if(!$('#settings').hidden)extSt()},1500)}
+  /* ---------- ④ 차량 화면 배치 ---------- */
+  const lay=$('#layout');if(lay&&!lay.querySelector('option[value="car"]')){const o=document.createElement('option');o.value='car';o.textContent='차량 화면';lay.insertBefore(o,lay.options[1]||null);lay.value=layoutMode;const ss=$('#sLayoutSel');if(ss){ss.innerHTML=lay.innerHTML;ss.value=layoutMode}}
+  const hdr=$('header.top');
+  function carMode(){const w=innerWidth,h=innerHeight;
+    const on=layoutMode==='car'||(layoutMode==='auto'&&w>=700&&w>=h*1.4&&h<=900);
+    const v=on?(w>=h*2.05&&w>=1050?'3':'2'):'';
+    if((R.getAttribute('data-ampcar')||'')!==v){if(v)R.setAttribute('data-ampcar',v);else R.removeAttribute('data-ampcar');setTimeout(()=>dispatchEvent(new Event('resize')),30)}
+    if(v&&hdr)R.style.setProperty('--acHdr',Math.ceil(hdr.getBoundingClientRect().height)+'px')}
+  let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(carMode,60)});
+  if(lay)lay.addEventListener('change',()=>setTimeout(carMode,0));
+  if(hdr&&window.ResizeObserver)new ResizeObserver(()=>{if(R.hasAttribute('data-ampcar'))R.style.setProperty('--acHdr',Math.ceil(hdr.getBoundingClientRect().height)+'px')}).observe(hdr);
+  carMode();
+  return {APPS,chips,carMode,get car(){return R.getAttribute('data-ampcar')||''}};
+})();
+window.AmpLite=AmpLite;
 /* ===== 99-zz-dist.js ===== */
 /* 1.84 배포용 에어포스원(airdist) 제한 — 네이티브 distFlags()(시험은 window.__dist):
  *  noradio: 인터넷 라디오를 모두 뺌(저작권). 라디오 화면·버튼·레일·전환 버튼·자동 재생 음원에서 사라지고, 라디오로 가려던 곳은 다른 화면으로
@@ -3958,7 +4032,7 @@ if(APP==='one'&&isCk2()){let touched=false;const stop=()=>{touched=true};['point
  *  lite: 외부 앱 소리(YouTube Music·Spotify) 가져오기도 뺌 — 내 음악만. full판은 외부 앱 그대로 */
 const DIST=DISTF;
 (function(){
-  const R=document.documentElement,noRadio=/noradio/.test(DIST),lite=/lite/.test(DIST);
+  const R=document.documentElement,noRadio=/noradio/.test(DIST)||APP==='amp',lite=/lite/.test(DIST); // 2.02 대신남 AMP도 라디오 없음(택시 미터기로 바꾸지 않음 — 99-zz-taxi는 DISTF만 봄)
   if(!noRadio&&!lite)return;
   if(noRadio){
     R.setAttribute('data-noradio','');

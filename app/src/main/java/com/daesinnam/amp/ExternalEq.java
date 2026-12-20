@@ -50,6 +50,9 @@ final class ExternalEq {
             case "com.google.android.youtube": return "YouTube";
             case "com.iloen.melon": return "멜론";
             case "com.ktmusic.geniemusic": return "지니뮤직";
+            case "skplanet.musicmate": return "FLO";
+            case "com.neowiz.android.bugs": return "벅스";
+            case "com.naver.vibe": return "VIBE";
             case "com.sec.android.app.music": return "삼성 뮤직";
             default: return pkg;
         }

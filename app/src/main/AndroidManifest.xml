@@ -42,6 +42,12 @@
     <queries>
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.spotify.music" />
+        <!-- 2.02 대신남 AMP 외부 음악: 국내 음악 앱 실행 -->
+        <package android:name="com.iloen.melon" />
+        <package android:name="com.ktmusic.geniemusic" />
+        <package android:name="skplanet.musicmate" />
+        <package android:name="com.neowiz.android.bugs" />
+        <package android:name="com.naver.vibe" />
         <package android:name="com.skt.tmap.ku" />
         <package android:name="com.nhn.android.nmap" />
         <intent>
