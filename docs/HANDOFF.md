@@ -11,7 +11,7 @@
 | 항목 | 내용 |
 |---|---|
 | 저장소 | `Deasinnam/Deasinnamdb` (**공개**), 브랜치 **`daesinnam-one-v1`** |
-| 최신 버전 | **2.00** (versionCode 134, versionName `2.00-one`) — 공개는 아직 1.98(1.99·2.00 초안) |
+| 최신 버전 | **2.00** (versionCode 135, versionName `2.01-one`) — 공개는 아직 1.98(1.99~2.01 초안, 사이트 베타) |
 | 릴리스 태그 | `one-v1` (CI가 매번 지우고 다시 올림) |
 | 빌드 | GitHub Actions `.github/workflows/build-apk.yml` → 화면 테스트(Playwright) → 서명(키는 GitHub Secrets, 저장소에 없음) → 릴리스 `one-v1` |
 | 웹 미리보기 | 아티팩트 "대신남 원 Ver1" — https://claude.ai/artifact/VmcAkcQKBRp8ZsXLA3hZDx |
@@ -95,7 +95,7 @@
 - **차량 화면 맞춤(2.00)**: `98-carfit.js` `CarFit` — 설정 '차량 화면 맞춤'(`#sCarFit`, store `carFit`: auto·1·carnival·ev3·0.9~0.6). 배율은 viewport meta(`width=W/s, initial-scale=s, min=max=s`)로 바꿈(네이티브 `setUseWideViewPort(true)` 필요, 기본 meta일 땐 예전과 같음). 자동 = CSS 높이 < 560 · 가로 > 세로×1.25 · 밀도 < 2.2(차량 박스)일 때만 높이 600이 들어오게(800×480 → 1000×600). 가장자리 여백(`#sCarIns`, store `carIns`, 네이티브 `setCarInsets("위,아래,왼,오")` dp → 웹뷰를 감싼 FrameLayout 안에서 margin, prefs `carIns`). `NB.screenInfo()`로 설정에 화면 정보 표시.
 - **택시 미터기 차량 화면(2.00)**: 창 맨 아래 레일이 미터기 위로 끼던 것 수정(tx-body를 `.grip` 앞에). 넓고 낮은 칸은 미터기 먼저 크게(폭 74% 미만이면 간판 빼고 다시 맞춤). 아주 넓은 칸(가로 > 높이×3, EV3)은 `data-tx88="side"` — 미터기 | 간판 나란히(그리드), s88 간판은 4:1.
 - **라디오 판 택시 모드(2.00)**: 라디오가 있는 판(스페셜 등)도 store `taxiMode`가 켜지면 99-zz-taxi가 라디오 자리를 씀. 라디오 창 제목줄 🚕(`.rd-taxi`) ↔ 미터기 스킨 줄 📻 라디오(`.tx-toradio`), 바꿀 때 화면 다시 불러옴(주행 중엔 막음). 공개 스피드미터(noradio)는 그대로 라디오 없음.
-- **스페셜 3D 맵(2.00)**: 사용자(1.83 스페셜 화면 사진): 지도는 예전 그 지도로 → 라디오 판 스페셜은 2.00을 처음 켤 때 한 번 `skin2='carnival8'`(대신남 3D 맵)으로(store `sk3dMig200`, 테스트처럼 `window.__build`가 있으면 건너뜀). 스피드미터(airline)는 3D 맵 없음 그대로.
+- **3D 맵 기본(2.00~2.01)**: 사용자(1.83 스페셜 화면 사진): 지도는 예전 그 지도로 → 2.01부터 **스피드미터(airline)에도 3D 맵**(ONE_SKINS airline = carnival7·carnival8, 가이드 3D 맵 문구·영상 되살림, 테스트 47 갱신). 스페셜·스피드미터 모두 처음 켤 때 한 번 `skin2='carnival8'`(대신남 3D 맵)으로(store `sk3dMig200`, 테스트처럼 `window.__build`가 있으면 건너뜀).
 - **NOW PLAYING 낮은 화면(2.00)**: 높이 720 이하·폭 700 이상에서 앨범 그림이 정사각형을 고집하지 않아 아래 재생 위치 줄을 덮지 않음.
 
 - **스페셜 1.62.1**: 새벽(해 방위 < 180°이고 노을·푸른 시간)에는 떠 있는 구름 셋 중 하나만·62% 크기, 지평선 적운도 줄임. 육지에는 화면에 붙은 질감을 깔지 않음(땅과 다른 빠르기로 미끄러져 어지러웠음) — 들판 아래 불투명 바탕(패키지 원근 격자선 가림) + 땅에 붙은 고랑만, 물결은 바다·강만. 전신주(`drawPoles`: 세로 도로 3줄 + 가까운 가로 도로 2줄, 높이 22m로 크게, 처진 전선 두 줄, 밤엔 실루엣). **마일리지**: GPS(또는 external) 주행 거리 ÷ 1.609344를 `AmpHost.save('spMiles')`에 누적(시연 제외, 미리보기는 `__spMilesDemo`·`__spMilesRate`), 칩 `.sp-miles`(PFD 왼쪽 위 비행 배지 아래), 1마일마다 "+1 마일", 등급 블루 0/실버 1천/골드 5천/플래티넘 2만/다이아몬드 5만. **누적 주행거리 칩** `.sp-odo`(마일리지 칩 아래): 누르면 계기판 km 입력 → `AmpLog.setOdo`(차계부 누적 주행거리와 같은 값, GPS 거리는 차계부가 더함, 차계부 없으면 `spOdo`로 직접 더함). 밤에는 패키지 도심 불빛(`scene.city`)을 그리는 동안 비워 둠 — 비행 높이에서 땅과 따로 떠다녀 보였음. **바다·육지 번갈아**(`SEA_P` 16000·`SEA_LAND` 8000, 세상 거리 `F.wz`에 고정): `nearEdge/farEdge`(X에 따라 굽은 해안), `seaAt(X, Zw)`, `seaPath`가 화면 열마다 해안점을 찾아 바다 다각형 → `drawSea`(모래톱·거품·잔물결·배·윤슬). 예전 "늘 보이던 먼 바다"는 이걸로 바뀜. 전신주·밤 불빛은 바다 위에 안 그림. **전화 표시**: `MediaListener`(알림 접근 서비스)가 스페셜에서만 통화 분류 알림의 제목(이름)·`android.callType`(1 걸려 옴)을 메모리에 둠 → 브리지 `callInfo()` → `pfd-special.js` `.sp-call`(1.62.2: 계기 안 아래 가운데, `--pfd-cmp` 위, 비행 배지 모양 INCOMING/ON CALL, 700ms 확인, 시험은 `window.__spCall`). 개인정보 처리방침에 적음. **원형 지도**: 스페셜은 GPS 전에도 지도를 만들고 마지막 위치(lastFix → wxLoc → 서울)를 보여 줌(`51-pfd-minimap.js`, CSS로 GPS 표시는 아래 작게). 밤에는 패키지 지평선 건물 블록·창문 점(`#030a12`·`#edc18b`·`#a9c4da` 사각형)도 걸러 냄. 미리보기 시각 버튼에서 "푸른 시간" 뺌(장면의 해 진 뒤 단계는 그대로). **여는 화면** `special-intro.js`(스페셜만, index.html에서 pfd-special 다음): 캔버스 모션그래픽 8초 — 0.4s 늑대 면 조각 스프링 조립(틱), 2.3s 충격파(쿵), 2.6s "대신남" "AirLine" 글자 낙하·날개 밑줄(딩), 4.4s 알약 3개(GPS 스피드미터·PFD 비행 화면·마일리지 적립), 3.8s 항로 점선, 5.4s 활주로 등 돌진 + 엔진 스풀업, 7.0s 빛 번짐 → 걷힘. 소리는 Web Audio 합성, `dna_atcSound` 따름. 누르면 건너뜀. `navigator.webdriver`(자동 시험)에서는 안 뜸 — 강제는 `window.__forceIntro`. 늑대는 **사용자가 준 로고**(`special-logo.png`: 원본에서 늑대만 잘라 흰색 알파 마스크 360px, 글자 "AIR FORCE ONE"은 코드로 그림)를 66칸 격자 점으로 — 가운데부터 점이 켜지고 5.25~6.2s에 점마다 위로 흩어지며 꺼짐. 제목은 "AIR FORCE ONE" + "에어포스원". 그 밖: 구름 공을 그림 테두리 안으로(잘림 방지)·테두리 페더, 하늘 다음 패키지 장식 선(원근 격자·가는 선 능선) 긋기를 땅 그리기 전까지 막음(`c.__spStroke`).
@@ -131,6 +131,8 @@
 ---
 
 ## 7. 작업 기록 (최근이 위)
+
+- 2026-12-21 · 2.01 — 사용자: 지도가 그대로(베타 스피드미터에는 3D 맵이 없었음). 1.86에 뺀 3D 맵을 스피드미터에 되살리고 처음 켤 때 한 번 3D 맵으로. 사이트 베타 파일을 2.01로 다시 암호화.
 
 - 2026-12-21 · 2.00 베타 사이트 — 사용자: 스피드미터 상세 페이지에 비밀번호 아는 사람만 받는 베타. gh-pages `src/index.html` `#spdBeta`(재배포 금지 문단 바로 아래) + `beta/speedometer-2.00-beta.bin` = 스피드미터 2.00 APK를 PBKDF2-SHA256(150만 회)·AES-GCM으로 암호화(머리 'DSB1'+반복 수 4바이트+salt 16+iv 12, AAD 'daesinnam-speedometer-beta'). 비밀번호는 저장소 어디에도 없음(사용자가 앎) — 맞으면 브라우저에서 풀어 `DaesinnamSpeedometer-2.00-beta.apk`로 받음. 새 베타는 같은 방식으로 다시 암호화해 파일만 바꾸면 됨. 정식 내려받기는 그대로 1.98.
 

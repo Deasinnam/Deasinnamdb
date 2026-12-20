@@ -42,13 +42,13 @@ const RETIRED=['carnival5','carnival4','carnival6','tablet','tablet2'],ALL_SKINS
 /* 1.55 앱 나누기: 대신남 AMP(build 'amp') = 오디오 스킨 7개만, 대신남 원(build 'one') = 자동차 모드·에어라인만. 기존 통합 앱은 그대로 */
 /* 1.86 배포판 플래그(네이티브 distFlags, 시험은 window.__dist): airline이면 스킨은 에어라인 하나 — 자동차 모드·3D 맵은 정식판에서 */
 const DISTF=(()=>{let s=window.__dist;if(s==null)try{s=NB&&NB.distFlags?String(NB.distFlags()):''}catch(e){s=''}return String(s||'')})();window.__distFlags=DISTF;
-const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood'],ONE_SKINS=/airline/.test(DISTF)?['carnival7']:['carnival','carnival7','carnival8'];
+const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
 const skinOk=k=>APP==='amp'?AUDIO_SKINS.includes(k):APP==='one'?ONE_SKINS.includes(k):(ALL_SKINS||!RETIRED.includes(k));
 const SKIN_DEF=APP==='amp'?'blue':'carnival7';
 if(APP==='one')store.set('ckFocus','gps'); /* 1.56: 대신남 원은 켤 때마다 스피드미터 화면(폴드7에서 가장 보기 편한 비율)으로 시작 */
 const SKIN_LIST=SKINS.filter(s=>skinOk(s[0]));
-/* 2.00 사용자: 스페셜(라디오 판)은 1.83에서 쓰던 대신남 3D 맵(실제 지도 3D·도시 불빛)으로 — 처음 2.00을 켤 때 한 번만 바꿈(그 뒤 고른 스킨은 그대로) */
-if(BUILD==='special'&&!window.__build&&!/airline/.test(DISTF)&&!store.get('sk3dMig200',false)){store.set('sk3dMig200',true);store.set('skin2','carnival8')}
+/* 2.00 사용자: 스페셜(라디오 판)·스피드미터 모두 1.83에서 쓰던 대신남 3D 맵(실제 지도 3D·도시 불빛)으로 — 처음 2.00을 켤 때 한 번만 바꿈(그 뒤 고른 스킨은 그대로) */
+if(BUILD==='special'&&!window.__build&&!store.get('sk3dMig200',false)){store.set('sk3dMig200',true);store.set('skin2','carnival8')}
 let skin=store.get('skin2',SKIN_DEF), layoutMode=store.get('layout','auto'), mode=HAS_EXT?store.get('mode','local'):'local'; // 처음 설치: 콕핏 2(전체 보기·콕핏 PFD·아날로그 시계)
 // 1.18: 스킨 정리 — 콕핏·콕핏 2는 콕핏(예전 콕핏 수정판)으로, 드라이브는 자동차 모드로
 {const M={carnival2:'carnival5',carnival3:'carnival5',drive:'carnival'};if(M[skin]){skin=M[skin];store.set('skin2',skin);window.__skinNote=skin}if(!skinOk(skin)){skin=SKIN_DEF;store.set('skin2',skin);window.__skinNote=skin}}store.set('ckrSwitched',true);

@@ -64,11 +64,11 @@ const Guide=(()=>{
   const AIRLINE_SKIN={m:'guide/g-skin-d.jpg',t:'스킨 · 계기판 디자인',l:[
       '① 스피드미터 제목줄의 고르기를 누르면 맨 위에 <b>에어라인</b> 스킨이 있어요. 손으로 칠한 듯한 하늘과 활주로 위로 달려요.',
       '② 아래 <b>계기판 디자인</b>에서 카본·네온·아날로그 같은 다른 계기판도 고를 수 있어요. 다시 <b>에어라인</b>을 고르면 활주로 화면으로 돌아와요.',
+      '<b>3D 맵</b> 스킨은 실제 지도와 산 높이로 그린 3D 풍경 위를 달려요(밤에는 도시 불빛). 설정 › 스킨에서 고를 수 있어요.',
       '콕핏 컨트롤의 같은 고르기도 똑같이 바뀌어요.']};
   const steps=()=>{const f=flags(),d=window.AmpDist||{},nm=d.dsp?'대신남 스피드미터':null;
     return STEPS.filter(s=>!(s.full&&f.lite)&&!(s.noradio&&!f.noRadio)).map(s=>{
       if(d.airline&&s.k==='skin')return Object.assign({},s,AIRLINE_SKIN);
-      if(d.airline&&s.k==='cam')return Object.assign({},s,{v2:null,l:s.l.filter(x=>!/3D 맵/.test(x))});
       if(nm&&s.k==='ext')return Object.assign({},s,{m:'guide/g-ext-d.jpg',l:s.l.map(x=>x.replace('<b>대신남 원</b>','<b>'+nm+'</b>'))});
       return s})};
   let el=null,i=0,list=[],sx=null;const BLOB={};
