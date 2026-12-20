@@ -21,7 +21,7 @@ const CarFit=(()=>{
   function info(){
     const el=$('#sCarInfo');if(!el)return;let x={};try{x=JSON.parse(NB&&NB.screenInfo?NB.screenInfo():'{}')||{}}catch(e){}
     const b=base();
-    el.textContent='이 화면: '+b.w+'×'+b.h+' (밀도 '+(+(devicePixelRatio||1).toFixed(2))+(x.pw?', 실제 '+x.pw+'×'+x.ph+'px':'')+') · 글자 '+Math.round((x.fs||parseFloat(getComputedStyle(R).getPropertyValue('--fs'))||1)*100)+'% · 맞춤 '+Math.round(cur*100)+'% → 보이는 크기 '+innerWidth+'×'+innerHeight}
+    el.textContent='이 화면: '+b.w+'×'+b.h+' (밀도 '+(+(devicePixelRatio||1).toFixed(2))+(x.pw?', 실제 '+x.pw+'×'+x.ph+'px':'')+') · 글자 '+Math.round((x.fs||parseFloat(getComputedStyle(R).getPropertyValue('--fs'))||1)*100)+'% · 웹뷰 '+((navigator.userAgent.match(/Chrome\/(\d+)/)||[])[1]||'?')+' · 맞춤 '+Math.round(cur*100)+'% → 보이는 크기 '+innerWidth+'×'+innerHeight}
   // 설정 화면
   const sel=$('#sCarFit');if(sel){sel.value=store.get('carFit','auto');sel.onchange=()=>{store.set('carFit',sel.value);apply(true);toast('화면 맞춤: '+sel.options[sel.selectedIndex].text)}}
   const ins=store.get('carIns',[0,0,0,0]);

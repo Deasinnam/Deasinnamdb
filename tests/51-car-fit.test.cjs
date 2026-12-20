@@ -40,10 +40,10 @@ run('Car display fit: auto scale, EV3 side banner, radio/taxi switch', async ({c
   [c, p] = await open(1280, 760, 1, 'airline,dsp');
   assert.equal(await p.evaluate(() => !!window.AmpTaxi), false, 'radio by default');
   assert.equal(await p.locator('#wRadio .rd-taxi').count(), 1);
-  await p.evaluate(() => document.querySelector('#wRadio .rd-taxi').click()); await p.waitForTimeout(900); await p.waitForFunction(() => 'AmpTaxi' in window, null, {timeout: 15000});
+  await Promise.all([p.waitForEvent('load', {timeout: 15000}), p.evaluate(() => document.querySelector('#wRadio .rd-taxi').click())]); await p.waitForFunction(() => 'AmpTaxi' in window, null, {timeout: 15000}); await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => !!window.AmpTaxi && JSON.parse(localStorage.dna_taxiMode)), true, 'taxi mode after the switch');
   assert.equal(await p.locator('#wRadio .tx-toradio').count(), 1);
-  await p.evaluate(() => document.querySelector('#wRadio .tx-toradio').click()); await p.waitForTimeout(900); await p.waitForFunction(() => 'AmpTaxi' in window, null, {timeout: 15000});
+  await Promise.all([p.waitForEvent('load', {timeout: 15000}), p.evaluate(() => document.querySelector('#wRadio .tx-toradio').click())]); await p.waitForFunction(() => 'AmpTaxi' in window, null, {timeout: 15000}); await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => !!window.AmpTaxi), false, 'back to radio');
   await c.close();
 });

@@ -1010,7 +1010,7 @@ header.top{padding-top:28px!important}
 /* 콕핏 2 바로가기로 고른 창만 화면에 꽉 차게(스크롤 없이) */
 .app.FX>.win:not(.fx),.app.FX>#wExt{display:none!important}
 .app.FX{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important}
-.app.FX>.win.fx{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;order:0!important;height:var(--fxH,calc((100dvh - var(--fxTop,170px) - (var(--fxN,1) - 1) * 14px) / var(--fxN,1)))!important;min-height:200px;align-self:stretch}
+.app.FX>.win.fx{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;order:0!important;height:var(--fxH,calc((100vh - var(--fxTop,170px) - (var(--fxN,1) - 1) * 14px) / var(--fxN,1)))!important;height:var(--fxH,calc((100dvh - var(--fxTop,170px) - (var(--fxN,1) - 1) * 14px) / var(--fxN,1)))!important;min-height:200px;align-self:stretch}
 .app.FX>.win.fx>.body{overflow:auto;min-height:0;display:flex;flex-direction:column}
 .app.FX>#wPl.fx{order:-1!important}
 .app.FX>#wEq.fx .eqgrid{min-height:120px}.app.FX>#wPl.fx .pl{flex:1;max-height:none;min-height:60px}
@@ -1356,7 +1356,7 @@ html.driving body{overflow:hidden}
 /* ---------- 화면 분할(TMAP·네이버 지도 위·아래): 남은 칸에 스크롤 없이 ---------- */
 :root[data-split="grid"],:root[data-split="grid"] body{height:100%;overflow:hidden}
 :root[data-split="grid"] .top,:root[data-split="grid"] .ckrail,:root[data-split="grid"] .win>.grip{display:none!important}
-:root[data-split="grid"] .app{height:100dvh;max-width:none;margin:0;gap:6px;padding:6px max(6px,env(safe-area-inset-right,0px)) 6px max(6px,env(safe-area-inset-left,0px))!important;box-sizing:border-box;
+:root[data-split="grid"] .app{height:100vh;height:100dvh;max-width:none;margin:0;gap:6px;padding:6px max(6px,env(safe-area-inset-right,0px)) 6px max(6px,env(safe-area-inset-left,0px))!important;box-sizing:border-box;
   grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"gps main" "log log"!important;overflow:hidden}
 :root[data-split="grid"] .app>.win{display:none!important}
 :root[data-split="grid"] .app>#wGps,:root[data-split="grid"] .app>#wMain{display:flex!important;height:auto!important;min-height:0!important;order:0!important;grid-row:1!important}
@@ -1403,8 +1403,8 @@ html.driving body{overflow:hidden}
 :root[data-split="ck"],:root[data-split="ck"] body{height:100%;overflow:hidden}
 :root[data-split="ck"] .top,:root[data-split="ck"] .win>.grip{display:none!important}
 :root[data-split="ck"] .app{max-width:none;margin:0;padding:6px max(6px,env(safe-area-inset-right,0px)) 6px max(6px,env(safe-area-inset-left,0px))!important;overflow:hidden}
-:root[data-split="ck"] .app.FX>.win.fx{height:calc(100dvh - 12px)!important;min-height:0!important}
-:root[data-split="ck"] .app.FX.RL{height:calc(100dvh - 12px)}
+:root[data-split="ck"] .app.FX>.win.fx{height:calc(100vh - 12px)!important;height:calc(100dvh - 12px)!important;min-height:0!important}
+:root[data-split="ck"] .app.FX.RL{height:calc(100vh - 12px);height:calc(100dvh - 12px)}
 /* 콕핏 2 분할: 기록 칸·버튼을 얇게 해서 계기 화면을 넓게 */
 :root[data-split="ck"] #wGps #pfdHost .pfd-metrics{margin:0 2px 5px;gap:4px}
 :root[data-split="ck"] #wGps #pfdHost .pfd-metric{padding:4px 8px 3px}

@@ -2077,7 +2077,7 @@ const rzT={};
 const fxOn=w=>appEl.classList.contains('FX')&&w.classList.contains('fx');
 function fxSetH(h,live){const r=document.documentElement;h=h?Math.max(200,Math.min(2400,Math.round(h))):0;if(h)r.style.setProperty('--fxH',h+'px');else r.style.removeProperty('--fxH');
   if(!live)store.set('fxH',h);clearTimeout(fxSetH.t);fxSetH.t=setTimeout(()=>{try{window.AmpPfd&&AmpPfd.panel.resize()}catch(e){}try{if(mapObj)mapObj.invalidateSize()}catch(e){}window.dispatchEvent(new Event('resize'))},live?120:40)}
-{const h=store.get('fxH',0);if(APP==='one')document.documentElement.style.setProperty('--fxH','calc(100dvh - 6px)'); /* 1.56 대신남 원: 켤 때는 스피드미터 창이 화면 한가득(폴드7 기준 비율) */
+{const h=store.get('fxH',0);if(APP==='one'){/* 2.01 예전 웹뷰(차량 오토캐스트 등, 크롬 108 미만)는 dvh를 몰라 창 높이가 풀려 위가 잘렸음 → 화면 높이(px)로 */const dv=window.CSS&&CSS.supports&&CSS.supports('height','1dvh');if(dv)document.documentElement.style.setProperty('--fxH','calc(100dvh - 6px)');else{const st=()=>{if(store.get('fxH',0))return;document.documentElement.style.setProperty('--fxH',(innerHeight-6)+'px')};st();addEventListener('resize',st)}} /* 1.56 대신남 원: 켤 때는 스피드미터 창이 화면 한가득(폴드7 기준 비율) */
   else if(h)document.documentElement.style.setProperty('--fxH',h+'px')}
 function rzStep(w,d){if(fxOn(w)){fxSetH(d===0?0:w.getBoundingClientRect().height+d);clearTimeout(rzT[w.id]);rzT[w.id]=setTimeout(()=>winRz(w,false),15000);return}
   const r=w.getBoundingClientRect();let h=d===0?0:Math.max(140,Math.round(r.height+d));
@@ -3621,7 +3621,7 @@ const CarFit=(()=>{
   function info(){
     const el=$('#sCarInfo');if(!el)return;let x={};try{x=JSON.parse(NB&&NB.screenInfo?NB.screenInfo():'{}')||{}}catch(e){}
     const b=base();
-    el.textContent='이 화면: '+b.w+'×'+b.h+' (밀도 '+(+(devicePixelRatio||1).toFixed(2))+(x.pw?', 실제 '+x.pw+'×'+x.ph+'px':'')+') · 글자 '+Math.round((x.fs||parseFloat(getComputedStyle(R).getPropertyValue('--fs'))||1)*100)+'% · 맞춤 '+Math.round(cur*100)+'% → 보이는 크기 '+innerWidth+'×'+innerHeight}
+    el.textContent='이 화면: '+b.w+'×'+b.h+' (밀도 '+(+(devicePixelRatio||1).toFixed(2))+(x.pw?', 실제 '+x.pw+'×'+x.ph+'px':'')+') · 글자 '+Math.round((x.fs||parseFloat(getComputedStyle(R).getPropertyValue('--fs'))||1)*100)+'% · 웹뷰 '+((navigator.userAgent.match(/Chrome\/(\d+)/)||[])[1]||'?')+' · 맞춤 '+Math.round(cur*100)+'% → 보이는 크기 '+innerWidth+'×'+innerHeight}
   // 설정 화면
   const sel=$('#sCarFit');if(sel){sel.value=store.get('carFit','auto');sel.onchange=()=>{store.set('carFit',sel.value);apply(true);toast('화면 맞춤: '+sel.options[sel.selectedIndex].text)}}
   const ins=store.get('carIns',[0,0,0,0]);
