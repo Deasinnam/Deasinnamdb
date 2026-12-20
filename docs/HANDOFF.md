@@ -134,6 +134,7 @@
 
 ## 7. 작업 기록 (최근이 위)
 
+- 2026-12-21 · AMP 2.02 베타 사이트 — 사용자: 베타 테스터가 비밀번호를 넣어야 받게. gh-pages `src/index.html` `#app-amp`의 `amp-cta` 바로 아래 `#ampBeta`(스피드미터 `#spdBeta`와 같은 방식·같은 형식, AAD `daesinnam-amp-beta`, 받는 이름 `DaesinnamAMP-2.02-beta.apk`) + `beta/amp-beta.bin`(2.02 AMP APK, PBKDF2 150만 회). 비밀번호는 저장소에 없음(사용자가 앎, 숫자 4자리라 파일을 가져가 무차별 대입하면 풀릴 수 있음 — 사용자에게 알림). 새 AMP 베타는 같은 방식으로 다시 암호화해 파일과 버전 글자만 바꾸면 됨. 로컬에서 틀린 비밀번호 거절·맞는 비밀번호로 원본과 같은 크기 내려받기 확인.
 - 2026-12-21 · 2.02 — 사용자: 대신남 AMP 라디오 빼고 외부 음악 연동, 쉬운 설정·직관적 사용, 스킨 전축·차량 오디오 추가, 차량 해상도에 맞게 자동 크기. (위 5절 '대신남 AMP 정리'.) 좁은 화면에서 권한 줄 글자가 세로로 한 글자씩 보이던 것(모든 앱) 줄바꿈 허용으로 고침. 이 컨테이너엔 Leaflet을 npm(leaflet@1.9.4)에서 받아 테스트(cdnjs는 막힘).
 - 2026-12-21 · 2.01 대신남 라이트 — 사용자: 차량 화면에서 스피드미터·라디오·음악(외부 연동만)만 쓰는 리소스 적은 라이트 버전. 새 flavor `carlite`(com.daesinnam.carlite, 앱 이름 '대신남 라이트', 아이콘은 스페셜 복사, 라디오 있음 → 개인용·재배포 금지), buildKind 'special', distFlags 'carlite', MediaListener ON. CI가 `DaesinnamLite.apk`(carliteFull)를 one-v1에 올림. `99-zz-lite.js`: 레일은 gps·radio·vis만(ckFocus 다른 곳은 gps로), setMode 항상 'ext'(내 음악 재생 뺌, #bEject 숨김), 택시 전환 숨김, 처음 한 번 절전 모드 on·풍경 품질 balanced. 3D 맵 처음 한 번 적용은 그대로.
 
