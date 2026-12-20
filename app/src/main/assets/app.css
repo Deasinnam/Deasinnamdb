@@ -3300,3 +3300,22 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 #pfdHost .pfd-songfx{position:absolute;z-index:4;right:calc(var(--pfd-tape,70px) + 14px);bottom:calc(var(--pfd-cmp,50px) + 34px + clamp(26px,3.4vw,40px));width:min(30%,360px);height:clamp(54px,14%,150px);cursor:pointer;color:#6dff7a;background:none;touch-action:manipulation}
 #pfdHost .pfd-songfx{overflow:visible;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000c)}
 :root[data-narrow] #pfdHost .pfd-songfx{right:calc(var(--nar-tape,67px) + 10px);bottom:calc(var(--pfd-cmp,50px) + 38px);width:44%;height:clamp(48px,12%,110px)}
+/* 2.00 차량 화면 맞춤 설정 */
+.carins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:8px}
+.carins label{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+.carins input{flex:1;min-width:0}.carins em{font-style:normal;min-width:28px;text-align:right;color:#cdbf98}
+.tx-toradio{margin-left:auto;padding:8px 12px}.tx-toradio+.tx-sbnext{margin-left:6px}
+.wbtn.rd-taxi{font-size:18px;line-height:1}
+/* 2.00 낮은 화면(차량)에서 NOW PLAYING: 앨범 그림이 칸 높이를 넘어 아래 줄을 덮지 않게 */
+@media (max-height:720px) and (min-width:700px){
+  :root[data-cp] .npmerge.one{grid-template-columns:minmax(120px,min(26%,38vh)) minmax(0,1fr)!important}
+  :root[data-cp] .npmerge.one .art .cover{aspect-ratio:auto!important;width:100%;height:auto;min-height:0;max-height:100%;align-self:stretch;overflow:hidden}
+  :root[data-cp][data-cks] .npmerge.one .visbox{min-height:90px!important}
+  :root[data-cp] .npmerge.one .art>div:not(.cover):not(.npctl){padding:5px 12px}
+}
+/* 2.00 아주 넓은 차량 화면: 미터기 | 간판 나란히 */
+#wRadio[data-tx88="side"] .tx-panel{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 12px}
+#wRadio[data-tx88="side"] .tx-panel>:not(.tx-stage):not(.tx-88){grid-column:1/-1}
+#wRadio[data-tx88="side"] .tx-stage{grid-column:1;grid-row:2;align-self:center;height:auto!important;min-width:0}
+#wRadio[data-tx88="side"] .tx-88{display:block;grid-column:2;grid-row:2;min-height:120px}
+#wRadio[data-tx88="side"][data-txsign="s88"] .tx-88{align-self:center;aspect-ratio:4/1;height:auto;min-height:0}

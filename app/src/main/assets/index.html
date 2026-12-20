@@ -562,6 +562,13 @@
         <div class="chips" id="sScr"><button type="button" class="pill" data-v="always">앱 켜진 동안 항상</button><button type="button" class="pill" data-v="play">재생 중만</button><button type="button" class="pill" data-v="off">끄기</button></div></div>
       <div class="row"><span><b>그래픽 성능 테스트</b><small>이 기기가 대신남 원의 비행 화면·시각화를 부드럽게 그릴 수 있는지 약 15초 동안 시험하고, 알맞은 설정을 추천해요.</small></span><button type="button" class="pill on" id="sBench">그래픽 테스트</button></div>
     </section>
+    <section id="secCar">
+      <h3>차량 화면 맞춤</h3>
+      <label class="row"><span><b>화면 크기 맞춤</b><small>차량 화면(오토캐스트·카플레이 박스 등)에서 위아래가 잘리거나 너무 크게 보이면 화면 전체를 알맞게 줄여요. '자동'은 낮고 넓은 차량 화면에서만 줄이고, 휴대폰·태블릿은 그대로 둬요.</small></span><select class="sel" id="sCarFit"><option value="auto">자동</option><option value="1">원래 크기(100%)</option><option value="carnival">카니발 오토캐스트</option><option value="ev3">기아 EV3 와이드</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option></select></label>
+      <div class="row col"><span><b>가장자리 여백</b><small>차량 화면에서 위(또는 아래·옆)가 가려지면 가려진 만큼 밀어 주세요. 앱에서만 적용돼요.</small></span>
+        <div class="carins" id="sCarIns"><label>위 <input type="range" data-i="0" min="0" max="120" step="2" value="0"><em>0</em></label><label>아래 <input type="range" data-i="1" min="0" max="120" step="2" value="0"><em>0</em></label><label>왼쪽 <input type="range" data-i="2" min="0" max="120" step="2" value="0"><em>0</em></label><label>오른쪽 <input type="range" data-i="3" min="0" max="120" step="2" value="0"><em>0</em></label></div>
+        <small class="pwr-now" id="sCarInfo"></small></div>
+    </section>
     <section id="secWx">
       <h3>날씨</h3>
       <div class="row"><span><b>오늘의 날씨</b><small id="sWxNow">불러오는 중…</small></span><button class="pill" id="sWxRefresh">새로고침</button></div>

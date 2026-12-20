@@ -201,7 +201,12 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#05070D"));
-        setContentView(web);
+        // 2.00 차량 화면 맞춤: 웹뷰를 바깥 틀 안에 넣고, 차량 화면에서 가려지는 가장자리만큼 여백(설정 > 화면)을 줌
+        android.widget.FrameLayout carFrame = new android.widget.FrameLayout(this);
+        carFrame.setBackgroundColor(Color.BLACK);
+        carFrame.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(carFrame);
+        applyCarInsets(getSharedPreferences("app", MODE_PRIVATE).getString("carIns", ""));
         applySystemBarPadding(web);
         enterFullScreen();
 
@@ -211,6 +216,9 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
+        // 2.00 차량 화면 맞춤: 화면 비율(viewport) 지정을 따르게 — 기본값(width=device-width, 1배)일 때는 예전과 똑같음
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
         applyTextZoom(); // 1.47 시스템 글자 크기(접근성 글꼴 크기)를 그대로 따름 — 강제로 100% 고정하지 않음
         // TMAP 등 일부 지도 서버가 그림(타일)을 http로 보내도 표시되게 합니다(이미지 같은 수동 콘텐츠만 허용).
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
@@ -328,6 +336,19 @@ public class MainActivity extends Activity {
             web.getSettings().setTextZoom(z);
             web.evaluateJavascript("document.documentElement.style.setProperty('--fs'," + (z / 100f) + ");window.dispatchEvent(new Event('resize'))", null);
         }
+    }
+
+    /** 2.00 차량 화면 맞춤 여백 "위,아래,왼쪽,오른쪽"(dp) — 차량 화면(오토캐스트 등)에서 가장자리가 잘려 보일 때 */
+    private void applyCarInsets(String v) {
+        if (web == null) return;
+        int[] d = new int[4];
+        try { String[] a = (v == null ? "" : v).split(","); for (int i = 0; i < 4 && i < a.length; i++) d[i] = Math.max(0, Math.min(200, Integer.parseInt(a[i].trim()))); } catch (Exception ignored) {}
+        float den = getResources().getDisplayMetrics().density;
+        android.view.ViewGroup.LayoutParams lp0 = web.getLayoutParams();
+        if (!(lp0 instanceof android.widget.FrameLayout.LayoutParams)) return;
+        android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) lp0;
+        lp.setMargins(Math.round(d[2] * den), Math.round(d[0] * den), Math.round(d[3] * den), Math.round(d[1] * den));
+        web.setLayoutParams(lp);
     }
 
     /** 1.62.4 풀화면: 위 상태바와 아래 작업창(내비게이션·태스크바)을 숨김. 화면 끝에서 밀면 잠깐 보였다가 다시 숨음 */
@@ -1972,6 +1993,28 @@ public class MainActivity extends Activity {
                 o.put("bt", cap(!btHw ? "no" : btState == 1 ? "on" : btState == 0 ? "off" : "yes", !btHw ? "없음" : btState == 1 ? "켜짐" : btState == 0 ? "꺼짐" : "지원"));
             } catch (Exception e) { /* 확인 못 한 것은 화면에서 '확인 불가' */ }
             return o.toString();
+        }
+
+        /** 2.00 차량 화면 맞춤 여백 저장·적용 ("위,아래,왼쪽,오른쪽" dp) */
+        @JavascriptInterface
+        public void setCarInsets(final String v) {
+            main.post(() -> {
+                getSharedPreferences("app", MODE_PRIVATE).edit().putString("carIns", v == null ? "" : v).apply();
+                applyCarInsets(v);
+            });
+        }
+
+        /** 2.00 화면 정보: 웹뷰 크기(dp)·밀도·글자 배율·화면 전체(px) */
+        @JavascriptInterface
+        public String screenInfo() {
+            try {
+                android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("dpi", dm.densityDpi); o.put("den", dm.density); o.put("pw", dm.widthPixels); o.put("ph", dm.heightPixels);
+                o.put("fs", getResources().getConfiguration().fontScale);
+                if (web != null) { o.put("vw", Math.round(web.getWidth() / dm.density)); o.put("vh", Math.round(web.getHeight() / dm.density)); }
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
         }
 
         /** 앱이 켜져 있는 동안 화면을 계속 켜 둘지(기본: 켜 둠 — 수면 모드로 들어가지 않음) */

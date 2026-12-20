@@ -40,7 +40,14 @@ const DSN_SIGN=`<div class="ds" role="img" aria-label="대신남 운수">
 // 1.92 오디오(긴 바깥 화면): 원래 플레이어(#wMain)의 단추·슬라이더를 그대로 눌러 주는 리모컨 — 상태는 원래 플레이어에서 읽어 옴
 const DOCK_KEYS=[['bPrev','M5 5h3v14H5zM20 5v14L9 12z','이전 곡'],['bPlay','M7 4l13 8-13 8z','재생'],['bPause','M6 4h4v16H6zM14 4h4v16h-4z','일시정지'],['bStop','M5 5h14v14H5z','정지'],['bNext','M16 5h3v14h-3zM4 5v14l11-7z','다음 곡']];
 const Taxi=(()=>{
-  if(!/noradio/.test(DISTF))return null;
+  // 2.00 라디오가 있는 판(개인용 스페셜)에서도 '택시 미터기 모드'를 켜면 라디오 자리에 미터기를 씀(라디오 창의 🚕 단추 ↔ 미터기의 📻 단추)
+  if(!/noradio/.test(DISTF)&&!store.get('taxiMode',false)){
+    const w=$('#wRadio'),b=w&&w.querySelector(':scope>.bar');
+    if(b&&!b.querySelector('.rd-taxi')){const t=document.createElement('button');t.type='button';t.className='wbtn rd-taxi';t.textContent='🚕';t.title='택시 미터기로 바꾸기';t.setAttribute('aria-label','택시 미터기로 바꾸기');
+      t.onclick=e=>{e.stopPropagation();store.set('taxiMode',true);try{NB&&NB.radioStop&&NB.radioStop()}catch(x){}toast('택시 미터기로 바꿔요');setTimeout(()=>location.reload(),350)};
+      const rz=b.querySelector('.rzbtn');if(rz)b.insertBefore(t,rz);else b.appendChild(t)}
+    return null}
+  const RADIO_OK=!/noradio/.test(DISTF);
   const R=document.documentElement,W=$('#wRadio');if(!W)return null;
   R.setAttribute('data-taxi','');
   const UNIT_M=131,UNIT_S=30,BASE_M=1600,SLOW=15.72;
@@ -60,7 +67,7 @@ const Taxi=(()=>{
   const com=W.querySelector('.rd-com');if(com)com.textContent='SEOUL';
   const body=document.createElement('div');body.className='body tx-body';
   body.innerHTML=`<div class="tx-panel">
-  <div class="tx-skinbar" role="group" aria-label="미터기 스킨"><span>스킨</span>${SKINS.map(k=>'<button type="button" class="tx-sb" data-sk="'+k[0]+'">'+k[1]+'</button>').join('')}<button type="button" class="tx-sb tx-sbnext" aria-label="다음 스킨">⇄</button></div>
+  <div class="tx-skinbar" role="group" aria-label="미터기 스킨"><span>스킨</span>${SKINS.map(k=>'<button type="button" class="tx-sb" data-sk="'+k[0]+'">'+k[1]+'</button>').join('')}${RADIO_OK?'<button type="button" class="tx-sb tx-toradio" aria-label="라디오로 바꾸기">📻 라디오</button>':''}<button type="button" class="tx-sb tx-sbnext" aria-label="다음 스킨">⇄</button></div>
   <div class="tx-stage">
   <div class="tx-dev">
     <div class="tx-face">
@@ -101,7 +108,7 @@ const Taxi=(()=>{
   <div class="tx-warn" role="note"><b>재미로만</b> 즐기는 기능이에요 · 표시된 금액으로 실제 요금을 받거나 돈을 주고받으면 「여객자동차 운수사업법」 제81조(자가용 자동차의 유상운송 금지) 위반이에요. <span class="tx-wmore">금액은 서울 중형택시 요금으로 계산한 참고값이라 실제 택시 요금과 다를 수 있어요.</span></div>
   <div class="tx-ack" hidden><div class="tx-ackc"><b>🐎 택시 미터기는 재미용이에요</b><p>표시되는 금액은 서울 중형택시 요금으로 계산한 <b>참고값</b>이에요. 이 금액으로 동승자에게 <b>실제 요금을 받거나 돈을 주고받으면</b> 자가용 유상운송(「여객자동차 운수사업법」 제81조) 위반이 될 수 있어요.</p><button type="button" class="pill on tx-ackok">알겠어요, 재미로만 쓸게요</button></div></div>
   </div>`;
-  W.appendChild(body);
+  {const gr=W.querySelector(':scope>.grip');if(gr)W.insertBefore(body,gr);else W.appendChild(body)}   // 2.00 창 맨 아래 버튼 줄(레일)이 미터기 위로 끼지 않게 손잡이 앞에
   const q=s=>body.querySelector(s),qa=s=>body.querySelectorAll(s),each=(s,f)=>qa(s).forEach(f);
   const horse=TaxiHorse(q('.tx-hcv')),horse2=TaxiHorse(q('.rt-hcv'),{style:'fill',near:'#efe4c4',far:'#a99d7e'});
   let PV=null;   // 미리보기 값(시안 확인용, AmpTaxi._preview) — 실제 상태는 건드리지 않음
@@ -146,18 +153,20 @@ const Taxi=(()=>{
     let ah=fill?stage.clientHeight:Math.min(innerHeight*0.6,760);
     if(fill&&ah<200){clearTimeout(fitT);fitT=setTimeout(fit,300);ah=Math.max(ah,150)}   // 창이 펼쳐지는 중: 잠시 뒤 다시
     let dh,res=0;
-    if(fill){
+    if(fill&&pw>ah*3&&ah>=150){   // 2.00 아주 넓은 차량 화면(기아 EV3 등): 미터기 옆에 간판을 나란히
+      dh=fitMeter(k,pw*0.6,k==='retro'?ah*0.84:ah);W.dataset.tx88='side';
+    }else if(fill){
       const long=ah>pw*1.45;
       if(long){W.dataset.txdock='on';res=dock.offsetHeight+8}
       const bmin=Math.max(130,ah*0.24);
       const H1=ah-res-bmin;
       dh=H1>=150?fitMeter(k,pw,H1):0;
       const dev=k==='retro'?q('.rt-dev'):q('.tx-dev');
-      if(!dh||dev.offsetWidth<pw*0.55){dh=fitMeter(k,pw,ah-res)}   // 그림 자리를 주면 미터기가 너무 작아질 때는 미터기 먼저
+      if(!dh||dev.offsetWidth<pw*(pw>ah*1.7?0.74:0.55)){dh=fitMeter(k,pw,ah-res)}   // 2.00 낮고 넓은 차량 화면: 미터기를 먼저 크게   // 그림 자리를 주면 미터기가 너무 작아질 때는 미터기 먼저
       if(ah-res-dh>=90)W.dataset.tx88='on';
       else if(res&&ah-dh<res+40){W.dataset.txdock='';res=0;dh=fitMeter(k,pw,ah)}
     }else dh=fitMeter(k,pw,ah);
-    stage.style.flex='0 0 auto';stage.style.height=(dh+6)+'px';
+    stage.style.flex='0 0 auto';stage.style.height=W.dataset.tx88==='side'?'':(dh+6)+'px';
     {const dv=k==='retro'?q('.rt-dev'):q('.tx-dev');if(dv.offsetWidth<Math.min(pw,300)*0.5||dh<60){clearTimeout(fitT);fitT=setTimeout(fit,350)}}
     fitFare();setTimeout(dockSync,0);fitSign()}finally{fitting=false}}
   new ResizeObserver(()=>fit()).observe(panel);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fit,200)});addEventListener('focus',()=>setTimeout(fit,200));addEventListener('resize',()=>{fit();clearTimeout(fitT);fitT=setTimeout(fit,400)});
@@ -293,6 +302,7 @@ const Taxi=(()=>{
   function pause(){S.on=false;save();ui()}
   function pay(){if(!S.fare)return;S.on=false;S.paid=true;save();ui();toast('지불 요금 '+won(Math.round(S.fare/100)*100)+'원 · '+S.km.toFixed(2)+'km')}
   function reset(){S={on:false,paid:false,fare:0,eqM:0,used:0,n:0,km:0,sec:0,t0:0,base:0,sur:0};save();ui()}
+  {const tr=q('.tx-toradio');if(tr)tr.onclick=e=>{e.stopPropagation();if(S.on){toast('주행 중에는 바꿀 수 없어요 — 지불이나 빈차를 먼저 눌러 주세요');return}store.set('taxiMode',false);toast('라디오로 바꿔요');setTimeout(()=>location.reload(),350)}}
   const toggle=()=>S.on?pause():start();
   each('.tx-go',b=>b.onclick=e=>{e.stopPropagation();toggle()});
   each('.tx-meter',b=>b.onclick=toggle);
