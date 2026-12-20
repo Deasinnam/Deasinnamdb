@@ -49,6 +49,8 @@ android {
         special { dimension 'device'; applicationId 'com.daesinnam.specialapp'; versionNameSuffix '-special' }
         // 1.84 배포용 에어포스원: 스페셜과 같은 구성에서 인터넷 라디오만 뺌(저작권). full = 외부 앱 소리(YouTube Music·Spotify) 가져오기, lite = 내 음악만
         airdist { dimension 'device'; applicationId 'com.daesinnam.speedometer'; versionNameSuffix '-speedometer' }
+        // 2.01 대신남 라이트(개인용): 차량 화면용 — 스피드미터·라디오·외부 음악 연동만, 가벼운 설정(절전·풍경 균형). 다른 앱과 따로 설치
+        carlite { dimension 'device'; applicationId 'com.daesinnam.carlite'; versionNameSuffix '-carlite' }
         lite { dimension 'edition' }
         full { dimension 'edition'; versionNameSuffix '-full' }
     }

@@ -132,6 +132,8 @@
 
 ## 7. 작업 기록 (최근이 위)
 
+- 2026-12-21 · 2.01 대신남 라이트 — 사용자: 차량 화면에서 스피드미터·라디오·음악(외부 연동만)만 쓰는 리소스 적은 라이트 버전. 새 flavor `carlite`(com.daesinnam.carlite, 앱 이름 '대신남 라이트', 아이콘은 스페셜 복사, 라디오 있음 → 개인용·재배포 금지), buildKind 'special', distFlags 'carlite', MediaListener ON. CI가 `DaesinnamLite.apk`(carliteFull)를 one-v1에 올림. `99-zz-lite.js`: 레일은 gps·radio·vis만(ckFocus 다른 곳은 gps로), setMode 항상 'ext'(내 음악 재생 뺌, #bEject 숨김), 택시 전환 숨김, 처음 한 번 절전 모드 on·풍경 품질 balanced. 3D 맵 처음 한 번 적용은 그대로.
+
 - 2026-12-21 · 2.01(2) — 사용자 카니발 사진: 2.00에서도 스피드미터 창 위가 잘림. 추정 원인: 오토캐스트의 예전 웹뷰(크롬 108 미만)가 `dvh`를 몰라 `--fxH: calc(100dvh - 6px)`가 무효 → 창 높이가 풀려(내용 높이) FxLock이 아래 끝을 맞추며 위가 화면 밖으로. 80-clock-windows: `CSS.supports('height','1dvh')`가 아니면 `--fxH`를 `innerHeight-6`px로(resize 때 다시), app.css의 100dvh 높이 4곳 앞에 100vh 대비 줄. 설정 화면 정보에 웹뷰(크롬) 버전 표시.
 - 2026-12-21 · 2.01 — 사용자: 지도가 그대로(베타 스피드미터에는 3D 맵이 없었음). 1.86에 뺀 3D 맵을 스피드미터에 되살리고 처음 켤 때 한 번 3D 맵으로. 사이트 베타 파일을 2.01로 다시 암호화.
 

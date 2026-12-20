@@ -3319,3 +3319,5 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 #wRadio[data-tx88="side"] .tx-stage{grid-column:1;grid-row:2;align-self:center;height:auto!important;min-width:0}
 #wRadio[data-tx88="side"] .tx-88{display:block;grid-column:2;grid-row:2;min-height:120px}
 #wRadio[data-tx88="side"][data-txsign="s88"] .tx-88{align-self:center;aspect-ratio:4/1;height:auto;min-height:0}
+/* 2.01 대신남 라이트: 스피드미터·라디오·음악(외부 앱)만 */
+:root[data-lite] #ckRail button[hidden],:root[data-lite] .wbtn.rd-taxi,:root[data-lite] #bEject,:root[data-lite] .ckrail .ckr-sep{display:none!important}
