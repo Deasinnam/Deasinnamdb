@@ -2266,6 +2266,56 @@ header.top nav a.nav-comm::after { opacity: .85; }
         </ul>
         <div class="amp-cta"><span class="amp-soon">11월 22일(일) 오후 4시 출시 · 이곳에 내려받기가 생깁니다</span></div>
         <p class="ap-nodist"><b>재배포 금지</b> · 대신남 스피드미터 앱 파일(APK)을 다른 사이트·카페·커뮤니티·메신저 등에 다시 올리거나 나눠 주는 것은 허용하지 않습니다. 알려 주실 때는 이 페이지 주소(deolnureum.com/speedometer)를 공유해 주세요.</p>
+        <div class="ap-beta" id="spdBeta">
+          <h2><span class="ap-beta-tag">BETA</span> 대신남 스피드미터 2.00 베타</h2>
+          <ul>
+            <li><b>차량 화면 맞춤</b> — 카니발 오토캐스트·기아 EV3처럼 낮고 넓은 차량 화면에서 위아래가 잘리지 않게 자동으로 맞춤, 설정에서 크기·가장자리 여백 조절</li>
+            <li><b>택시 미터기</b> — 차량 화면에서 미터기를 크게, 아주 넓은 화면은 미터기 옆에 간판</li>
+            <li><b>음악</b> — 낮은 화면에서 앨범 그림이 재생 줄을 가리던 문제 고침</li>
+            <li><b>시외 할증</b> — 서울 밖으로 나가면 20% 할증이 저절로 붙고 돌아오면 꺼짐</li>
+          </ul>
+          <p class="ap-beta-note">시험 중인 버전이라 오류가 있을 수 있어요. 비밀번호를 아는 분만 내려받을 수 있습니다.</p>
+          <form class="ap-beta-form" autocomplete="off">
+            <input type="password" inputmode="numeric" class="ap-beta-pw" placeholder="비밀번호" aria-label="베타 비밀번호" required>
+            <button type="submit" class="amp-btn ap-beta-go">베타 내려받기</button>
+          </form>
+          <p class="ap-beta-msg" role="status" aria-live="polite"></p>
+        </div>
+        <style>
+          .ap-beta{margin:18px 0;padding:18px 20px;border-radius:16px;border:1px solid #f4c24d66;background:linear-gradient(160deg,#2a2210,#15120a);color:#f3ead2}
+          .ap-beta h2{margin:0 0 10px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+          .ap-beta-tag{font-size:.72rem;letter-spacing:.08em;padding:3px 8px;border-radius:999px;background:#f4c24d;color:#1a1406;font-weight:800}
+          .ap-beta ul{margin:0 0 10px;padding-left:1.1em;line-height:1.6;font-size:.95rem}
+          .ap-beta-note{margin:0 0 12px;font-size:.88rem;opacity:.8}
+          .ap-beta-form{display:flex;gap:8px;flex-wrap:wrap}
+          .ap-beta-pw{flex:1 1 140px;min-width:0;max-width:220px;padding:10px 14px;border-radius:10px;border:1px solid #f4c24d88;background:#0d0b06;color:#fff;font-size:1rem;letter-spacing:.2em}
+          .ap-beta-msg{margin:10px 0 0;font-size:.9rem;min-height:1.2em}
+          .ap-beta-msg.err{color:#ff8a7a}.ap-beta-msg.ok{color:#9be59b}
+        </style>
+        <script>
+        /* 2.00 베타: 앱 파일은 비밀번호로 암호화해 둠(PBKDF2-SHA256 + AES-GCM). 비밀번호는 사이트 어디에도 저장하지 않음 — 맞으면 브라우저 안에서 풀어 내려받음 */
+        (function(){
+          var box=document.getElementById('spdBeta');if(!box)return;
+          var f=box.querySelector('form'),pw=box.querySelector('.ap-beta-pw'),bt=box.querySelector('.ap-beta-go'),msg=box.querySelector('.ap-beta-msg'),buf=null;
+          function say(t,c){msg.textContent=t;msg.className='ap-beta-msg'+(c?' '+c:'')}
+          f.addEventListener('submit',async function(e){
+            e.preventDefault();if(!window.crypto||!crypto.subtle){say('이 브라우저에서는 내려받을 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로 열어 주세요.','err');return}
+            bt.disabled=true;
+            try{
+              if(!buf){say('파일을 받는 중…');var r=await fetch('/beta/speedometer-2.00-beta.bin',{cache:'no-store'});if(!r.ok)throw new Error('net');buf=new Uint8Array(await r.arrayBuffer())}
+              say('확인하는 중…');
+              var it=new DataView(buf.buffer,4,4).getUint32(0),salt=buf.slice(8,24),iv=buf.slice(24,36),ct=buf.subarray(36);
+              var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.value.trim()),'PBKDF2',false,['deriveKey']);
+              var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+              var plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode('daesinnam-speedometer-beta')},key,ct)}catch(x){say('비밀번호가 맞지 않아요.','err');pw.select();return}
+              var url=URL.createObjectURL(new Blob([plain],{type:'application/vnd.android.package-archive'})),a=document.createElement('a');
+              a.href=url;a.download='DaesinnamSpeedometer-2.00-beta.apk';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);
+              say('내려받기를 시작했어요. 설치 방법은 아래 ‘처음 설치하시나요?’를 봐 주세요.','ok');
+            }catch(x){say('파일을 받지 못했어요. 잠시 뒤 다시 해 주세요.','err')}
+            finally{bt.disabled=false}
+          });
+        })();
+        </script>
         <div class="ap-recruit">
           <h2>테스트 선발 요원 14명 모집</h2>
           <ul>
