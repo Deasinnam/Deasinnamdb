@@ -482,6 +482,25 @@ footer b { color: var(--ink); font-family: var(--font-display); }
 @media(max-width:800px){ .spx-credits { grid-template-columns:1fr; } .spx-credits dt,.spx-credits dd { font-size:14px; } }
 .spx-k { margin: 0 0 8px; font: 700 12px/1 var(--font-mono, monospace); letter-spacing: .3em; color: #7dd3c7; }
 .spx h2 { margin: 0 0 24px; font-size: clamp(24px, 3.4vw, 36px); font-weight: 900; color: #fff4e4; }
+
+.spx411{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:clamp(22px,4vw,60px);word-break:keep-all}
+.spx411 .spx-vid video{aspect-ratio:10/9}
+.spx411 .spx-k{letter-spacing:.16em;line-height:1.5}
+.spx411 h2{line-height:1.25;margin:12px 0 22px}
+.spx411 dl{margin:0}
+.spx411 dt{color:#fff4e4;font-weight:750;font-size:18px;margin:18px 0 6px}
+.spx411 dt span{color:#7dd3c7;font:600 13px monospace;margin-right:12px}
+.spx411 dd,.spx411-pics figcaption{margin:0;color:#c6c3bd;font-size:16px;line-height:1.7}
+.spx411 .spx-cap{font-size:14px;color:#a1b4b6;margin-top:10px}
+.spx411-pics{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,32px);margin-top:46px}
+.spx411-pics figure,.spx411 figure{margin:0;min-width:0}
+.spx411-pics a{display:block;overflow:hidden;border:1px solid #2d3d43;border-radius:14px;background:#10181d}
+.spx411-pics a:hover{border-color:#7dd3c7}
+.spx411-pics img{width:100%;height:auto;display:block}
+.spx411-pics b{display:block;color:#fff4e4;font-size:19px;margin:14px 0 4px}
+.spx411-pics b span{float:right;color:#7dd3c7;font-size:13px;line-height:2.5}
+@media(max-width:850px){.spx411{grid-template-columns:1fr}.spx411 figure{grid-row:2}.spx411-pics{margin-top:28px}}
+@media(max-width:620px){.spx411-pics{grid-template-columns:1fr;gap:28px}.spx411 .spx-k{font-size:11px}}
 .spx-vid { border-radius: 18px; overflow: hidden; border: 1px solid #2a2f36; box-shadow: 0 40px 90px -40px #000, 0 0 120px -50px rgba(255,176,103,.45); background: #000; }
 .spx-vid video { display: block; width: 100%; aspect-ratio: 16 / 10; }
 .spx-cap { margin: 18px 0 0; max-width: 760px; color: #b9b2a6; line-height: 1.7; }
@@ -2016,8 +2035,8 @@ header.top nav a.nav-comm::after { opacity: .85; }
         </div>
         <ul class="al">
         <li class="al-row" data-app="app-starprotector">
-          <a class="al-thumb" href="#app-starprotector" tabindex="-1" aria-hidden="true"><img src="media/starp-base.jpg" alt="" loading="lazy"></a>
-          <div class="al-info"><small><span class="hm-newver">4.0.1 공개</span> 실시간 전략 게임</small><b><a href="#app-starprotector"><img class="al-ic" src="media/icons/starp.png" alt="" width="28" height="28">STAR PROTECTOR</a></b><span>갤럭시 DeX에 맞춘 실시간 전략 시뮬레이션. 키보드 · 마우스 지휘, Wi-Fi 대전</span><em>안드로이드 · 갤럭시 DeX(키보드 · 마우스) 최적화</em></div>
+          <a class="al-thumb" href="#app-starprotector" tabindex="-1" aria-hidden="true"><img src="media/sp411-base.webp" alt="" loading="lazy"></a>
+          <div class="al-info"><small><span class="hm-newver">4.0.1 공개</span> 실시간 전략 게임</small><b><a href="#app-starprotector"><img class="al-ic" src="media/icons/starp.png" alt="" width="28" height="28">STAR PROTECTOR</a></b><span>갤럭시 DeX 실시간 전략 게임 · 4.1.1 지휘 화면과 실제 플레이 영상 미리보기</span><em>안드로이드 · 갤럭시 DeX(키보드 · 마우스) 최적화</em></div>
           <div class="al-act"><span class="al-dl"></span><a class="al-more" href="#app-starprotector">자세히 보기</a></div>
         </li>
         <li class="al-row" data-app="app-exe">
@@ -2991,21 +3010,38 @@ header.top nav a.nav-comm::after { opacity: .85; }
       <div class="spx-hero-in">
         <p class="spx-eye">KEPLER · 19 &nbsp;/&nbsp; 덜누름 오리지널 · 3D 실시간 전략</p>
         <h1 id="ap-starprotector-t"><span>STAR</span> PROTECTOR</h1>
-        <p class="spx-lead">좁은 입구를 지킬까, 하늘로 우회할까?</p>
+        <p class="spx-lead">기지를 지킬까, 적의 본진으로 우회할까?</p>
         <p class="spx-sub">갤럭시 DeX에 맞춰 만든 안드로이드 실시간 전략 시뮬레이션. 키보드와 마우스로 일꾼을 부리고, 기지를 세우고, 부대를 지휘하세요.</p>
-        <div class="amp-cta"><a class="amp-btn" href="/starprotector/?download=4.0.1">내려받기 <small>APK</small></a><span class="dl-count" aria-live="polite"></span></div>
+        <div class="amp-cta"><a class="amp-btn" href="/starprotector/?download=4.0.1">4.0.1 내려받기 <small>APK</small></a><span class="dl-count" aria-live="polite"></span></div>
         <ul class="spx-meta"><li>4.0.1 · 2026.12.19</li><li>Android 8 이상</li><li>무료 APK · 48.4 MB</li><li>갤럭시 DeX · 키보드 + 마우스</li></ul>
       </div>
     </div>
 
     <div class="spx-wrap">
-      <p class="spx-warn" role="note"><b>4.0 사용자는 확인해 주세요</b>4.0.1은 별도 앱으로 설치됩니다. 기존 진행 기록이 자동으로 옮겨지지 않으니 이전 앱을 먼저 삭제하지 마세요.</p>
+      <p class="spx-warn" role="note"><b>현재 배포 버전은 4.0.1입니다</b>아래 영상과 이미지는 4.1.1의 새 지휘 화면입니다. 4.0 사용자는 4.0.1을 별도 앱으로 설치하게 되며 진행 기록은 자동으로 옮겨지지 않습니다.</p>
 
-      <div class="spx-block">
-        <p class="spx-k">GAMEPLAY</p>
-        <h2>실제 게임 화면</h2>
-        <div class="spx-vid"><video controls muted playsinline preload="none" src="media/starp-play.mp4" poster="media/starp-play.jpg" aria-label="STAR PROTECTOR 실제 플레이 영상: 일꾼으로 자원을 모으고 기지를 넓혀 부대를 지휘하는 장면"></video></div>
-        <p class="spx-cap">일꾼을 보내 광물과 가스를 모으고 첫 기지를 세우세요. 길목을 지키며 시간을 벌지, 그 자원으로 비행 부대를 뽑아 적의 본진을 노릴지는 지휘관의 몫입니다.</p>
+      <div class="spx-block spx411" role="region" aria-labelledby="sp411-title">
+        <figure>
+          <div class="spx-vid"><video controls muted playsinline preload="none" width="1000" style="max-width:100%;height:auto" poster="media/sp411-battle.webp" src="media/sp411-play.mp4" aria-label="인류 연합군의 기지 건설과 교전, 4.1.1 실제 플레이"><a href="media/sp411-play.mp4">실제 플레이 영상 열기</a></video></div>
+          <figcaption class="spx-cap">인류 연합군 실제 플레이 · 25초 · 무음</figcaption>
+        </figure>
+        <div><p class="spx-k">4.1.1 미리보기　/　GAMEPLAY</p>
+          <h2 id="sp411-title">전장을 보면서<br>부대에 명령을 내리세요</h2>
+          <dl>
+            <dt><span>01</span>왼쪽에서 전황 확인</dt>
+            <dd>미니맵 옆에서 선택한 유닛의 초상화와 체력을 확인하세요. 카메라 회전과 확대·축소 버튼은 초상화 위에 모았습니다.</dd>
+            <dt><span>02</span>오른쪽에서 명령 선택</dt>
+            <dd>일꾼을 고르면 건설할 시설이, 전투 유닛을 고르면 공격 이동과 위치 사수 명령이 나타납니다. 버튼 위에 마우스를 올리면 사용법을 볼 수 있어요.</dd>
+            <dt><span>03</span>명령에 반응하는 눈빛</dt>
+            <dd>인류 연합군의 초상화는 얼굴과 어깨를 고정한 채 눈을 깜빡이고 시선을 옮깁니다. 공격 명령을 내리면 잠시 눈을 가늘게 뜹니다.</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="spx411-pics">
+        <figure><a href="media/sp411-base.webp" target="_blank" rel="noopener" aria-label="착륙 기지 선택 화면을 새 탭에서 크게 보기"><img src="media/sp411-base.webp" width="1200" height="1080" alt="푸른 광물 옆 착륙 기지를 선택해 왼쪽에 기지 내구도, 오른쪽에 채굴 기사와 집결지 버튼이 표시된 화면" loading="lazy"></a>
+          <figcaption><b>착륙 기지를 선택하면 <span>크게 보기 ↗</span></b>채굴 기사를 생산하고 새 일꾼이 모일 집결지를 지정할 수 있어요.</figcaption></figure>
+        <figure><a href="media/sp411-build.webp" target="_blank" rel="noopener" aria-label="채굴 기사 건설 메뉴를 새 탭에서 크게 보기"><img src="media/sp411-build.webp" width="1200" height="1080" alt="채굴 기사를 선택한 상태에서 오른쪽 아래에 두 줄로 펼쳐진 건설과 수리 명령" loading="lazy"></a>
+          <figcaption><b>채굴 기사를 선택하면 <span>크게 보기 ↗</span></b>주거 모듈이나 방호 벙커를 고른 뒤 전장에서 건설할 위치를 찍으세요.</figcaption></figure>
       </div>
 
       <div class="spx-block">
@@ -3019,7 +3055,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
       </div>
 
       <div class="spx-block spx-split">
-        <div class="spx-shot"><img src="media/starp-base.jpg" alt="본진 둘레의 푸른 수정 자원과 자원을 캐는 주황색 일꾼들, 아래쪽 미니맵 · 지휘관 얼굴 · 명령 단추" width="1600" height="1000" loading="lazy"></div>
+        <div class="spx-shot"><img src="media/sp411-battle.webp" alt="인류 연합군 기지 오른쪽에서 벌어지는 교전과 생산 시설 명령 화면" width="1200" height="1080" loading="lazy"></div>
         <div>
           <p class="spx-k">MODES</p>
           <h2>혼자서도, 친구와도</h2>
