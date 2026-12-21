@@ -2157,13 +2157,13 @@ header.top nav a.nav-comm::after { opacity: .85; }
         </ul>
         <div class="amp-cta"><span class="amp-soon">개발 중 · 공개되면 이곳에 내려받기가 생깁니다</span></div>
         <div class="ap-beta" id="ampBeta">
-          <h2><span class="ap-beta-tag">BETA</span> 대신남 AMP 2.02 베타 테스터</h2>
+          <h2><span class="ap-beta-tag">BETA</span> 대신남 AMP 2.03 베타 테스터</h2>
           <ul>
             <li><b>외부 음악 연동</b> — 멜론 · 지니 · FLO · 벅스 · VIBE · YouTube Music · Spotify로 듣는 곡도 곡 정보 · 재생 조작 · EQ</li>
             <li><b>쉬운 설정</b> — 설정 맨 위 빠른 설정(스킨 · 화면 배치 · 화면 크기 · 외부 음악 연결), 나머지는 접어 둠</li>
-            <li><b>새 스킨</b> — 전축(호두나무 · 호박색 표시창), 차량 오디오(피아노 블랙 · 빨강 표시창)</li>
+            <li><b>새 스킨 7종</b> — 전축, 차량 오디오, 실버 하이파이, 픽셀 그린, 레트로 액정, 크롬 블루, 클래식 다크</li>
             <li><b>차량 화면 자동 맞춤</b> — 가로로 넓은 차량 화면이면 플레이어와 NOW PLAYING을 나란히, 낮은 화면은 크기를 자동으로 줄임</li>
-            <li>인터넷 라디오는 빠졌어요</li>
+            <li><b>라디오</b> — 인터넷 라디오도 그대로 들을 수 있어요</li>
           </ul>
           <p class="ap-beta-note">베타 테스터용 시험 버전이라 오류가 있을 수 있어요. 비밀번호를 아는 분만 내려받을 수 있습니다. 대신남원 · 스피드미터와 따로 설치돼요.</p>
           <form class="ap-beta-form" autocomplete="off">
@@ -2184,7 +2184,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
           #ampBeta .ap-beta-msg.err{color:#ff8a7a}#ampBeta .ap-beta-msg.ok{color:#9be59b}
         </style>
         <script>
-        /* 대신남 AMP 2.02 베타: 앱 파일은 비밀번호로 암호화(PBKDF2-SHA256 + AES-GCM, 스피드미터 베타와 같은 방식). 비밀번호는 사이트 어디에도 저장하지 않음 */
+        /* 대신남 AMP 베타(2.03): 앱 파일은 비밀번호로 암호화(PBKDF2-SHA256 + AES-GCM, 스피드미터 베타와 같은 방식). 비밀번호는 사이트 어디에도 저장하지 않음 */
         (function(){
           var box=document.getElementById('ampBeta');if(!box)return;
           var f=box.querySelector('form'),pw=box.querySelector('.ap-beta-pw'),bt=box.querySelector('.ap-beta-go'),msg=box.querySelector('.ap-beta-msg'),buf=null;
@@ -2200,7 +2200,7 @@ header.top nav a.nav-comm::after { opacity: .85; }
               var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
               var plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode('daesinnam-amp-beta')},key,ct)}catch(x){say('비밀번호가 맞지 않아요.','err');pw.select();return}
               var url=URL.createObjectURL(new Blob([plain],{type:'application/vnd.android.package-archive'})),a=document.createElement('a');
-              a.href=url;a.download='DaesinnamAMP-2.02-beta.apk';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);
+              a.href=url;a.download='DaesinnamAMP-2.03-beta.apk';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);
               say('내려받기를 시작했어요. 설치 방법은 아래 ‘처음 설치하시나요?’를 봐 주세요.','ok');
             }catch(x){say('파일을 받지 못했어요. 잠시 뒤 다시 해 주세요.','err')}
             finally{bt.disabled=false}
