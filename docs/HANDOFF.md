@@ -2,7 +2,7 @@
 
 > **새 대화에서는 이 문서를 먼저 읽고 이어서 작업합니다.** 작업을 하나 끝낼 때마다 이 문서를 고쳐서(맨 아래 "작업 기록"에 한 줄 + 바뀐 부분) 같이 커밋합니다.
 
-마지막 갱신: **2026-12-21 · v2.02 (versionCode 136)**
+마지막 갱신: **2026-12-21 · v2.03 (versionCode 137)**
 
 ---
 
@@ -11,7 +11,7 @@
 | 항목 | 내용 |
 |---|---|
 | 저장소 | `Deasinnam/Deasinnamdb` (**공개**), 브랜치 **`daesinnam-one-v1`** |
-| 최신 버전 | **2.02** (versionCode 136, versionName `2.02-one`) — 공개는 아직 1.98(1.99~2.02 초안, 사이트 베타) |
+| 최신 버전 | **2.03** (versionCode 137, versionName `2.03-one`) — 공개는 아직 1.98(1.99~2.02 초안, 사이트 베타) |
 | 릴리스 태그 | `one-v1` (CI가 매번 지우고 다시 올림) |
 | 빌드 | GitHub Actions `.github/workflows/build-apk.yml` → 화면 테스트(Playwright) → 서명(키는 GitHub Secrets, 저장소에 없음) → 릴리스 `one-v1` |
 | 웹 미리보기 | 아티팩트 "대신남 원 Ver1" — https://claude.ai/artifact/VmcAkcQKBRp8ZsXLA3hZDx |
@@ -34,7 +34,7 @@
 | `DaesinnamFold8*.apk` | 대신남원 폴드8 | com.daesinnam.one.v1.fold8 | 〃 |
 | `DaesinnamOne.apk` | 대신남 원 | com.daesinnam.oneapp | 자동차 모드·에어라인 |
 | `DaesinnamSpecial.apk` | 에어포스원(대신남 원 스페셜) | com.daesinnam.specialapp | 자동차 모드·에어라인 + 지브리풍 PFD |
-| `DaesinnamAMP.apk` | 대신남 AMP | com.daesinnam.ampapp | 오디오 스킨 9종(블루~우드 하이파이 + 전축·차량 오디오, 2.02) · 라디오 없음 |
+| `DaesinnamAMP.apk` | 대신남 AMP | com.daesinnam.ampapp | 오디오 스킨 14종(블루~우드 하이파이 + 전축·차량 오디오 2.02 + 실버 하이파이·픽셀 그린·레트로 액정·크롬 블루·클래식 다크 2.03) · 라디오 있음(2.02에 뺐다가 2.03에 되살림) |
 | `DaesinnamDist-Test.apk` | 대신남 배포용 테스트 | com.daesinnam.dist.test | 전부(PUB 제한) |
 | `DaesinnamOne-AndroidTest.apk/.aab` | 대신남 원 안드로이드 테스트용 | com.daesinnam.one.androidtest | 전부(PLAY 제한) |
 | `DaesinnamSpeedometer.apk` (릴리스 `speedometer-v<버전>` 초안 → 예약 공개, 풀버전만) | **출시판 대신남 스피드미터**(1.86~, flavor airdist, 라디오 없음·에어라인 스킨만) | com.daesinnam.speedometer |
@@ -80,7 +80,7 @@
   - `BUILD` = 네이티브 `NB.buildKind()`(= `BuildConfig.FLAVOR_device`) 또는 테스트용 `window.__build`.
   - `PUB`(comm·play), `PLAY`(play), `NATIVE_KIND`, **`APP`** = `amp` / `one`(one·special·std·fold8 네이티브) / `all`(웹 미리보기·테스트·시험판).
   - `document.documentElement.dataset.app` → CSS `:root[data-app="amp"]`로 AMP에서 차량 기능 숨김.
-  - 스킨 제한: `AUDIO_SKINS`(blue·amber·base·neon·ice·red·wood·phono·caraudio) / `ONE_SKINS`(carnival·carnival7) / `RETIRED`(carnival5·4·6·tablet·tablet2, 테스트는 `window.__allSkins=true`).
+  - 스킨 제한: `AUDIO_SKINS`(blue·amber·base·neon·ice·red·wood·phono·caraudio·silver·pixel·lcdgray·chrome·classicdark) / `ONE_SKINS`(carnival·carnival7) / `RETIRED`(carnival5·4·6·tablet·tablet2, 테스트는 `window.__allSkins=true`).
 - **flavor**: device(std·fold8·comm·play·amp·one·special) × edition(lite·full). 앱 이름은 `app/src/<flavor>/res/values/strings.xml`, AMP 아이콘은 `app/src/amp/res/`.
 - **네이티브**(`app/src/main/java/com/daesinnam/amp/`): MainActivity(브리지 `AndroidBridge`, 뒤로가기 `window.__back`), AmpPlayerService(Media3), ExternalEq(외부 앱 EQ — 꺼짐/평탄이면 효과 없음, 세션 0은 선택), GpsTracker 등.
 - **스페셜 풍경**(`app/src/main/assets/pfd-special.js`, 1.62): `data-build=special`(미리보기는 주소 `?special`)일 때만 켜짐. `pfd-flight.js`가 연 자리 `AmpFlight.ext`(`horizon`·`river`·`afterCountry`)와 `scene.drawSky/drawGround`를 덧씌움. 해 위치는 `solar()`(날짜·시각·`dna_wxLoc`, 없으면 서울) → `mood()`가 낮/노을/푸른 시간/밤 색을 섞음(키가 바뀔 때만 하늘·구름 색 다시 입힘, 구름은 해 좌우 두 벌 캐시). 자동 낮·밤은 `window.AmpAutoNight`(해 높이 < −5°)를 `pfd-amp.js` `applyTheme`이 씀. 밤 땅은 `nightGround()`가 장면 앞단에 먼저 깜. 시험·미리보기 시각: `window.__spTime`(ms)·`__spHour`, 방향 고정 `window.__spHdg`, 해 위치 계산 `AmpSpecial.solarAt(ms)`. 디버그로 층 끄기: `window.__spOff={glow,cirrus,bank}`.
@@ -92,7 +92,7 @@
 
 ## 5. 현재 동작 요약 (최근 주요 기능)
 
-- **대신남 AMP 정리(2.02)**: `web/src/99-zz-amp.js` `AmpLite`(APP==='amp'만). ① 라디오 없음 — `99-zz-dist`의 `noRadio`가 `APP==='amp'`에서도 참(택시 미터기는 DISTF만 보므로 안 생김), CSS로 `#radioBtn·#wRadio·#bSwap` 숨김, NOW PLAYING 빈 화면의 라디오 버튼은 '외부 음악'. ② 외부 음악 — `#srcSeg` 늘 보임(외부 앱 연결이 없는 웹에선 누르면 안내만), 글자 '외부 음악', `#wExt .launch`를 `APPS` 7개(멜론 com.iloen.melon·지니 com.ktmusic.geniemusic·FLO skplanet.musicmate·벅스 com.neowiz.android.bugs·VIBE com.naver.vibe·YouTube Music·Spotify, 상표 그림 없이 색 점+이름)로, `#xinPick`도 7개, `AmpExt.NAME`에 추가. 매니페스트 `<queries>`에 국내 앱 5개(없으면 열기 대신 스토어로 감), `ExternalEq.friendly` 이름. 곡 정보·조작은 원래대로 MediaListener(모든 앱). ③ 빠른 설정 — 설정 맨 위 `#secQuick`(스킨 칩·화면 배치 칩·화면 크기 칩(`#sCarFit` 값)·외부 음악 연결 상태+버튼(`#xNotif` 누름)), 나머지 설정은 `details#setMore`(자세한 설정)로 옮겨 접음. ④ 차량 화면 배치 — `#layout`에 '차량 화면'(값 `car`), 자동이면 폭≥700·가로≥세로×1.4·높이≤900일 때 `:root[data-ampcar="2"|"3"]`(가로≥세로×2.05·폭≥1050이면 3칸: 플레이어|NOW PLAYING|EQ, 아니면 플레이어|NOW PLAYING), 첫 줄 높이 `--acH`=화면 높이−머리줄(`--acHdr`, ResizeObserver). 낮은 화면(800×480 등) 배율은 2.00 `CarFit` 그대로. ⑤ 새 스킨 `phono`(전축: 호두나무·금빛 테·호박색 표시창, 빈 앨범 자리는 LP판) · `caraudio`(차량 오디오: 피아노 블랙·크롬·빨강 세그먼트). 테스트 52 추가, 26·28 스킨 목록.
+- **대신남 AMP 정리(2.02)**: `web/src/99-zz-amp.js` `AmpLite`(APP==='amp'만). ① 라디오 — 2.02에 뺐다가 2.03에 사용자 요청으로 되살림(`99-zz-dist` noRadio는 다시 DISTF만, AMP 숨김 CSS 지움). 라디오 창 막대의 🚕(택시 미터기 바꾸기)는 AMP에서 `.rd-taxi` 숨김. 차량 화면 배치 칸 이름에 `radio` 추가(2칸: 플레이어 아래 줄 왼쪽, 3칸: 둘째 줄 왼쪽). ② 외부 음악 — `#srcSeg` 늘 보임(외부 앱 연결이 없는 웹에선 누르면 안내만), 글자 '외부 음악', `#wExt .launch`를 `APPS` 7개(멜론 com.iloen.melon·지니 com.ktmusic.geniemusic·FLO skplanet.musicmate·벅스 com.neowiz.android.bugs·VIBE com.naver.vibe·YouTube Music·Spotify, 상표 그림 없이 색 점+이름)로, `#xinPick`도 7개, `AmpExt.NAME`에 추가. 매니페스트 `<queries>`에 국내 앱 5개(없으면 열기 대신 스토어로 감), `ExternalEq.friendly` 이름. 곡 정보·조작은 원래대로 MediaListener(모든 앱). ③ 빠른 설정 — 설정 맨 위 `#secQuick`(스킨 칩·화면 배치 칩·화면 크기 칩(`#sCarFit` 값)·외부 음악 연결 상태+버튼(`#xNotif` 누름)), 나머지 설정은 `details#setMore`(자세한 설정)로 옮겨 접음. ④ 차량 화면 배치 — `#layout`에 '차량 화면'(값 `car`), 자동이면 폭≥700·가로≥세로×1.4·높이≤900일 때 `:root[data-ampcar="2"|"3"]`(가로≥세로×2.05·폭≥1050이면 3칸: 플레이어|NOW PLAYING|EQ, 아니면 플레이어|NOW PLAYING), 첫 줄 높이 `--acH`=화면 높이−머리줄(`--acHdr`, ResizeObserver). 낮은 화면(800×480 등) 배율은 2.00 `CarFit` 그대로. ⑤ 새 스킨 `phono`(전축: 호두나무·금빛 테·호박색 표시창, 빈 앨범 자리는 LP판) · `caraudio`(차량 오디오: 피아노 블랙·크롬·빨강 세그먼트). 테스트 52 추가, 26·28 스킨 목록.
 
 - **차량 화면 맞춤(2.00)**: `98-carfit.js` `CarFit` — 설정 '차량 화면 맞춤'(`#sCarFit`, store `carFit`: auto·1·carnival·ev3·0.9~0.6). 배율은 viewport meta(`width=W/s, initial-scale=s, min=max=s`)로 바꿈(네이티브 `setUseWideViewPort(true)` 필요, 기본 meta일 땐 예전과 같음). 자동 = CSS 높이 < 560 · 가로 > 세로×1.25 · 밀도 < 2.2(차량 박스)일 때만 높이 600이 들어오게(800×480 → 1000×600). 가장자리 여백(`#sCarIns`, store `carIns`, 네이티브 `setCarInsets("위,아래,왼,오")` dp → 웹뷰를 감싼 FrameLayout 안에서 margin, prefs `carIns`). `NB.screenInfo()`로 설정에 화면 정보 표시.
 - **택시 미터기 차량 화면(2.00)**: 창 맨 아래 레일이 미터기 위로 끼던 것 수정(tx-body를 `.grip` 앞에). 넓고 낮은 칸은 미터기 먼저 크게(폭 74% 미만이면 간판 빼고 다시 맞춤). 아주 넓은 칸(가로 > 높이×3, EV3)은 `data-tx88="side"` — 미터기 | 간판 나란히(그리드), s88 간판은 4:1.
@@ -134,6 +134,7 @@
 
 ## 7. 작업 기록 (최근이 위)
 
+- 2026-12-21 · 2.03 — 사용자: 2000년대 MP3 플레이어 스킨 그림 7장과 '이미지와 같은 스킨 추가'. 상표·로고·캐릭터·특정 제품 디자인은 베끼지 않고 분위기만 따서 새 스킨 5종: `silver`(헤어라인 알루미늄·검정 표시창 호박색·파란 띠, 밝은 판이라 --text 어두움) `pixel`(청록 판·민트 표시창·주황 금빛 둥근 단추·점 무늬) `lcdgray`(회색 플라스틱·올리브 액정·남색, 제목 글자 어둡게 따로 지정) `chrome`(은색 둥근 테·파란 유리 표시창) `classicdark`(남회색·초록 글자·금빛). CSS는 app.css 끝 '2.03 새 오디오 스킨 5종'. 사용자: AMP에 라디오 기능도 추가. 라디오 되살림(위 5절 ①). 사이트 AMP 베타 파일·문구를 2.03으로 다시 암호화.
 - 2026-12-21 · AMP 2.02 베타 사이트 — 사용자: 베타 테스터가 비밀번호를 넣어야 받게. gh-pages `src/index.html` `#app-amp`의 `amp-cta` 바로 아래 `#ampBeta`(스피드미터 `#spdBeta`와 같은 방식·같은 형식, AAD `daesinnam-amp-beta`, 받는 이름 `DaesinnamAMP-2.02-beta.apk`) + `beta/amp-beta.bin`(2.02 AMP APK, PBKDF2 150만 회). 비밀번호는 저장소에 없음(사용자가 앎, 숫자 4자리라 파일을 가져가 무차별 대입하면 풀릴 수 있음 — 사용자에게 알림). 새 AMP 베타는 같은 방식으로 다시 암호화해 파일과 버전 글자만 바꾸면 됨. 로컬에서 틀린 비밀번호 거절·맞는 비밀번호로 원본과 같은 크기 내려받기 확인.
 - 2026-12-21 · 2.02 — 사용자: 대신남 AMP 라디오 빼고 외부 음악 연동, 쉬운 설정·직관적 사용, 스킨 전축·차량 오디오 추가, 차량 해상도에 맞게 자동 크기. (위 5절 '대신남 AMP 정리'.) 좁은 화면에서 권한 줄 글자가 세로로 한 글자씩 보이던 것(모든 앱) 줄바꿈 허용으로 고침. 이 컨테이너엔 Leaflet을 npm(leaflet@1.9.4)에서 받아 테스트(cdnjs는 막힘).
 - 2026-12-21 · 2.01 대신남 라이트 — 사용자: 차량 화면에서 스피드미터·라디오·음악(외부 연동만)만 쓰는 리소스 적은 라이트 버전. 새 flavor `carlite`(com.daesinnam.carlite, 앱 이름 '대신남 라이트', 아이콘은 스페셜 복사, 라디오 있음 → 개인용·재배포 금지), buildKind 'special', distFlags 'carlite', MediaListener ON. CI가 `DaesinnamLite.apk`(carliteFull)를 one-v1에 올림. `99-zz-lite.js`: 레일은 gps·radio·vis만(ckFocus 다른 곳은 gps로), setMode 항상 'ext'(내 음악 재생 뺌, #bEject 숨김), 택시 전환 숨김, 처음 한 번 절전 모드 on·풍경 품질 balanced. 3D 맵 처음 한 번 적용은 그대로.

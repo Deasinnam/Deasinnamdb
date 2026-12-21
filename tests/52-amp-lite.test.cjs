@@ -1,7 +1,7 @@
 const {run, assert} = require('./lib/harness.cjs');
 
-// 2.02 대신남 AMP: 라디오 없음 · 외부 음악(음악 앱 7개) · 빠른 설정 · 전축/차량 오디오 스킨 · 차량 화면 배치
-run('AMP: no radio, external music apps, quick settings, new skins, car layout', async ({context, origin, errors}) => {
+// 2.02 대신남 AMP(2.03 라디오 되살림): 라디오 · 외부 음악(음악 앱 7개) · 빠른 설정 · 전축/차량 오디오 스킨 · 차량 화면 배치
+run('AMP: radio, external music apps, quick settings, new skins, car layout', async ({context, origin, errors}) => {
   const p = await context.newPage();
   p.on('pageerror', e => errors.push('amp: ' + e.message));
   await p.addInitScript(() => { window.__build = 'amp'; window.__opened = [];
@@ -9,10 +9,10 @@ run('AMP: no radio, external music apps, quick settings, new skins, car layout',
     if (!sessionStorage.getItem('al')) { sessionStorage.setItem('al', '1'); localStorage.clear(); localStorage.setItem('dna_lastSrc', JSON.stringify('radio')); } });
   await p.setViewportSize({width: 412, height: 915});
   await p.goto(origin); await p.waitForTimeout(900);
-  // 라디오 없음
+  // 2.03 라디오 다시 있음(택시 미터기 바꾸기 단추는 없음)
   const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; }, s);
-  for (const s of ['#radioBtn', '#wRadio', '#bSwap']) assert.equal(await vis(s), false, s + ' hidden in AMP');
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('dna_lastSrc'))), 'local', 'radio source is not resumed');
+  for (const s of ['#radioBtn', '#wRadio']) assert.equal(await vis(s), true, s + ' shown in AMP');
+  assert.equal(await vis('.rd-taxi'), false, 'no taxi switch in AMP');
   // 외부 음악: 위 [내 음악 | 외부 음악], 앱 7개 바로가기, ⏏ 고르기도 7개
   assert.equal(await vis('#srcSeg'), true);
   assert.equal(await p.locator('#srcSeg [data-src="ext"]').textContent(), '외부 음악');
@@ -27,7 +27,7 @@ run('AMP: no radio, external music apps, quick settings, new skins, car layout',
   assert.equal(await vis('#secQuick'), true, 'quick settings');
   assert.equal(await p.evaluate(() => document.getElementById('setMore').open), false, 'details folded');
   assert.equal(await p.evaluate(() => !!document.querySelector('#setMore #secLook') && !!document.querySelector('#setMore #secExtSnd')), true, 'other sections moved into details');
-  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#aqSkin .pill')].map(b => b.dataset.v)), ['blue', 'amber', 'base', 'neon', 'ice', 'red', 'wood', 'phono', 'caraudio']);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#aqSkin .pill')].map(b => b.dataset.v)), ['blue', 'amber', 'base', 'neon', 'ice', 'red', 'wood', 'phono', 'caraudio', 'silver', 'pixel', 'lcdgray', 'chrome', 'classicdark']);
   await p.click('#aqSkin [data-v="phono"]'); await p.waitForTimeout(200);
   assert.equal(await p.evaluate(() => document.documentElement.dataset.skin), 'phono', '전축 skin');
   await p.click('#aqSkin [data-v="caraudio"]'); await p.waitForTimeout(200);

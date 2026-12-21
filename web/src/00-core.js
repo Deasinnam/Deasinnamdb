@@ -29,7 +29,7 @@ const PRESETS={
   'Treble Boost':[-2,-2,-1,0,1,3,6,8,9,9],
   'Live':[-3,0,3,4,4,4,3,2,2,2]
 };
-const SKINS=[['blue','대신남 블루'],['amber','클래식 앰버'],['base','베이스 그린'],['neon','네온 시티'],['ice','아이스 크롬'],['red','레드 라인'],['wood','우드 하이파이'],['phono','전축'],['caraudio','차량 오디오'],['carnival','대신남 자동차 모드'],['carnival5','대신남 자동차 모드 · 콕핏'],['carnival4','대신남 자동차 모드 · 콕핏 그레이'],['carnival6','대신남 자동차 모드 · 콕핏 스페셜'],['carnival7','대신남 에어라인'],['carnival8','대신남 3D 맵'],['tablet','대신남 태블릿 가로모드'],['tablet2','대신남 태블릿 가로모드 2']];
+const SKINS=[['blue','대신남 블루'],['amber','클래식 앰버'],['base','베이스 그린'],['neon','네온 시티'],['ice','아이스 크롬'],['red','레드 라인'],['wood','우드 하이파이'],['phono','전축'],['caraudio','차량 오디오'],['silver','실버 하이파이'],['pixel','픽셀 그린'],['lcdgray','레트로 액정'],['chrome','크롬 블루'],['classicdark','클래식 다크'],['carnival','대신남 자동차 모드'],['carnival5','대신남 자동차 모드 · 콕핏'],['carnival4','대신남 자동차 모드 · 콕핏 그레이'],['carnival6','대신남 자동차 모드 · 콕핏 스페셜'],['carnival7','대신남 에어라인'],['carnival8','대신남 3D 맵'],['tablet','대신남 태블릿 가로모드'],['tablet2','대신남 태블릿 가로모드 2']];
 const CAR_SKINS=['carnival8','carnival','carnival2','carnival3','carnival4','carnival5','carnival6','carnival7','drive','tablet','tablet2'];const isTab=()=>skin==='tablet'||skin==='tablet2';const isCk2=()=>skin==='carnival3'||skin==='carnival4'||skin==='carnival5'||skin==='carnival6'||skin==='carnival7';/* 원형 계기 색: 콕핏 스페셜 2는 황동 베젤·황동 나사·짙은 올리브 판 */
 const DIAL=()=>document.documentElement.hasAttribute('data-cp')?{pl:['#2f3424','#12150d'],bz:['#f3d99c','#9a7638','#2e2210'],sc:['#fbe7b5','#7a5a2c'],ink:'#efe6cf'}:{pl:['#3a4236','#151a14'],bz:['#6b7468','#22281f','#0b0e0a'],sc:['#d9dee3','#4c535b'],ink:'#e7e9df'};
 const isCks=()=>skin==='carnival6'||skin==='carnival7';const isCp=()=>skin==='carnival2'||isCk2();const isCk=()=>isCp()||isTab();const isCar=()=>CAR_SKINS.includes(skin);
@@ -42,7 +42,7 @@ const RETIRED=['carnival5','carnival4','carnival6','tablet','tablet2'],ALL_SKINS
 /* 1.55 앱 나누기: 대신남 AMP(build 'amp') = 오디오 스킨 7개만, 대신남 원(build 'one') = 자동차 모드·에어라인만. 기존 통합 앱은 그대로 */
 /* 1.86 배포판 플래그(네이티브 distFlags, 시험은 window.__dist): airline이면 스킨은 에어라인 하나 — 자동차 모드·3D 맵은 정식판에서 */
 const DISTF=(()=>{let s=window.__dist;if(s==null)try{s=NB&&NB.distFlags?String(NB.distFlags()):''}catch(e){s=''}return String(s||'')})();window.__distFlags=DISTF;
-const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood','phono','caraudio'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
+const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood','phono','caraudio','silver','pixel','lcdgray','chrome','classicdark'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
 const skinOk=k=>APP==='amp'?AUDIO_SKINS.includes(k):APP==='one'?ONE_SKINS.includes(k):(ALL_SKINS||!RETIRED.includes(k));
 const SKIN_DEF=APP==='amp'?'blue':'carnival7';
 if(APP==='one')store.set('ckFocus','gps'); /* 1.56: 대신남 원은 켤 때마다 스피드미터 화면(폴드7에서 가장 보기 편한 비율)으로 시작 */

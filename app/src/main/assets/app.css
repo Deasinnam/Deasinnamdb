@@ -3341,7 +3341,6 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 :root[data-lite] #ckRail button[hidden],:root[data-lite] .wbtn.rd-taxi,:root[data-lite] #bEject,:root[data-lite] .ckrail .ckr-sep{display:none!important}
 
 /* ===== 2.02 대신남 AMP: 라디오 없음 · 외부 음악 · 빠른 설정 · 차량 화면 배치 ===== */
-:root[data-app="amp"] :is(#radioBtn,#wRadio,#bSwap){display:none!important}
 :root[data-app="amp"] #xinPick{display:flex;flex-wrap:wrap;max-width:min(92vw,420px);gap:6px}
 :root[data-app="amp"] #xinPick[hidden]{display:none}
 :root[data-app="amp"] #wExt .launch.amp-apps{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
@@ -3377,8 +3376,8 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 :root[data-ampcar] header.top .brand .tag{display:none!important}
 :root[data-ampcar] header.top .tools{flex:1;min-width:0}
 :root[data-ampcar] .app.app{gap:var(--acGap)!important;padding-block:4px 16px!important;grid-template-rows:var(--acH)!important;grid-auto-rows:auto!important}
-:root[data-ampcar="2"] .app.app{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)!important;grid-template-areas:"main vis" "eq pl" "log log"!important}
-:root[data-ampcar="3"] .app.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.95fr)!important;grid-template-areas:"main vis eq" "pl pl pl" "log log log"!important}
+:root[data-ampcar="2"] .app.app{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)!important;grid-template-areas:"main vis" "radio eq" "pl pl" "log log"!important}
+:root[data-ampcar="3"] .app.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.95fr)!important;grid-template-areas:"main vis eq" "radio pl pl" "log log log"!important}
 :root[data-ampcar] .app>:is(#wMain,#wVis){height:var(--acH)!important;min-height:0!important;max-height:var(--acH)!important;display:flex;flex-direction:column;overflow:hidden}
 :root[data-ampcar="3"] .app>#wEq{height:var(--acH)!important;min-height:0!important;max-height:var(--acH)!important;display:flex;flex-direction:column;overflow:hidden}
 :root[data-ampcar] .app>:is(#wMain,#wVis,#wEq)>.body{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
@@ -3413,3 +3412,69 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 .perm li{flex-wrap:wrap}
 .perm li>div{flex:1 1 200px}
 .perm li>.permbtns{flex:0 1 auto;justify-content:flex-end}
+/* 2.03 대신남 AMP: 라디오는 되살리되 택시 미터기 바꾸기 단추는 숨김(음악 앱) */
+:root[data-app="amp"] .rd-taxi{display:none!important}
+
+/* ===== 2.03 새 오디오 스킨 5종(사용자가 보내 준 2000년대 MP3 플레이어 느낌, 상표·로고·캐릭터 없이 새로 그림) ===== */
+:root[data-skin="silver"]{ /* 실버 하이파이: 헤어라인 알루미늄 · 검정 표시창의 호박색 글자 · 파란 띠 */
+  --bg:#aeb3ba; --bg-glow:#e9edf2; --panel:#c9cdd3; --panel-2:#e4e7eb; --edge:#6d737c; --frame-hi:#ffffffcc; --frame-in:#8d939c;
+  --bar-a:#f4f6f8; --bar-b:#b9bec6; --bar-text:#1c2330; --groove:#8e959f;
+  --metal-a:#ffffff; --metal-b:#dde1e6; --metal-c:#9aa1ab; --metal-d:#c3c8cf; --metal-ink:#1c2330;
+  --hot-a:#5c8cff; --hot-b:#2a5fe0; --hot-c:#1a3c9a; --hot-ink:#ffffff;
+  --lcd:#07080a; --lcd-edge:#3a3f48; --lcd-text:#ffb04a; --lcd-text-2:#ffd9a0; --lcd-dim:#4a3418; --lcd-fg:#ffe7c4; --lcd-glow:#ffb04a66;
+  --led1:#ffb04a; --led2:#ff9a2a; --led3:#ff7a1a; --led4:#ff4a1a; --peak:#ffffff; --led-off:#ffb04a10; --grid:#14161a;
+  --text:#1c2330; --muted:#4f5865; --accent:#2a5fe0; --track:#9aa1ab; --logo-word:#1c2330; --logo-blue:#2a5fe0; --logo-tag:#4f5865; color-scheme:light;
+}
+:root[data-skin="pixel"]{ /* 픽셀 그린: 짙은 청록 판 · 민트 표시창 · 둥근 주황 금빛 단추 */
+  --bg:#0b2a26; --bg-glow:#1f5a50; --panel:#1d4a43; --panel-2:#256057; --edge:#06201c; --frame-hi:#7fe0c833; --frame-in:#2f7468;
+  --bar-a:#2a6a5f; --bar-b:#174239; --bar-text:#f2b44a; --groove:#0e3029;
+  --metal-a:#ffd58a; --metal-b:#f2b44a; --metal-c:#b97a1e; --metal-d:#d8952e; --metal-ink:#2a1600;
+  --hot-a:#ffe0a0; --hot-b:#ffbf50; --hot-c:#c47e16; --hot-ink:#2a1600;
+  --lcd:#2c8a7c; --lcd-edge:#123f37; --lcd-text:#bff7ea; --lcd-text-2:#e8fff9; --lcd-dim:#5fb0a2; --lcd-fg:#e8fff9; --lcd-glow:#bff7ea55;
+  --led1:#bff7ea; --led2:#8ff0dc; --led3:#ffd58a; --led4:#ffbf50; --peak:#ffffff; --led-off:#0b2a2622; --grid:#277a6e;
+  --text:#e8fff9; --muted:#8fc9bd; --accent:#f2b44a; --track:#0e3029; --logo-word:#f2b44a; --logo-blue:#8ff0dc; --logo-tag:#8fc9bd; color-scheme:dark;
+}
+:root[data-skin="lcdgray"]{ /* 레트로 액정: 따뜻한 회색 플라스틱 · 올리브 액정 · 남색 글자 */
+  --bg:#8f9098; --bg-glow:#d6d6d0; --panel:#c8c8c2; --panel-2:#dcdcd6; --edge:#6c6c70; --frame-hi:#ffffffb0; --frame-in:#a2a29c;
+  --bar-a:#e6e6e0; --bar-b:#bdbdb6; --bar-text:#25306a; --groove:#9a9a94;
+  --metal-a:#f2f2ec; --metal-b:#d6d6cf; --metal-c:#9e9e98; --metal-d:#bcbcb5; --metal-ink:#25306a;
+  --hot-a:#6c78c8; --hot-b:#3b48a0; --hot-c:#252f6e; --hot-ink:#ffffff;
+  --lcd:#a7b46a; --lcd-edge:#5a6236; --lcd-text:#1f2a10; --lcd-text-2:#2e3a18; --lcd-dim:#8a9658; --lcd-fg:#1f2a10; --lcd-glow:#00000000;
+  --led1:#3a4a1c; --led2:#2e3a14; --led3:#24300e; --led4:#151d06; --peak:#0e1404; --led-off:#00000012; --grid:#9aa760;
+  --text:#1f2540; --muted:#4e5368; --accent:#3b48a0; --track:#9e9e98; --logo-word:#25306a; --logo-blue:#3b48a0; --logo-tag:#4e5368; color-scheme:light;
+}
+:root[data-skin="chrome"]{ /* 크롬 블루: 반짝이는 은색 테 · 파란 유리 표시창 · 하늘색 글자 */
+  --bg:#4d5866; --bg-glow:#9fb6d0; --panel:#9aa4b0; --panel-2:#c6ced8; --edge:#3a434e; --frame-hi:#ffffffd0; --frame-in:#7f8a97;
+  --bar-a:#eef2f6; --bar-b:#a9b3bf; --bar-text:#16243a; --groove:#7f8a97;
+  --metal-a:#ffffff; --metal-b:#d9e0e8; --metal-c:#8b96a3; --metal-d:#b7c0cb; --metal-ink:#16243a;
+  --hot-a:#7ec4ff; --hot-b:#2f8cf0; --hot-c:#1556a8; --hot-ink:#ffffff;
+  --lcd:#0b3a78; --lcd-edge:#082a58; --lcd-text:#bfe4ff; --lcd-text-2:#ffffff; --lcd-dim:#3c6aa8; --lcd-fg:#e6f4ff; --lcd-glow:#7ec4ff88;
+  --led1:#bfe4ff; --led2:#7ec4ff; --led3:#4aa8ff; --led4:#ffffff; --peak:#ffffff; --led-off:#7ec4ff14; --grid:#0e4488;
+  --text:#16243a; --muted:#3c4a5e; --accent:#2f8cf0; --track:#8b96a3; --logo-word:#16243a; --logo-blue:#2f8cf0; --logo-tag:#3c4a5e; color-scheme:light;
+}
+:root[data-skin="classicdark"]{ /* 클래식 다크: 짙은 남회색 · 초록 글자 표시창 · 금빛 슬라이더 */
+  --bg:#1b1c2a; --bg-glow:#3a3c58; --panel:#2a2b3e; --panel-2:#35374e; --edge:#0e0e16; --frame-hi:#ffffff18; --frame-in:#4a4c66;
+  --bar-a:#4a4c66; --bar-b:#26283a; --bar-text:#d8d8e6; --groove:#5a5c78;
+  --metal-a:#5c5e78; --metal-b:#44465c; --metal-c:#2a2b3c; --metal-d:#383a4e; --metal-ink:#e8e8f2;
+  --hot-a:#ffe08a; --hot-b:#d9a930; --hot-c:#8e6a10; --hot-ink:#1a1400;
+  --lcd:#000000; --lcd-edge:#2a2b3e; --lcd-text:#3bd94a; --lcd-text-2:#c8ffcc; --lcd-dim:#17501c; --lcd-fg:#c8ffcc; --lcd-glow:#3bd94a55;
+  --led1:#3bd94a; --led2:#a8e830; --led3:#ffd030; --led4:#ff4a2a; --peak:#ffffff; --led-off:#3bd94a10; --grid:#0c1a0d;
+  --text:#e2e2ee; --muted:#9a9cb6; --accent:#d9a930; --track:#16171f; --logo-word:#e2e2ee; --logo-blue:#d9a930; --logo-tag:#9a9cb6; color-scheme:dark;
+}
+/* 무늬 */
+:root[data-skin="silver"] .win,:root[data-skin="chrome"] .win{background-image:repeating-linear-gradient(90deg,#ffffff1a 0 1px,transparent 1px 3px),linear-gradient(180deg,var(--panel-2),var(--panel))}
+:root[data-skin="silver"] .win{box-shadow:0 0 0 1px #5d636c,inset 0 1px 0 #fff,inset 0 -3px 0 #2a5fe0,0 8px 20px #0005}
+:root[data-skin="chrome"] .win{border-radius:16px;box-shadow:0 0 0 1px #3a434e,inset 0 1px 0 #fff,inset 0 0 0 3px #ffffff55,0 10px 24px #0006}
+:root[data-skin="chrome"] .win>.bar{border-radius:15px 15px 0 0;background:linear-gradient(180deg,#ffffff,#c9d2dc 50%,#9aa5b2)!important}
+:root[data-skin="chrome"] .lcd{border-radius:14px!important;background:radial-gradient(ellipse at 50% 0%,#2f7fe0,#0b3a78 60%,#082a58)!important;box-shadow:inset 0 0 0 2px #06224a,inset 0 8px 18px #ffffff22,0 0 0 2px #e6edf5!important}
+:root[data-skin="chrome"] .tb,:root[data-skin="silver"] .tb{border-radius:999px!important}
+:root[data-skin="pixel"] .win{border-radius:14px;box-shadow:0 0 0 2px #06201c,inset 0 0 0 2px #2f7468,0 8px 20px #0008;background-image:radial-gradient(#ffffff0c 1px,transparent 1.5px),linear-gradient(180deg,var(--panel-2),var(--panel));background-size:6px 6px,auto}
+:root[data-skin="pixel"] .lcd{border-radius:12px!important;background-image:linear-gradient(#0000000d 1px,transparent 1px),linear-gradient(90deg,#0000000d 1px,transparent 1px)!important;background-size:4px 4px!important;background-color:var(--lcd)!important}
+:root[data-skin="pixel"] .tb{border-radius:12px!important;box-shadow:inset 0 2px 0 #fff6,inset 0 -3px 0 #8a5410,0 0 0 2px #06201c!important}
+:root[data-skin="pixel"] :is(.wm,.win>.bar .t){font-family:ui-monospace,"Courier New",monospace;letter-spacing:.12em}
+:root[data-skin="lcdgray"] .win{border-radius:6px 6px 22px 6px;box-shadow:0 0 0 1px #6c6c70,inset 0 1px 0 #fff,inset 0 -2px 0 #9e9e98,0 6px 16px #0004}
+:root[data-skin="lcdgray"] .lcd{box-shadow:inset 0 0 0 3px #5a6236,inset 2px 2px 6px #0003,0 0 0 6px #6a6e7a!important;border-radius:6px!important}
+:root[data-skin="lcdgray"] .tb{border-radius:999px!important}
+:root[data-skin="classicdark"] .win>.bar{background:repeating-linear-gradient(180deg,#5a5c78 0 1px,#2a2b3c 1px 3px)!important}
+:root[data-skin="classicdark"] .win{border-radius:2px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #4a4c66,0 6px 16px #000a}
+:root[data-skin="lcdgray"] .marquee,:root[data-skin="lcdgray"] .marquee *{color:#1f2a10!important;text-shadow:none!important}

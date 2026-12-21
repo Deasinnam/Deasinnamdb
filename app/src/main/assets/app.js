@@ -32,7 +32,7 @@ const PRESETS={
   'Treble Boost':[-2,-2,-1,0,1,3,6,8,9,9],
   'Live':[-3,0,3,4,4,4,3,2,2,2]
 };
-const SKINS=[['blue','대신남 블루'],['amber','클래식 앰버'],['base','베이스 그린'],['neon','네온 시티'],['ice','아이스 크롬'],['red','레드 라인'],['wood','우드 하이파이'],['phono','전축'],['caraudio','차량 오디오'],['carnival','대신남 자동차 모드'],['carnival5','대신남 자동차 모드 · 콕핏'],['carnival4','대신남 자동차 모드 · 콕핏 그레이'],['carnival6','대신남 자동차 모드 · 콕핏 스페셜'],['carnival7','대신남 에어라인'],['carnival8','대신남 3D 맵'],['tablet','대신남 태블릿 가로모드'],['tablet2','대신남 태블릿 가로모드 2']];
+const SKINS=[['blue','대신남 블루'],['amber','클래식 앰버'],['base','베이스 그린'],['neon','네온 시티'],['ice','아이스 크롬'],['red','레드 라인'],['wood','우드 하이파이'],['phono','전축'],['caraudio','차량 오디오'],['silver','실버 하이파이'],['pixel','픽셀 그린'],['lcdgray','레트로 액정'],['chrome','크롬 블루'],['classicdark','클래식 다크'],['carnival','대신남 자동차 모드'],['carnival5','대신남 자동차 모드 · 콕핏'],['carnival4','대신남 자동차 모드 · 콕핏 그레이'],['carnival6','대신남 자동차 모드 · 콕핏 스페셜'],['carnival7','대신남 에어라인'],['carnival8','대신남 3D 맵'],['tablet','대신남 태블릿 가로모드'],['tablet2','대신남 태블릿 가로모드 2']];
 const CAR_SKINS=['carnival8','carnival','carnival2','carnival3','carnival4','carnival5','carnival6','carnival7','drive','tablet','tablet2'];const isTab=()=>skin==='tablet'||skin==='tablet2';const isCk2=()=>skin==='carnival3'||skin==='carnival4'||skin==='carnival5'||skin==='carnival6'||skin==='carnival7';/* 원형 계기 색: 콕핏 스페셜 2는 황동 베젤·황동 나사·짙은 올리브 판 */
 const DIAL=()=>document.documentElement.hasAttribute('data-cp')?{pl:['#2f3424','#12150d'],bz:['#f3d99c','#9a7638','#2e2210'],sc:['#fbe7b5','#7a5a2c'],ink:'#efe6cf'}:{pl:['#3a4236','#151a14'],bz:['#6b7468','#22281f','#0b0e0a'],sc:['#d9dee3','#4c535b'],ink:'#e7e9df'};
 const isCks=()=>skin==='carnival6'||skin==='carnival7';const isCp=()=>skin==='carnival2'||isCk2();const isCk=()=>isCp()||isTab();const isCar=()=>CAR_SKINS.includes(skin);
@@ -45,7 +45,7 @@ const RETIRED=['carnival5','carnival4','carnival6','tablet','tablet2'],ALL_SKINS
 /* 1.55 앱 나누기: 대신남 AMP(build 'amp') = 오디오 스킨 7개만, 대신남 원(build 'one') = 자동차 모드·에어라인만. 기존 통합 앱은 그대로 */
 /* 1.86 배포판 플래그(네이티브 distFlags, 시험은 window.__dist): airline이면 스킨은 에어라인 하나 — 자동차 모드·3D 맵은 정식판에서 */
 const DISTF=(()=>{let s=window.__dist;if(s==null)try{s=NB&&NB.distFlags?String(NB.distFlags()):''}catch(e){s=''}return String(s||'')})();window.__distFlags=DISTF;
-const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood','phono','caraudio'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
+const AUDIO_SKINS=['blue','amber','base','neon','ice','red','wood','phono','caraudio','silver','pixel','lcdgray','chrome','classicdark'],ONE_SKINS=/airline/.test(DISTF)?['carnival7','carnival8']:['carnival','carnival7','carnival8'];   /* 2.00 사용자: 스피드미터도 3D 맵(1.83 지도) */
 const skinOk=k=>APP==='amp'?AUDIO_SKINS.includes(k):APP==='one'?ONE_SKINS.includes(k):(ALL_SKINS||!RETIRED.includes(k));
 const SKIN_DEF=APP==='amp'?'blue':'carnival7';
 if(APP==='one')store.set('ckFocus','gps'); /* 1.56: 대신남 원은 켤 때마다 스피드미터 화면(폴드7에서 가장 보기 편한 비율)으로 시작 */
@@ -3953,7 +3953,7 @@ if(APP==='one'&&isCk2()){let touched=false;const stop=()=>{touched=true};['point
   [60,350,900,1600].forEach(t=>setTimeout(go,t))}
 /* ===== 99-zz-amp.js ===== */
 /* 2.02 대신남 AMP 정리(APP==='amp'일 때만, 사용자 요청):
- *  ① 라디오 빼기 — 99-zz-dist가 noRadio로 처리(버튼·창·레일·자동 재생 음원), 위 라디오 버튼 자리는 없앰
+ *  ① 라디오 — 2.02에서 뺐다가 2.03에 사용자 요청으로 되살림(원래 라디오 버튼·창 그대로)
  *  ② 외부 음악 연동 — 위 [내 음악 | 외부 음악] 늘 보임, 외부 음악 창에 국내외 음악 앱 7개 바로가기(멜론·지니·FLO·벅스·VIBE·YouTube Music·Spotify),
  *     어떤 앱이든 알림 접근으로 곡 정보·재생 조작(네이티브 MediaListener). 상표 그림 없이 이름만
  *  ③ 쉬운 설정 — 설정 맨 위 '빠른 설정'(스킨·화면 배치·화면 크기·외부 음악 연결), 나머지는 '자세한 설정'으로 접음
@@ -3970,7 +3970,6 @@ const AmpLite=(()=>{
   if(seg){seg.hidden=false;const eb=seg.querySelector('[data-src="ext"]');if(eb)eb.textContent='외부 음악';
     // 웹 미리보기처럼 외부 앱 연결이 없는 곳: 누르면 안내만
     if(!HAS_EXT&&eb)eb.addEventListener('click',e=>{e.stopImmediatePropagation();toast('외부 음악(멜론·지니·YouTube Music 등) 연결은 안드로이드 앱에서 동작해요.')},true)}
-  const rb=$('#radioBtn');if(rb)rb.hidden=true; // 라디오 자리 없앰(CSS로도 숨김)
   {const xp=$('#xinPick');if(xp)xp.innerHTML=APPS.map(([p,n])=>'<button class="pill" data-xin="'+p+'">'+n+'</button>').join('')} // [⏏] 외부 입력 고르기도 7개
   const ex=$('#wExt');
   if(ex){const t=ex.querySelector('.bar .t');if(t)t.textContent='External Music';
@@ -3981,8 +3980,7 @@ const AmpLite=(()=>{
     if(!ex.querySelector('.amp-xhow')){const p=document.createElement('p');p.className='amp-xhow';
       p.innerHTML='<b>쓰는 방법</b> ① 아래에서 음악 앱을 눌러 곡을 고르고 ② 이 앱으로 돌아오면 재생·정지·곡 넘김·EQ를 여기서 해요. 처음 한 번은 <b>[외부 음악 연결]</b>(알림 접근 허용)이 필요해요.';
       const body=ex.querySelector('.body');if(body&&ln)body.insertBefore(p,ln)}}
-  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent='음악을 추가하거나, 위 [외부 음악]에서 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
-  {const nr=$('#npRadio');if(nr){nr.textContent='외부 음악';nr.onclick=()=>{const eb=seg&&seg.querySelector('[data-src="ext"]');if(eb)eb.click()}}}
+  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent='음악을 추가하거나, 라디오를 켜거나, 위 [외부 음악]에서 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
   /* ---------- ③ 빠른 설정 ---------- */
   const card=$('#settings .set-card');
   function quick(){if(!card||$('#secQuick'))return;
@@ -4032,7 +4030,7 @@ window.AmpLite=AmpLite;
  *  lite: 외부 앱 소리(YouTube Music·Spotify) 가져오기도 뺌 — 내 음악만. full판은 외부 앱 그대로 */
 const DIST=DISTF;
 (function(){
-  const R=document.documentElement,noRadio=/noradio/.test(DIST)||APP==='amp',lite=/lite/.test(DIST); // 2.02 대신남 AMP도 라디오 없음(택시 미터기로 바꾸지 않음 — 99-zz-taxi는 DISTF만 봄)
+  const R=document.documentElement,noRadio=/noradio/.test(DIST),lite=/lite/.test(DIST); // 2.03 대신남 AMP 라디오 되살림(2.02에선 뺐었음)
   if(!noRadio&&!lite)return;
   if(noRadio){
     R.setAttribute('data-noradio','');
