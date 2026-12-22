@@ -28,6 +28,10 @@
 <main id="app" hidden>
   <header>
     <h1>문자 정리</h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabMsg">문자</button>
+      <button role="tab" id="tabBank">입출금 · 그래프</button>
+    </div>
     <div class="scroll" id="periods" role="group" aria-label="기간"></div>
     <div id="custom" class="custom" hidden>
       <input type="date" id="from" aria-label="시작 날짜"><span>부터</span>
@@ -37,6 +41,23 @@
     <div class="wrap" id="cats" role="group" aria-label="엑셀에 넣을 종류"></div>
     <label class="check"><input type="checkbox" id="sent"> 내가 보낸 문자도 넣기</label>
   </header>
+  <section id="bank" hidden>
+    <select id="account" aria-label="계좌 고르기" hidden></select>
+    <div class="tiles">
+      <div><span>출금</span><b id="sumOut"></b></div>
+      <div><span>입금</span><b id="sumIn"></b></div>
+      <div><span>차액</span><b id="sumDiff"></b></div>
+    </div>
+    <div class="card" id="chartCard">
+      <div class="chartHead">
+        <span class="legend"><i class="out"></i>출금</span><span class="legend"><i class="in"></i>입금</span>
+        <span class="units"><button id="byDay">일별</button><button id="byMonth">월별</button></span>
+      </div>
+      <p id="tip" class="tip" aria-live="polite"></p>
+      <div class="plot"><div id="axis"></div><div id="scroll"><div id="chart"></div></div></div>
+    </div>
+    <div id="book"></div>
+  </section>
   <div id="sums" class="sums" hidden></div>
   <div id="list"></div>
   <p id="empty" class="empty" hidden></p>

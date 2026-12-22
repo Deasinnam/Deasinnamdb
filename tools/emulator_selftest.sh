@@ -20,23 +20,22 @@ adb exec-out screencap -p > screen-2-main.png
 # 3) 전체 저장
 adb shell am force-stop $PKG; adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity --ez munja.selftest true
-for i in $(seq 1 20); do sleep 2; adb logcat -d -s MUNJA_SELFTEST:I | grep -q SAVED && break; done
-sleep 2
+SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+OLD=; [ "$SDK" -lt 29 ] && OLD=old
+log() { adb logcat -d -s MUNJA_SELFTEST:I chromium:I | tr -d '\r'; }
+until_log() { for i in $(seq 1 25); do log | grep -qE "$1" && return 0; sleep 2; done; echo "기다리다 멈춤: $1"; return 1; }
+# 안드로이드 8은 저장할 곳을 묻는 화면이 뜸: 오른쪽 아래 SAVE 를 누름 (pixel_5 화면 기준)
+press_save() { sleep 5; adb shell input tap 949 2133; }
+until_log '"LIST '; [ -n "$OLD" ] && press_save
+until_log "SAVED"; sleep 1
 adb exec-out screencap -p > screen-3-saved.png
+until_log '"BANK '; sleep 2
+adb exec-out screencap -p > screen-4-bank.png
+if [ -n "$OLD" ]; then sleep 5; press_save; fi
+for i in $(seq 1 15); do [ "$(log | grep -c SAVED)" -ge 2 ] && break; sleep 2; done
 adb logcat -d -s MUNJA_SELFTEST DeolnureumMunja chromium AndroidRuntime > selftest-log.txt; cat selftest-log.txt
-OLD=; [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 29 ] && OLD=old
-if [ -n "$OLD" ]; then
-  # 안드로이드 8은 저장할 곳을 묻는 화면이 뜸: 오른쪽 아래 SAVE 를 누름 (pixel_5 화면 기준)
-  adb shell dumpsys activity activities | grep -iE "mResumedActivity" | tee selftest-focus.txt
-  adb shell input tap 949 2133; sleep 5
-  adb exec-out screencap -p > screen-4-saved.png
-fi
 grep -q FATAL selftest-log.txt && exit 1
 adb shell "ls -lR /sdcard/Download" | tee selftest-files.txt
-adb exec-out "find /sdcard/Download/ -name '*.xlsx' -exec cat {} +" > emulator.xlsx
-ls -l emulator.xlsx
-if [ ! -s emulator.xlsx ]; then
-  ID=$(adb shell content query --uri content://media/external/downloads --projection _id:_display_name | tee -a selftest-files.txt | grep xlsx | sed -n 's/.*_id=\([0-9]*\).*/\1/p' | tail -1)
-  adb exec-out "content read --uri content://media/external/downloads/$ID" > emulator.xlsx; ls -l emulator.xlsx
-fi
-python3 tools/check_xlsx.py emulator.xlsx $OLD
+adb exec-out "find /sdcard/Download/ -name '문자정리_*.xlsx' -exec cat {} +" > emulator.xlsx
+adb exec-out "find /sdcard/Download/ -name '입출금_*.xlsx' -exec cat {} +" > emulator-bank.xlsx
+python3 tools/check_xlsx.py emulator.xlsx emulator-bank.xlsx $OLD

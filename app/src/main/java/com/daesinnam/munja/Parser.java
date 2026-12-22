@@ -16,8 +16,10 @@ final class Parser {
     static final String APPROVE = "승인", CANCEL = "취소", IN = "입금", OUT = "출금", NOTICE = "안내";
 
     static final class Pay {
-        String type = "", issuer = "", place = "", plan = "", foreign = "";
+        String type = "", issuer = "", place = "", plan = "", foreign = "", account = "";
         Long amount, balance;
+        /** 통장에서 실제로 나가거나 들어온 것 (카드 승인 · 안내는 아님) */
+        boolean bank() { return amount != null && (IN.equals(type) || OUT.equals(type)); }
     }
 
     static final class Parcel { String carrier = "", number = "", state = ""; }
@@ -59,7 +61,42 @@ final class Parser {
     private static final Pattern TRACK = p("(?:운송장|송장|등기)\\s*(?:번호)?\\s*[\\]):：]*\\s*(\\d[\\d -]{8,17}\\d)");
     private static final Pattern TRACK_BARE = p("(?<![\\d-])([1-9]\\d{9,13}|[1-9]\\d{3}-\\d{4}-\\d{4})(?![\\d-])");
 
+    // 은행 문자는 대개 한 줄에 하나씩 적음: 날짜 / 출금 금액 / 잔액 / 내역 / 계좌 / 은행
+    private static final Pattern BANK_LINE = Pattern.compile("^\\s*[가-힣]{0,6}(입금|출금)\\s*([\\d,]+)\\s*원?\\s*$", Pattern.MULTILINE);
+    private static final Pattern OWN_LINE = Pattern.compile("^\\s*\\[?((?:" + BANKS + ")(?:은행|뱅크)?)\\]?\\s*$", Pattern.MULTILINE);
+    private static final Pattern ACCOUNT = p("(?<![\\w가-힣,.:*-])[\\d*xX][\\d*xX-]{5,22}(?![\\w가-힣,:*-])");
+
     private Parser() { }
+
+    /** 문자에 찍힌 계좌번호. 은행이 가린 자리(*)는 그대로 둠 */
+    static String account(String t) {
+        Matcher m = ACCOUNT.matcher(t);
+        while (m.find()) {
+            String x = m.group();
+            String d = x.replaceAll("\\D", "");
+            boolean hidden = x.indexOf('*') >= 0 || x.toLowerCase(java.util.Locale.ROOT).indexOf('x') >= 0;
+            if (d.length() < (hidden ? 2 : 9) || DATE.matcher(x).matches()) continue;
+            if (!hidden && x.matches("01\\d-?\\d{3,4}-?\\d{4}|0\\d{1,2}-\\d{3,4}-\\d{4}")) continue;   // 전화번호
+            return x;
+        }
+        return "";
+    }
+
+    /** 한 줄에 하나씩 적힌 은행 문자에서 내역 줄. 날짜 · 금액 · 잔액 · 계좌 · 은행 줄을 뺀 첫 줄. 못 찾으면 null */
+    private static String memo(String t, String account, boolean amountLine) {
+        String[] lines = t.split("\n");
+        if (lines.length < 4) return null;
+        for (String line : lines) {
+            String x = line.trim();
+            if (x.isEmpty() || x.contains("잔액") || x.equals(account) || BANK_LINE.matcher(x).matches() || OWN_LINE.matcher(x).matches()) continue;
+            if (!amountLine && x.matches("-?[\\d,]+\\s*원?")) continue;
+            String y = CLOCK.matcher(DATE.matcher(x).replaceAll("")).replaceAll("");
+            if (!y.equals(x)) y = y.replaceAll("^\\s*\\[[^\\]]*\\]|(?:" + BANKS + ")(?:은행|뱅크)?(?![가-힣])", "").replace(account.isEmpty() ? "\0" : account, "").trim();
+            if (y.isEmpty() || PAYWORD.matcher(y).matches() || y.matches(NAME.pattern() + "|\\[[^\\]]*\\]|.*(?:입금|출금)\\s*[\\d,]+\\s*원?.*")) continue;
+            return y.length() > 40 ? y.substring(0, 40) : y;
+        }
+        return null;
+    }
 
     static void classify(Msg m) {
         String t = (m.subject + "\n" + m.body).replace('\u00a0', ' ').replace("\r", "");
@@ -88,8 +125,12 @@ final class Parser {
         if (Math.min(Math.min(in, out), Math.min(ok, no)) == Integer.MAX_VALUE) return null;
 
         Pay r = new Pay();
-        Matcher m = ISSUER_FULL.matcher(t);
-        if (m.find()) r.issuer = m.group().replaceAll("\\s", "");
+        // 은행 이름만 적힌 줄이 있으면 그것이 보낸 은행 (내역에 "○○카드"가 있어도 헷갈리지 않게 맨 먼저)
+        Matcher m = OWN_LINE.matcher(t);
+        while (m.find()) r.issuer = m.group(1);
+        m = ISSUER_FULL.matcher(t);
+        if (!r.issuer.isEmpty()) { /* 이미 찾음 */ }
+        else if (m.find()) r.issuer = m.group().replaceAll("\\s", "");
         
         m = BAL.matcher(t);
         boolean bal = m.find();
@@ -110,6 +151,15 @@ final class Parser {
         boolean bank = !r.issuer.isEmpty();
         if (!(running || plan || bank)) return null;
         if (!(running || plan || stamp || (WEB.matcher(raw).find() && bank))) return null;
+
+        r.account = account(t);
+        m = BANK_LINE.matcher(t);
+        if (bal && m.find()) {
+            r.type = m.group(1); r.amount = num(m.group(2));
+            String x = memo(t, r.account, true);
+            r.place = x != null ? x : place(BANK_LINE.matcher(BAL.matcher(t).replaceAll("\n")).replaceAll("\n"));
+            return r.amount == null ? null : r;
+        }
 
         // 누적 · 잔액처럼 이번 금액이 아닌 숫자를 먼저 지움
         String s = SIDE.matcher(BAL.matcher(t).replaceAll("\n")).replaceAll("\n");
@@ -136,7 +186,8 @@ final class Parser {
         } else if (out != Integer.MAX_VALUE && (ok == Integer.MAX_VALUE || out < ok)) r.type = OUT;
         else r.type = APPROVE;
 
-        r.place = place(s);
+        String x = bal && r.bank() ? memo(t, r.account, false) : null;
+        r.place = x != null ? x : place(s);
         return r;
     }
 

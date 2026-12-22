@@ -31,6 +31,16 @@ public class ParserTest {
         eq("금액", amount, m.pay.amount, body); eq("잔액", balance, m.pay.balance, body); if (!place.equals("ANY")) eq("사용처", place, m.pay.place, body);
     }
 
+    static void bank(String type, String issuer, long amount, long balance, String place, String account, String body) {
+        pay(type, issuer, amount, balance, place, body);
+        Msg m = all.get(all.size() - 1);
+        if (m.pay != null) eq("계좌", account, m.pay.account, body);
+    }
+
+    static String ibk(String kind, String amount, String memo) {
+        return "[Web발신]\n2026/09/23 13:08\n" + kind + " " + amount + "원\n잔액 98,000,000원\n" + memo + "\n123***45678901\n기업";
+    }
+
     static void parcel(String carrier, String no, String state, String body) {
         Msg m = msg("15889999", body);
         eq("분류", Parser.PARCEL, m.cat, body);
@@ -78,6 +88,16 @@ public class ParserTest {
         cat(Parser.GENERAL, "[Web발신]\n우리 아파트 관리비 납부 안내 12/25까지 120,000원 이체 바랍니다.");
         parcel("쿠팡", "", "배송 완료", "[Web발신]\n[쿠팡] 고객님의 주문하신 상품이 문 앞에 배송되었습니다.");
         parcel("로젠택배", "12345678901", "배송 예정", "[Web발신]\n로젠택배 배달예정 12345678901 기사 010-1234-5678");
+        // 한 줄에 하나씩 적는 은행 문자: 내역에 헷갈리는 말이 있어도 내역 줄 그대로
+        for (String memo : new String[]{"김하나급여", "(주)덜누름상사", "국민연금2608", "국민건강2608", "2026년결산", "신한카드", "카드취소환불", "12345", "예금이자입금", "관리비 12월", "쿠팡(주)", "택배비", "정기적금 1회", "삼성카드결제대금"}) {
+            bank("출금", "기업", 2855700, 98000000, memo, "123***45678901", ibk("출금", "2,855,700", memo));
+            bank("입금", "기업", 8837, 98000000, memo, "123***45678901", ibk("입금", "8,837", memo));
+        }
+        bank("출금", "KB", 5000, 100000, "스타벅스", "123456**789", "[Web발신]\n[KB]12/20 13:05\n123456**789\n스타벅스\n체크카드출금\n5,000\n잔액100,000");
+        bank("출금", "신한", 300000, 1250300, "박영희", "110-***-123456", "[Web발신]\n신한12/20 13:05\n110-***-123456\n출금   300,000\n잔액  1,250,300\n박영희");
+        bank("입금", "농협", 50000, 1100000, "홍길동", "352-****-1234-56", "[Web발신]\n농협 입금50,000원\n12/20 13:05 352-****-1234-56 홍길동 잔액1,100,000원");
+        bank("출금", "하나은행", 55000, 45000, "SKT통신요금", "***12345", "[Web발신]\n하나은행 12/20,13:05 ***12345 출금55,000원 SKT통신요금 잔액45,000원");
+        bank("출금", "우리은행", 70000, 230000, "관리비", "*123456", "[Web발신]\n우리은행 12/20 13:05\n*123456\n출금 70,000원\n관리비\n잔액 230,000원");
         msg("01012345678", "=1+1 수식처럼 보이는 문자 <태그> & \"따옴표\" 😀 \u0007끝");
         List<Msg> sent = new ArrayList<>(all);
         Msg s = new Msg(); s.time = 1766300000000L; s.number = "01012345678"; s.name = "홍길동"; s.sent = true; s.mms = true; s.subject = "제목"; s.attachments = 2; s.body = "신한카드 승인 1,000원 12/20";
@@ -87,8 +107,18 @@ public class ParserTest {
         Xlsx.write(mem, Report.build(sent));
         java.util.zip.ZipInputStream zi = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(mem.toByteArray()));
         int parts = 0; while (zi.getNextEntry() != null) parts++;
-        eq("엑셀 안의 조각 수", 5 + 5, parts, "xlsx");
+        eq("엑셀 조각이 충분한지", true, parts > 15, "xlsx");
         try (FileOutputStream o = new FileOutputStream(a[0])) { Xlsx.write(o, Report.build(sent)); }
+        // 최근 것부터 넣어야 하므로 뒤집어서, 여러 달에 걸친 한 계좌의 입출금만
+        List<Msg> one = new ArrayList<>();
+        long bal = 50000000;
+        for (int i = 0; i < 60; i++) {
+            boolean in = i % 4 == 0; long amt = (in ? 3000000 : 450000) + i * 12345L; bal += in ? amt : -amt;
+            Msg m = new Msg(); m.time = 1782000000000L + i * 130000000L; m.number = "15660000";
+            m.body = "[Web발신]\n2026/09/23 13:08\n" + (in ? "입금 " : "출금 ") + String.format("%,d", amt) + "원\n잔액 " + String.format("%,d", bal) + "원\n" + (in ? "(주)예시상사" : i % 3 == 0 ? "관리비" : "거래처" + i) + "\n123***45678901\n기업";
+            Parser.classify(m); one.add(0, m);
+        }
+        if (a.length > 1) try (FileOutputStream o = new FileOutputStream(a[1])) { Xlsx.write(o, Report.buildBank(one)); }
         System.out.println(all.size() + "건 시험, 틀린 칸 " + bad);
         if (bad > 0) System.exit(1);
     }

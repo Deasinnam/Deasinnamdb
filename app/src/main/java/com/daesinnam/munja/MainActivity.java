@@ -54,7 +54,9 @@ public class MainActivity extends Activity {
     private volatile int loadSeq;
     private volatile List<Msg> loaded = new ArrayList<>();   // 고른 기간의 문자 전부
     private volatile List<Msg> picked = new ArrayList<>();   // 그중 화면에 보이는(엑셀에 넣을) 문자
+    private volatile List<Msg> bank = new ArrayList<>();     // 입출금 화면에 보이는 문자
     private List<Msg> toSave;
+    private boolean toSaveBank;
     private volatile Uri saved;
 
     @Override
@@ -119,16 +121,17 @@ public class MainActivity extends Activity {
         toSave = null;
         if (result != RESULT_OK || data == null || data.getData() == null || list == null) { send("onSaveCancelled", new JSONObject()); return; }
         final Uri u = data.getData();
+        final boolean only = toSaveBank;
         work.execute(() -> {
-            try { write(u, list); done(u, "고른 폴더", list.size()); }
+            try { write(u, list, only); done(u, "고른 폴더", list.size()); }
             catch (IOException | RuntimeException e) { failed(e); }
         });
     }
 
-    private void write(Uri u, List<Msg> list) throws IOException {
+    private void write(Uri u, List<Msg> list, boolean only) throws IOException {
         try (OutputStream o = getContentResolver().openOutputStream(u, "w")) {
             if (o == null) throw new IOException("열 수 없음");
-            Xlsx.write(o, Report.build(list));
+            Xlsx.write(o, only ? Report.buildBank(list) : Report.build(list));
         }
         // 저장했다고 알리기 전에, 파일이 정말 엑셀(zip)로 쓰였는지 앞부분을 다시 읽어 확인
         try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
@@ -164,6 +167,13 @@ public class MainActivity extends Activity {
             if (m.pay != null) { o.put("type", m.pay.type); o.put("place", m.pay.place); o.put("amount", m.pay.amount); o.put("foreign", m.pay.foreign); }
         } catch (JSONException ignored) { }
         return o;
+    }
+
+    private static boolean hit(Msg m, String word) {
+        if (word.isEmpty()) return true;
+        String digits = word.replaceAll("[^0-9]", "");
+        return m.who().toLowerCase(Locale.ROOT).contains(word) || m.body.toLowerCase(Locale.ROOT).contains(word) || m.subject.toLowerCase(Locale.ROOT).contains(word)
+                || (digits.length() >= 3 && word.matches("[0-9 +-]+") && SmsReader.key(m.number).contains(digits));
     }
 
     /** 화면(ui.js)이 부르는 기능. 화면 쪽 스레드가 아니므로 무거운 일은 work 에서. */
@@ -213,16 +223,13 @@ public class MainActivity extends Activity {
                     JSONArray x = q.getJSONArray("off");
                     for (int i = 0; i < x.length(); i++) off.add(x.getString(i));
                     boolean sent = q.getBoolean("sent");
-                    String word = q.getString("word").trim().toLowerCase(Locale.ROOT), digits = word.replaceAll("[^0-9]", "");
-                    boolean phone = digits.length() >= 3 && word.matches("[0-9 +-]+");
+                    String word = q.getString("word").trim().toLowerCase(Locale.ROOT);
                     JSONObject counts = new JSONObject();
                     List<Msg> r = new ArrayList<>();
                     long[] sum = new long[4];
                     for (Msg m : loaded) {
                         if (m.sent && !sent) continue;
-                        if (!word.isEmpty() && !m.who().toLowerCase(Locale.ROOT).contains(word) && !m.body.toLowerCase(Locale.ROOT).contains(word)
-                                && !m.subject.toLowerCase(Locale.ROOT).contains(word)
-                                && !(phone && SmsReader.key(m.number).contains(digits))) continue;
+                        if (!hit(m, word)) continue;
                         counts.put(m.cat, counts.optInt(m.cat) + 1);
                         if (off.contains(m.cat)) continue;
                         r.add(m);
@@ -241,15 +248,36 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** 입금 · 출금만. account 가 비어 있으면 모든 계좌 */
+        @JavascriptInterface
+        public void bank(String text, String account) {
+            work.execute(() -> {
+                String word = text.trim().toLowerCase(Locale.ROOT);
+                Set<String> accounts = new java.util.TreeSet<>();
+                List<Msg> r = new ArrayList<>();
+                for (Msg m : loaded) {
+                    if (m.pay == null || !m.pay.bank()) continue;
+                    String a = (m.pay.issuer + " " + m.pay.account).trim();
+                    accounts.add(a);
+                    if ((account.isEmpty() || account.equals(a)) && hit(m, word)) r.add(m);
+                }
+                bank = r;
+                JSONArray rows = new JSONArray();
+                for (Msg m : r) rows.put(obj("t", m.time, "in", Parser.IN.equals(m.pay.type), "amount", m.pay.amount, "balance", m.pay.balance == null ? JSONObject.NULL : m.pay.balance,
+                        "place", m.pay.place, "account", (m.pay.issuer + " " + m.pay.account).trim()));
+                send("onBank", obj("rows", rows, "accounts", new JSONArray(accounts)));
+            });
+        }
+
         /** 고른 문자를 엑셀로. 안드로이드 10부터는 바로 다운로드 폴더에, 그 아래는 저장할 곳을 물어봄 */
         @JavascriptInterface
-        public void save() {
+        public void save(boolean only) {
             work.execute(() -> {
-                final List<Msg> list = picked;
-                final String file = "문자정리_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date()) + ".xlsx";
+                final List<Msg> list = only ? bank : picked;
+                final String file = (only ? "입출금_" : "문자정리_") + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(new Date()) + ".xlsx";
                 if (Build.VERSION.SDK_INT < 29) {
                     runOnUiThread(() -> {
-                        toSave = list;
+                        toSave = list; toSaveBank = only;
                         try {
                             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(MIME).putExtra(Intent.EXTRA_TITLE, file), REQ_CREATE);
                         } catch (ActivityNotFoundException e) { toSave = null; failed(e); }
@@ -265,7 +293,7 @@ public class MainActivity extends Activity {
                     v.put(MediaStore.Downloads.IS_PENDING, 1);
                     u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                     if (u == null) throw new IOException("파일을 만들 수 없음");
-                    write(u, list);
+                    write(u, list, only);
                     v = new ContentValues();
                     v.put(MediaStore.Downloads.IS_PENDING, 0);
                     getContentResolver().update(u, v, null, null);

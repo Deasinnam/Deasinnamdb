@@ -93,7 +93,7 @@ jobs:
           path: |
             screen-*.png
             selftest-*.txt
-            emulator.xlsx
+            emulator*.xlsx
 
   draft:
     needs: [build, emulator]
