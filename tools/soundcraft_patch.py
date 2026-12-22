@@ -251,10 +251,48 @@ def patch_egui(egui):
     (src / "painter.rs").write_text(pt, encoding="utf-8")
 
 
+def patch_device_limits(src):
+    """덜누름 워크 1.0.20: 녹음 편집기가 그래픽 장치를 egui 기본값(텍스처 최대 8192)으로 요청해
+    한도가 4096인 기기(갤럭시 S22 울트라 등)에서 시작하지 못하던 문제. 기기 한도 안으로 요청하게 바꿈.
+    (사진 편집 PhotoCraft의 use_adapter_limits와 같은 방식, 큰 글자판은 egui가 한도 안에서 나눠 그림)"""
+    p = Path(src) / "apps" / "soundcraft-web" / "src" / "web.rs"
+    t = p.read_text(encoding="utf-8")
+    old = "        let mut options = eframe::WebOptions::default();\n"
+    if "dn_device_limits" in t:
+        return
+    if t.count(old) != 1:
+        sys.exit("soundcraft web.rs: WebOptions 자리를 찾지 못함 (원본이 바뀜)")
+    new = old + (
+        "        // dn_device_limits: 덜누름 워크 — 기기가 허락하는 그래픽 한도 안에서 장치 요청\n"
+        "        if let eframe::egui_wgpu::WgpuSetup::CreateNew(create) = &mut options.wgpu_options.wgpu_setup {\n"
+        "            create.device_descriptor = std::sync::Arc::new(|adapter: &eframe::wgpu::Adapter| {\n"
+        "                let supported = adapter.limits();\n"
+        "                let base = if adapter.get_info().backend == eframe::wgpu::Backend::Gl {\n"
+        "                    eframe::wgpu::Limits::downlevel_webgl2_defaults()\n"
+        "                } else {\n"
+        "                    eframe::wgpu::Limits::default()\n"
+        "                };\n"
+        "                let base = base.or_worse_values_from(&supported);\n"
+        "                eframe::wgpu::DeviceDescriptor {\n"
+        "                    label: Some(\"soundcraft (dn device limits)\"),\n"
+        "                    required_limits: eframe::wgpu::Limits {\n"
+        "                        max_texture_dimension_2d: supported.max_texture_dimension_2d.min(8192),\n"
+        "                        ..base\n"
+        "                    },\n"
+        "                    ..Default::default()\n"
+        "                }\n"
+        "            });\n"
+        "        }\n"
+    )
+    p.write_text(t.replace(old, new), encoding="utf-8")
+    print("soundcraft: 그래픽 한도를 기기에 맞춤 (web.rs)")
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     sc = Path(sys.argv[1]).resolve()
+    patch_device_limits(sc)
     cargo = (sc / "Cargo.toml").read_text(encoding="utf-8")
     m = re.search(r'egui = \{ git = "(https://github.com/[^"]+/egui\.git)", rev = "([0-9a-f]+)" \}', cargo)
     # soundcraft 폴더 안에 두면 cargo 가 egui 크레이트의 workspace 상속을 soundcraft 쪽에서 찾으므로 옆 폴더에 둔다

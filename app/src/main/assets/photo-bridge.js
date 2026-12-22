@@ -111,6 +111,39 @@
   }
   if (!wire()) document.addEventListener("DOMContentLoaded", wire);
 
+  // ---------- 시작 실패 시 다시 시도 (1.0.20, WebGPU → WebGL2) ----------
+  // 일부 기기(예: 갤럭시 S22 울트라)는 WebGPU 장치 만들기(requestDevice)에서 실패합니다.
+  // craft-common.js가 한도를 기기에 맞춰도 실패하면, 녹음 편집처럼 WebGL2로 한 번 더 시작합니다.
+  (function retryWebgl() {
+    const params = new URLSearchParams(location.search);
+    const t0 = Date.now();
+    const tick = () => {
+      const el = document.getElementById("photocraft_loading");
+      if (!el) return; // 시작됨(로딩 화면이 사라짐)
+      const text = el.textContent || "";
+      if (/failed to start|시작하지 못했/i.test(text)) {
+        if (!params.has("webgl")) {
+          post({ t: "log", m: "사진 편집 시작 실패 → WebGL2로 다시: " + text.slice(0, 200) });
+          params.set("webgl", "");
+          location.replace(location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
+          return;
+        }
+        if (!el.dataset.dnExplained) {
+          el.dataset.dnExplained = "1";
+          const box = document.createElement("div");
+          box.style.cssText = "max-width:520px;margin:0 20px 14px;padding:14px 16px;border-radius:12px;background:#2b2d31;color:#eee;font:15px/1.6 system-ui,sans-serif;text-align:left";
+          box.textContent = "사진 편집기를 시작하지 못했습니다. 앱을 닫았다가 다시 열어 보세요. 계속되면 Play 스토어에서 Android System WebView와 Chrome을 업데이트해 주세요.";
+          el.style.pointerEvents = "auto";
+          el.insertBefore(box, el.firstChild);
+          post({ t: "log", m: "사진 편집 시작 실패 (WebGL2): " + text.slice(0, 300) });
+        }
+        return;
+      }
+      if (Date.now() - t0 < 120000) setTimeout(tick, 500);
+    };
+    setTimeout(tick, 500);
+  })();
+
   // ---------- 3) 자동 점검 ----------
   if (/[?&]selftest\b/.test(location.search)) {
     const errors = [];

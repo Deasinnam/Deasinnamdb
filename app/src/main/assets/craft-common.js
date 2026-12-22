@@ -13,6 +13,57 @@
   if (window.__dnCraftCommon) return;
   window.__dnCraftCommon = true;
 
+  // 그래픽 한도 맞춤 (1.0.20): 편집기가 그래픽 장치를 만들 때 고정값(예: 텍스처 최대 8192)을 요청하면,
+  // 그보다 한도가 낮은 기기(예: 갤럭시 S22 울트라 4096)에서는 장치를 만들지 못해 편집기가 시작되지 않습니다.
+  // → 요청한 한도를 기기가 허락하는 값(adapter.limits) 안으로 줄이고, 기기에 없는 기능은 빼고 요청합니다.
+  //   그래도 거절되면 한도 · 기능 없이(기기 기본값으로) 한 번 더 요청합니다. 편집기는 만들어진 장치의 한도를 읽어 그 안에서 그립니다.
+  try {
+    const A = window.GPUAdapter && window.GPUAdapter.prototype;
+    if (A && typeof A.requestDevice === "function" && !A.__dnLimits) {
+      const orig = A.requestDevice;
+      const fit = function (adapter, desc) {
+        if (!desc || typeof desc !== "object") return desc;
+        const d = Object.assign({}, desc);
+        const want = desc.requiredLimits;
+        if (want && typeof want === "object") {
+          const L = {}, changed = [];
+          for (const k in want) {
+            const v = want[k];
+            if (v === undefined) continue;
+            const have = adapter.limits ? adapter.limits[k] : undefined;
+            if (typeof have !== "number") { changed.push(k + "(없음)"); continue; } // 이 기기가 모르는 한도는 빼고 요청
+            // min…Alignment 처럼 작을수록 까다로운 한도는 기기 값보다 작게 요청할 수 없음
+            const nv = /^min/.test(k) ? Math.max(v, have) : Math.min(v, have);
+            if (nv !== v) changed.push(k + " " + v + "→" + nv);
+            L[k] = nv;
+          }
+          d.requiredLimits = L;
+          if (changed.length) console.warn("[덜누름 워크] 그래픽 한도를 기기에 맞춤: " + changed.join(", "));
+        }
+        if (desc.requiredFeatures && adapter.features) {
+          const all = Array.from(desc.requiredFeatures);
+          const ok = all.filter((f) => adapter.features.has(f));
+          if (ok.length !== all.length) console.warn("[덜누름 워크] 기기에 없는 그래픽 기능 빼고 요청: " + all.filter((f) => !ok.includes(f)).join(", "));
+          d.requiredFeatures = ok;
+        }
+        return d;
+      };
+      A.requestDevice = function (desc) {
+        const adapter = this;
+        let fitted;
+        try { fitted = fit(adapter, desc); } catch (_) { fitted = desc; }
+        return orig.call(adapter, fitted).catch((err) => {
+          console.warn("[덜누름 워크] 그래픽 장치 요청 실패 → 기기 기본값으로 다시: " + (err && err.message || err));
+          const plain = Object.assign({}, fitted || {});
+          delete plain.requiredLimits;
+          delete plain.requiredFeatures;
+          return orig.call(adapter, plain);
+        });
+      };
+      A.__dnLimits = true;
+    }
+  } catch (_) { /* WebGPU가 없는 WebView: 편집기가 WebGL2로 그림 */ }
+
   // Ctrl + 마우스 휠 확대 · 축소 (1.0.14): 안드로이드 WebView는 Ctrl+휠을 페이지에 넘기지 않으므로 앱(CtrlWheel.java)이
   // 가로채 이 함수를 부름 → 마우스 아래 요소(편집기 캔버스)에 ctrlKey 휠을 보내 PC처럼 확대 · 축소
   window.__dnCtrlWheel = function (px, py, density, vs) {

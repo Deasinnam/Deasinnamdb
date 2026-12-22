@@ -164,6 +164,17 @@ tools/                      빌드·점검 스크립트 (아래)
 - 배포: 빌드가 `work-latest`와 함께 `work-v<버전>` 릴리스를 만들고, `work-latest`를 바꾸기 전에 이전 버전이 `work-v<이전 버전>`에 없으면 옮겨 둡니다(사이트에서 버전을 골라 받게).
 - 서명은 그대로 저장소 비밀값 `AMP_KEYSTORE_*` → 기존 앱 위에 덮어 설치됩니다.
 
+## 1.0.20에서 고친 것 (2026-12-22) — 사용자 의견
+
+| 문제 | 원인 | 고친 곳 |
+|---|---|---|
+| 갤럭시 S22 울트라에서 녹음 편집(SoundCraft)이 시작되지 않음(S22 기본 모델은 정상) | egui 기본 장치 요청이 텍스처 최대 8192를 고정으로 요청 → 이 기기는 4096까지만 허용(WebGPU 실패 → WebGL2 재시도도 같은 이유로 실패) | `tools/soundcraft_patch.py` `patch_device_limits`: `apps/soundcraft-web/src/web.rs`에서 장치 요청을 기기 한도(`adapter.limits()`) 안으로(사진 편집 `use_adapter_limits`와 같은 방식). 원본 자리가 바뀌면 빌드가 멈춤 |
+| 같은 기기에서 사진 편집(PhotoCraft)이 `requestDevice` 오류로 시작되지 않음 | WebGPU 장치 만들기 거절(원본은 이미 기기 한도로 요청하지만 이 기기에서 실패) | `craft-common.js`: 모든 편집기의 `GPUAdapter.requestDevice`를 감싸 요청 한도 · 기능을 기기 값 안으로 줄이고, 거절되면 기본값으로 다시 요청. `photo-bridge.js`: 그래도 실패하면 `?webgl`(WebGL2)로 다시 시작, 그것도 실패하면 한국어 안내 |
+| "클로드 연결이 잘 안 된다"(12/9), "AI 연결이 안 된다"(★4) | 이음오피스의 Claude · Codex · Antigravity 구독 연결은 PC에 설치한 CLI 프로그램(`claude` 등)으로 로그인 → 안드로이드엔 그 프로그램이 없어 눌러도 아무 일 없음. ChatGPT 로그인은 앱 안(Node)에서 됨 | `web/shim/electron-shim.js`: `ai:subscription-login/install/update`를 CLI 연결(`claude-code`·`codex`·`antigravity`)로 부르면 바로 안내 창(ChatGPT 로그인 또는 AI 설정 › API 키의 Claude에 Anthropic API 키)을 띄우고 `unsupported`로 답함 |
+
+- 실제 S22 울트라 시험은 못 함(의견 보내신 분께 1.0.20 확인을 부탁). 에뮬레이터는 WebGPU 한도가 달라 재현되지 않음.
+- 큰 사진(4096px 넘는 그림)은 편집기가 장치 한도를 읽어 나눠 그리거나 CPU로 그림(PhotoCraft 원본 동작).
+
 ## 1.0.19에서 바꾼 것 (2026-12-16) — 이음오피스 v0.14.2
 
 요청: "이음오피스 14.2로 덜누름 워크도 업데이트, 덜누름 워크에 최적화된 기능은 그대로, 안드로이드 최적화 시스템 유지".

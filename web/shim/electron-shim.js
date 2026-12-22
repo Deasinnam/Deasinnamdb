@@ -593,8 +593,58 @@
 
   // ---------- 가짜 electron ----------
   const listeners = new Map();
+  // ---------- AI 연결 안내 (1.0.20) ----------
+  // 이음오피스의 "Claude 구독 연결"은 PC에 설치한 Claude Code 프로그램(명령어 claude)으로 로그인합니다. Codex · Antigravity도 같은 방식.
+  // 안드로이드에는 그 프로그램이 없어 눌러도 아무것도 되지 않았습니다(의견: "클로드 연결이 잘 안 된다", "AI 연결이 안 된다").
+  // → 이런 연결은 누르는 즉시 쓸 수 있는 방법(ChatGPT 로그인 · Claude API 키)을 알려 줍니다. ChatGPT 로그인은 앱 안에서 그대로 됩니다.
+  const CLI_NAMES = { "claude-code": "Claude", codex: "Codex(ChatGPT)", antigravity: "Antigravity(Gemini)" };
+  const CLI_CHANNELS = /^ai:subscription-(login|install|update)$/;
+  function cliOnlyProvider(channel, args) {
+    if (!CLI_CHANNELS.test(channel)) return null;
+    const p = args && args[0] && typeof args[0] === "object" ? args[0].provider : null;
+    return p && CLI_NAMES[p] ? p : null;
+  }
+  function explainCliOnly(provider) {
+    const name = CLI_NAMES[provider];
+    const claude = provider === "claude-code";
+    const lines = [
+      name + " 구독 연결은 PC에 설치하는 " + (claude ? "Claude Code" : name.split("(")[0]) + " 프로그램으로 로그인하는 방식이라 안드로이드에서는 쓸 수 없습니다.",
+      claude
+        ? "Claude를 쓰려면: AI 설정 › API 키에서 「Claude」를 고르고 Anthropic API 키(console.anthropic.com에서 발급)를 넣어 주세요."
+        : "ChatGPT를 쓰려면: AI 설정에서 「ChatGPT」 로그인을 눌러 주세요. 앱 안에서 바로 연결됩니다.",
+      claude ? "또는 「ChatGPT」 로그인으로 연결할 수 있습니다." : "Gemini · Claude 등은 AI 설정 › API 키로 연결할 수 있습니다.",
+    ];
+    showNotice("AI 연결 안내", lines);
+    try { console.warn("[덜누름 워크] CLI 구독 연결은 안드로이드에서 지원하지 않음: " + provider); } catch (_) {}
+  }
+  function showNotice(title, lines) {
+    if (!document.body) { toast(lines.join(" ")); return; }
+    const old = document.getElementById("dn-notice");
+    if (old) old.remove();
+    const wrap = document.createElement("div");
+    wrap.id = "dn-notice";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
+    const box = document.createElement("div");
+    box.style.cssText = "max-width:460px;width:100%;background:#fff;color:#1d1d1f;border-radius:16px;padding:20px 22px;font:15px/1.6 system-ui,-apple-system,'Noto Sans KR',sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.25)";
+    const h = document.createElement("div");
+    h.textContent = title;
+    h.style.cssText = "font-weight:800;font-size:17px;margin-bottom:8px";
+    box.appendChild(h);
+    for (const t of lines) { const p = document.createElement("p"); p.textContent = t; p.style.margin = "0 0 8px"; box.appendChild(p); }
+    const ok = document.createElement("button");
+    ok.textContent = "확인";
+    ok.style.cssText = "margin-top:6px;width:100%;padding:11px;border:0;border-radius:10px;background:#2b6cff;color:#fff;font:inherit;font-weight:700";
+    ok.onclick = () => wrap.remove();
+    box.appendChild(ok);
+    wrap.appendChild(box);
+    wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+    document.body.appendChild(wrap);
+  }
+
   const ipcRenderer = {
     invoke(channel, ...args) {
+      const cli = cliOnlyProvider(channel, args);
+      if (cli) { explainCliOnly(cli); return Promise.resolve({ ok: false, reason: "unsupported", error: "안드로이드에서는 쓸 수 없는 연결 방식입니다" }); }
       if (NODE) return NODE.invoke(channel, args);
       const h = HANDLERS[channel];
       if (!h) {
