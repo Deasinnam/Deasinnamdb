@@ -34,6 +34,9 @@ adb exec-out screencap -p > screen-4-bank.png
 if [ -n "$OLD" ]; then sleep 5; press_save; fi
 for i in $(seq 1 15); do [ "$(log | grep -c SAVED)" -ge 2 ] && break; sleep 2; done
 adb logcat -d -s MUNJA_SELFTEST DeolnureumMunja chromium AndroidRuntime > selftest-log.txt; cat selftest-log.txt
+# 앱이 도중에 사라졌을 때 까닭을 알 수 있게, 시스템이 앱을 끈 기록도 남김
+adb logcat -d -b all | grep -E "am_kill|am_proc_died|am_crash|am_anr|Force stopping|Force removing|Killing [0-9]+|has died|lowmemorykiller|RenderProcess|webview.*(install|update|replac)|PACKAGE_REPLACED|dexopt.*webview|WebViewUpdate" | tail -80 > selftest-kill.txt
+[ "$(log | grep -c SAVED)" -ge 2 ] || cat selftest-kill.txt
 grep -q FATAL selftest-log.txt && exit 1
 adb shell "ls -lR /sdcard/Download" | tee selftest-files.txt
 adb exec-out "find /sdcard/Download/ -name '문자정리_*.xlsx' -exec cat {} +" > emulator.xlsx
