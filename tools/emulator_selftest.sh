@@ -18,7 +18,8 @@ adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity; sleep 10
 adb exec-out screencap -p > screen-2-main.png
 # 3) 전체 저장
-adb shell am force-stop $PKG; adb logcat -c
+run() {
+adb shell am force-stop $PKG; adb logcat -c; adb shell 'rm -rf /sdcard/Download/*'
 adb shell am start -W -n $PKG/.MainActivity --ez munja.selftest true
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 OLD=; [ "$SDK" -lt 29 ] && OLD=old
@@ -33,6 +34,12 @@ until_log '"BANK '; sleep 2
 adb exec-out screencap -p > screen-4-bank.png
 if [ -n "$OLD" ]; then sleep 5; press_save; fi
 for i in $(seq 1 15); do [ "$(log | grep -c SAVED)" -ge 2 ] && break; sleep 2; done
+}
+run
+# 막 켠 가상 휴대폰은 Google Play 서비스가 스스로 다시 시작하면서, 그 글꼴을 쓰던 앱을 함께 끔(앱 잘못이 아님). 그 기록이 있을 때만 한 번 더
+if adb logcat -d -b all | grep -qE "Killing [0-9]+:$PKG.*depends on provider com.google.android.gms"; then
+  echo "Play 서비스가 다시 시작해 앱이 함께 꺼짐: 한 번 더 점검"; sleep 20; run
+fi
 adb logcat -d -s MUNJA_SELFTEST DeolnureumMunja chromium AndroidRuntime > selftest-log.txt; cat selftest-log.txt
 # 앱이 도중에 사라졌을 때 까닭을 알 수 있게, 시스템이 앱을 끈 기록도 남김
 adb logcat -d -b all | grep -E "am_kill|am_proc_died|am_crash|am_anr|Force stopping|Force removing|Killing [0-9]+|has died|lowmemorykiller|RenderProcess|webview.*(install|update|replac)|PACKAGE_REPLACED|dexopt.*webview|WebViewUpdate" | tail -80 > selftest-kill.txt
