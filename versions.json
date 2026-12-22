@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T09:30:33+09:00",
+ "updated": "2026-12-22T15:14:28+09:00",
  "apps": {
   "starprotector": {
    "version": "4.0.1",
@@ -51,9 +51,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "work": {
-   "version": "1.0.19",
-   "date": "2026.12.16",
-   "note": "문서 편집을 이음오피스 최신판 v0.14.2로: 엑셀 페이지 나누기 끌어 맞추기 · 사선 테두리 · 글꼴 미리보기, 슬라이드 쇼 설정, 옛 .xls 열기 · 한글 깨짐 고침, Keynote 글머리표 고침. 덜누름 워크 최적화 · 오류 수정은 그대로",
+   "version": "1.0.20",
+   "date": "2026.12.22",
+   "note": "오류 고침: 갤럭시 S22 울트라 등 그래픽 한도가 낮은 기기에서 녹음 · 사진 편집이 시작되지 않던 문제 — 그래픽 한도를 기기가 허용하는 값으로 요청, 그래도 안 되면 WebGL2로 다시 시작. AI: Claude 등 PC 전용 구독 연결은 누르면 바로 ChatGPT 로그인 · Claude API 키 안내",
    "page": "https://deolnureum.com/work/",
    "changes": "https://deolnureum.com/releases/"
   },
