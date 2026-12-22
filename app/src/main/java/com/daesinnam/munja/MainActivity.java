@@ -128,9 +128,11 @@ public class MainActivity extends Activity {
     private void write(Uri u, List<Msg> list) throws IOException {
         try (OutputStream o = getContentResolver().openOutputStream(u, "w")) {
             if (o == null) throw new IOException("열 수 없음");
-            Xlsx.write(new java.io.BufferedOutputStream(o, 1 << 16) {
-                @Override public void close() throws IOException { flush(); }
-            }, Report.build(list));
+            Xlsx.write(o, Report.build(list));
+        }
+        // 저장했다고 알리기 전에, 파일이 정말 엑셀(zip)로 쓰였는지 앞부분을 다시 읽어 확인
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null || in.read() != 'P' || in.read() != 'K') throw new IOException("파일이 비어 있음");
         }
     }
 

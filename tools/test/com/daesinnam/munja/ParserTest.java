@@ -82,6 +82,12 @@ public class ParserTest {
         List<Msg> sent = new ArrayList<>(all);
         Msg s = new Msg(); s.time = 1766300000000L; s.number = "01012345678"; s.name = "홍길동"; s.sent = true; s.mms = true; s.subject = "제목"; s.attachments = 2; s.body = "신한카드 승인 1,000원 12/20";
         Parser.classify(s); eq("보낸 문자", Parser.GENERAL, s.cat, s.body); sent.add(s);
+        // 받는 쪽이 닫거나 비워 주지 않아도 끝까지 써지는지
+        java.io.ByteArrayOutputStream mem = new java.io.ByteArrayOutputStream();
+        Xlsx.write(mem, Report.build(sent));
+        java.util.zip.ZipInputStream zi = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(mem.toByteArray()));
+        int parts = 0; while (zi.getNextEntry() != null) parts++;
+        eq("엑셀 안의 조각 수", 5 + 5, parts, "xlsx");
         try (FileOutputStream o = new FileOutputStream(a[0])) { Xlsx.write(o, Report.build(sent)); }
         System.out.println(all.size() + "건 시험, 틀린 칸 " + bad);
         if (bad > 0) System.exit(1);

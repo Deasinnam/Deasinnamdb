@@ -31,7 +31,7 @@ final class Xlsx {
     private Xlsx() { }
 
     static void write(OutputStream os, List<Sheet> sheets) throws IOException {
-        ZipOutputStream z = new ZipOutputStream(os);
+        ZipOutputStream z = new ZipOutputStream(new java.io.BufferedOutputStream(os, 1 << 16));
         StringBuilder ct = new StringBuilder(X + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>");
         StringBuilder wb = new StringBuilder(X + "<workbook xmlns=\"" + NS + "\" xmlns:r=\"" + R + "\"><bookViews><workbookView activeTab=\"0\"/></bookViews><sheets>");
         StringBuilder rel = new StringBuilder(X + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
@@ -55,6 +55,7 @@ final class Xlsx {
         put(z, "xl/styles.xml", STYLES);
         for (int i = 0; i < sheets.size(); i++) sheet(z, "xl/worksheets/sheet" + (i + 1) + ".xml", sheets.get(i), i == 0);
         z.finish();
+        z.flush();   // 버퍼에 남은 것까지 모두 파일로
     }
 
     private static void sheet(ZipOutputStream z, String path, Sheet s, boolean first) throws IOException {
