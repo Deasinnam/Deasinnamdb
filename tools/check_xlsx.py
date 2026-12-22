@@ -4,6 +4,9 @@ print(wb.sheetnames)
 rows = list(wb['문자 목록'].iter_rows(min_row=2, values_only=True))
 for r in rows: print(r)
 assert len(rows) == 7, len(rows)
+if sys.argv[2:]:   # 안드로이드 8 가상 휴대폰은 시험용 MMS 내용이 다 들어가지 않아 건수 · 합계만
+    assert list(wb['월별 합계'].iter_rows(values_only=True))[-1][3] == 10000
+    print('엑셀 파일 확인 통과 (안드로이드 8)'); sys.exit()
 cats = sorted(r[5] for r in rows)
 assert cats == sorted(['카드·입출금'] * 2 + ['택배', '인증번호', '일반', '일반', '일반']), cats
 mms = [r for r in rows if r[3] == '0212345678'][0]
