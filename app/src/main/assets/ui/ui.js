@@ -39,8 +39,11 @@ function el(tag, cls, text) {
   return e;
 }
 
+// 오래된 WebView(안드로이드 8)에는 replaceChildren 이 없음
+function fill(e, ...kids) { e.textContent = ''; e.append(...kids); }
+
 function periods() {
-  $('periods').replaceChildren(...PERIODS.map(([id, name]) => {
+  fill($('periods'), ...PERIODS.map(([id, name]) => {
     const b = el('button', 'chip', name);
     b.setAttribute('aria-pressed', st.period === id);
     b.onclick = () => {
@@ -58,7 +61,7 @@ function periods() {
 }
 
 function cats(counts) {
-  $('cats').replaceChildren(...CATS.map(c => {
+  fill($('cats'), ...CATS.map(c => {
     const on = !st.off.includes(c), b = el('button', 'chip', c + ' ' + (counts[c] || 0).toLocaleString('ko-KR'));
     b.setAttribute('aria-pressed', on);
     b.onclick = () => { st.off = on ? st.off.concat(c) : st.off.filter(x => x !== c); keep(); limit = PAGE; filter(); };
@@ -89,7 +92,7 @@ window.onPermission = p => {
 };
 window.onProgress = p => { if (busy) saveButton('긴 문자 읽는 중 ' + p.done.toLocaleString('ko-KR') + ' / ' + p.total.toLocaleString('ko-KR'), false); };
 window.onLoaded = () => { busy = false; loadedOnce = true; filter(); };
-window.onLoadFailed = p => { busy = false; saveButton('문자를 읽지 못했어요', false); $('list').replaceChildren(); $('empty').hidden = false; $('empty').textContent = '문자를 읽지 못했습니다. 앱을 닫았다가 다시 열어 주세요. (' + p.why + ')'; };
+window.onLoadFailed = p => { busy = false; saveButton('문자를 읽지 못했어요', false); fill($('list')); $('empty').hidden = false; $('empty').textContent = '문자를 읽지 못했습니다. 앱을 닫았다가 다시 열어 주세요. (' + p.why + ')'; };
 
 window.onList = p => {
   if (busy) return;
@@ -97,9 +100,9 @@ window.onList = p => {
   cats(p.counts);
   const s = [['카드 사용', p.card], ['입금', p.in], ['출금', p.out]].filter(x => x[1]);
   $('sums').hidden = !s.length;
-  $('sums').replaceChildren(...s.map(([k, v]) => { const e = el('span', '', k + ' '); e.append(el('b', '', won(v))); return e; }));
+  fill($('sums'), ...s.map(([k, v]) => { const e = el('span', '', k + ' '); e.append(el('b', '', won(v))); return e; }));
   const now = new Date().getFullYear();
-  $('list').replaceChildren(...p.list.map(m => {
+  fill($('list'), ...p.list.map(m => {
     const d = new Date(m.t), b = el('button', 'msg'), top = el('span', 'top');
     b.setAttribute('aria-expanded', 'false');
     top.append(el('span', 'who', (m.sent ? '나 → ' : '') + (m.who || '번호 없음')),

@@ -15,4 +15,4 @@
 
 ## 빌드
 
-브랜치 `deolnureum-munja`에 올리면 GitHub Actions가 시험 · 빌드 · 서명(다른 덜누름 앱과 같은 키) · 에뮬레이터 점검을 합니다. 공개 전이라 릴리스는 만들지 않고 빌드 결과(artifact `apk`)로만 남깁니다.
+브랜치 `deolnureum-munja`에 올리면 GitHub Actions가 시험 · 빌드 · 서명(다른 덜누름 앱과 같은 키) · 에뮬레이터 점검을 합니다. 공개 전이라 누구나 보는 릴리스는 만들지 않고, 저장소 주인만 보이는 초안 릴리스 `munja-draft`에 APK와 점검 기록을 둡니다.

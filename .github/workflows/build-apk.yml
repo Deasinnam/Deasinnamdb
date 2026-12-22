@@ -1,13 +1,13 @@
 name: Build 덜누름 문자 정리 APK
 
-# 아직 공개 전: 릴리스를 만들지 않고, 빌드 결과(artifact)로만 남깁니다.
+# 아직 공개 전: 누구나 볼 수 있는 릴리스 대신, 저장소 주인만 보이는 초안(draft) 릴리스에 둡니다.
 on:
   push:
     branches: [deolnureum-munja]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: munja-build
@@ -94,3 +94,19 @@ jobs:
             screen-*.png
             selftest-*.txt
             emulator.xlsx
+
+  draft:
+    needs: [build, emulator]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - name: 초안 릴리스에 올리기 (공개되지 않음)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for id in $(gh api "repos/$GH_REPO/releases?per_page=50" --jq '.[]|select(.draft and .tag_name=="munja-draft").id'); do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          (cd out && zip -qr ../checks.zip check-*)
+          gh release create munja-draft --draft --target "$GITHUB_SHA" --title "덜누름 문자 정리 (초안 · 공개 전)" --notes "빌드 ${{ github.run_number }}" out/apk/*.apk checks.zip

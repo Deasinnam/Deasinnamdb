@@ -1,6 +1,7 @@
 # 에뮬레이터 안에서 도는 스크립트: 지어낸 문자를 문자함에 넣음
 NOW=$(date +%s)
-sms() { content insert --uri content://sms --bind address:s:"$1" --bind date:l:$(( NOW - $2 ))000 --bind type:i:$3 --bind read:i:1 --bind body:s:"$4"; }
+# content 명령은 값 안의 : 을 \: 로 적어야 함
+sms() { B=$(printf %s "$4" | sed 's/:/\\:/g'); content insert --uri content://sms --bind address:s:"$1" --bind date:l:$(( NOW - $2 ))000 --bind type:i:$3 --bind read:i:1 --bind body:s:"$B"; }
 sms 15881234 600 1 "[Web발신]
 신한카드(1234)승인 홍*동 12,500원(일시불)12/20 13:05 스타벅스강남점 누적345,000원"
 sms 15881234 500 1 "[Web발신]

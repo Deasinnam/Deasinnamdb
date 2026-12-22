@@ -3,9 +3,10 @@
 set -u
 APK="$1"; PKG=com.daesinnam.munja
 adb wait-for-device
-adb root; sleep 3; adb wait-for-device
+# 문자함 쓰기는 셸에 잠깐 허용 (가상 휴대폰에서만)
+adb shell appops set com.android.shell WRITE_SMS allow
 adb push tools/emu_fill.sh /data/local/tmp/fill.sh
-adb shell sh /data/local/tmp/fill.sh | tee selftest-fill.txt
+adb shell sh /data/local/tmp/fill.sh | grep -vE "^ |^usage|^$" | tee selftest-fill.txt
 # 1) 권한이 없을 때 안내 화면
 adb install -r "$APK" || exit 1
 adb shell am start -W -n $PKG/.MainActivity; sleep 12
