@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:">
+<title>덜누름 문자 정리</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<section id="perm" class="perm" hidden>
+  <h1>문자를 엑셀로 정리해요</h1>
+  <p>문자를 읽으려면 권한이 필요합니다. 이 앱은 문자를 읽기만 하고, 인터넷을 쓰지 않아 문자가 휴대폰 밖으로 나가지 않아요.</p>
+  <button id="ask" class="primary">문자 권한 허용하기</button>
+  <p class="small">연락처를 함께 허용하면 전화번호 옆에 이름도 넣어 드려요. 안 해도 됩니다.</p>
+  <div id="blocked" class="note" hidden>
+    <b>허용이 안 되나요?</b>
+    <ol>
+      <li>아래 단추로 앱 정보를 엽니다.</li>
+      <li id="stepMore">오른쪽 위 <b>⋮</b>을 누르고 <b>제한된 설정 허용</b>을 누릅니다. 이 메뉴가 없으면 넘어가세요.</li>
+      <li><b>권한 › SMS(문자)</b>에서 <b>허용</b>을 고릅니다.</li>
+      <li>이 앱으로 돌아오면 바로 시작해요.</li>
+    </ol>
+    <button id="settings" class="second">앱 정보 열기</button>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <header>
+    <h1>문자 정리</h1>
+    <div class="scroll" id="periods" role="group" aria-label="기간"></div>
+    <div id="custom" class="custom" hidden>
+      <input type="date" id="from" aria-label="시작 날짜"><span>부터</span>
+      <input type="date" id="to" aria-label="끝 날짜"><span>까지</span>
+    </div>
+    <input type="search" id="word" placeholder="이름, 번호, 내용으로 찾기" enterkeyhint="search" autocomplete="off">
+    <div class="wrap" id="cats" role="group" aria-label="엑셀에 넣을 종류"></div>
+    <label class="check"><input type="checkbox" id="sent"> 내가 보낸 문자도 넣기</label>
+  </header>
+  <div id="sums" class="sums" hidden></div>
+  <div id="list"></div>
+  <p id="empty" class="empty" hidden></p>
+  <button id="more" class="second" hidden>더 보기</button>
+</main>
+
+<footer id="bar" hidden><button id="save" class="primary" disabled>문자를 읽는 중</button></footer>
+
+<div id="shade" class="shade" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+    <h2 id="doneTitle"></h2>
+    <p id="doneWhere"></p>
+    <p id="doneNote" class="note" hidden></p>
+    <button id="open" class="primary">엑셀 열기</button>
+    <button id="share" class="second">보내기 (카톡 · 메일 등)</button>
+    <button id="close" class="plain">닫기</button>
+  </div>
+</div>
+<script src="ui.js"></script>
+</body>
+</html>
