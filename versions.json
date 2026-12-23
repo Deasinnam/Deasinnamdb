@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T15:14:28+09:00",
+ "updated": "2026-12-23T19:32:40+09:00",
  "apps": {
   "starprotector": {
    "version": "4.0.1",
@@ -51,9 +51,9 @@
    "changes": "https://deolnureum.com/releases/"
   },
   "work": {
-   "version": "1.0.20",
-   "date": "2026.12.22",
-   "note": "오류 고침: 갤럭시 S22 울트라 등 그래픽 한도가 낮은 기기에서 녹음 · 사진 편집이 시작되지 않던 문제 — 그래픽 한도를 기기가 허용하는 값으로 요청, 그래도 안 되면 WebGL2로 다시 시작. AI: Claude 등 PC 전용 구독 연결은 누르면 바로 ChatGPT 로그인 · Claude API 키 안내",
+   "version": "1.0.21",
+   "date": "2026.12.23",
+   "note": "오류 고침: 브라우저에서 ChatGPT 로그인을 마쳐도 앱에 연결이 남지 않던 문제 — 로그인을 기다리는 동안 앱을 붙잡아 두는 시간 3분 → 10분, 그동안 문서 엔진 유지, 앱으로 돌아오면 연결 상태를 바로 다시 확인, 실패하면 단계와 이유 안내",
    "page": "https://deolnureum.com/work/",
    "changes": "https://deolnureum.com/releases/"
   },
