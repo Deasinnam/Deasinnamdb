@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- AI 도우미 로그인(브라우저)을 마치는 동안만 잠깐 앱을 붙잡아 두는 서비스(최대 3분)에 필요합니다 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- 녹음 편집의 "녹음" 단추를 눌렀을 때만 씁니다. 녹음 파일은 기기 안 편집기로만 넘어갑니다 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -34,7 +35,7 @@
         <service
             android:name=".SignInKeepAlive"
             android:exported="false"
-            android:foregroundServiceType="shortService" />
+            android:foregroundServiceType="dataSync" />
 
         <!-- 첫 화면: 문서·사진·동영상 편집 고르기 -->
         <activity

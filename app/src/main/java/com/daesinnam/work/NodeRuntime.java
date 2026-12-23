@@ -81,6 +81,8 @@ final class NodeRuntime {
     private final Runnable idleStop = () -> {
         boolean still;
         synchronized (NodeRuntime.this) { still = users == 0; }
+        // AI 로그인 중(브라우저에서 돌아오기 전)에는 멈추지 않고 조금 뒤에 다시 봅니다
+        if (still && SignInKeepAlive.isRunning()) { main.postDelayed(this.idleStop, 30000); return; }
         // 멈추는 동안 화면이 굳지 않게 다른 스레드에서
         if (still) new Thread(this::stop, "ieum-node-stop").start();
     };

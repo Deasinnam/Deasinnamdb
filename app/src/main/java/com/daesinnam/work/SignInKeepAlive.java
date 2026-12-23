@@ -23,7 +23,10 @@ import android.os.Looper;
 public class SignInKeepAlive extends Service {
     private static final String CHANNEL = "ai_sign_in";
     private static final int ID = 7101;
-    private static final long MAX_MS = 170_000; // shortService 한도(3분)보다 조금 짧게
+    // 1.0.21: 3분(shortService)으로는 비밀번호 · 이메일 인증 코드까지 넣는 로그인이 끝나기 전에 풀려
+    // 브라우저에는 "연결됨"이 떠도 그 뒤 마지막 인증(토큰 교환)이 막히는 일이 있었습니다(갤럭시 S25 울트라 신고).
+    // → 데이터 동기화 서비스로 바꾸고, 로그인 대기 시간(10분)만큼 붙잡아 둡니다.
+    private static final long MAX_MS = 10 * 60_000L + 30_000L;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable stopper = this::stopSelf;
     private static volatile boolean running;
@@ -59,7 +62,7 @@ public class SignInKeepAlive extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && "stopSoon".equals(intent.getAction())) {
             handler.removeCallbacks(stopper);
-            handler.postDelayed(stopper, 20_000);
+            handler.postDelayed(stopper, 60_000); // 토큰 교환 · 계정 확인이 끝날 시간
             return START_NOT_STICKY;
         }
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -78,7 +81,7 @@ public class SignInKeepAlive extends Service {
                 .setOngoing(true)
                 .build();
         try {
-            if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             else startForeground(ID, n);
         } catch (Exception e) {
             stopSelf();
@@ -93,6 +96,16 @@ public class SignInKeepAlive extends Service {
     @Override
     public void onTimeout(int startId) {
         stopSelf();
+    }
+
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        stopSelf();
+    }
+
+    /** 로그인을 붙잡고 있는 동안에는 문서 엔진(Node)을 멈추지 않습니다 */
+    static boolean isRunning() {
+        return running;
     }
 
     @Override

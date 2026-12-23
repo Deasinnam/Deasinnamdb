@@ -451,7 +451,9 @@
           if (m.ch === "__ieum:dirty") { dirty = !!m.a[0]; return; }
           if (m.ch === "__ieum:menu") { appMenu = m.a[0]; return; }
           if (m.ch === "__ieum:role") { try { document.execCommand(String(m.a[0])); } catch (_) {} return; }
-          emit(m.ch, ...decode(m.a || []));
+          const evArgs = decode(m.a || []);
+          if (m.ch === "ai:subscription-changed") { try { watchChatGpt(evArgs[0]); } catch (_) {} }
+          emit(m.ch, ...evArgs);
         } else if (m.t === "ask") {
           answerAsk(m.fn, decode(m.a || [])).then(
             (v) => post({ t: "answer", id: m.id, ok: true, v: encode(v) }),
@@ -645,6 +647,7 @@
     invoke(channel, ...args) {
       const cli = cliOnlyProvider(channel, args);
       if (cli) { explainCliOnly(cli); return Promise.resolve({ ok: false, reason: "unsupported", error: "안드로이드에서는 쓸 수 없는 연결 방식입니다" }); }
+      if (channel === "ai:subscription-login" && args[0] && args[0].provider === "chatgpt") dnSignInPending = true;
       if (NODE) return NODE.invoke(channel, args);
       const h = HANDLERS[channel];
       if (!h) {
@@ -683,6 +686,51 @@
     }
     return true;
   }
+
+  // ---------- ChatGPT 연결 (1.0.21) ----------
+  // 브라우저에서 "연결됨"까지 보고 돌아왔는데 앱에는 연결 안 됨으로 보이던 신고(갤럭시 S25 울트라).
+  // ① 앱으로 돌아올 때마다 ChatGPT 연결 상태를 문서 엔진에 다시 물어 화면을 바로 맞춥니다(뒤에 있는 동안 받은 알림을 놓쳐도).
+  // ② 마지막 단계(토큰 교환)가 실패했으면 어느 단계에서 왜 실패했는지 한국어로 알려 줍니다(신고 때 그대로 알려 주시면 원인을 바로 찾음).
+  let dnSignInPending = false;
+  const STEP_KO = {
+    "token-unreachable": "OpenAI 서버에 닿지 못함(인터넷 · 절전 제한)",
+    "token-unreadable": "OpenAI 서버 답을 읽지 못함",
+    "token-refused": "OpenAI가 인증을 거절함",
+    "token-resent": "OpenAI 보안 확인에 막힘(잠시 뒤 다시)",
+    "token-http": "OpenAI 서버 오류",
+    "callback-error": "로그인 화면에서 취소 · 거절됨",
+    "callback-incomplete": "로그인 결과가 덜 돌아옴",
+    "callback-client-mismatch": "다른 연결의 결과가 돌아옴",
+    loopback: "앱 안 연결 창구를 열지 못함",
+    browser: "브라우저를 열지 못함",
+  };
+  function chatGptFailureText(st) {
+    const f = st && st.loginFailure;
+    if (!f) return "";
+    const why = (f.step && STEP_KO[f.step]) || (f.reason === "timeout" ? "10분 안에 로그인이 끝나지 않음" : f.reason || "알 수 없음");
+    return "ChatGPT 연결을 마치지 못했습니다: " + why + (f.step ? " [" + f.step + (f.httpStatus ? " " + f.httpStatus : "") + (f.oauthError ? " " + f.oauthError : "") + "]" : "") + ". 다시 눌러 주세요.";
+  }
+  function watchChatGpt(statuses) {
+    const st = statuses && statuses.chatgpt;
+    if (!st) return;
+    if (st.signingIn) { dnSignInPending = true; return; }
+    if (!dnSignInPending) return;
+    dnSignInPending = false;
+    if (st.state === "ready") toast("ChatGPT에 연결되었습니다");
+    else if (st.loginUnfinished) {
+      const t = chatGptFailureText(st);
+      if (t) { toast(t); try { console.warn("[덜누름 워크] " + t); } catch (_) {} }
+    }
+  }
+  function recheckChatGpt() {
+    if (!NODE) return;
+    NODE.invoke("ai:subscription-recheck", [{ providers: ["chatgpt"] }]).then((statuses) => {
+      if (statuses && typeof statuses === "object") { emit("ai:subscription-changed", statuses); watchChatGpt(statuses); }
+    }, () => {});
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") setTimeout(recheckChatGpt, 800);
+  });
 
   const electron = {
     contextBridge: { exposeInMainWorld(key, value) { window[key] = value; } },
