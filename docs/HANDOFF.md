@@ -2,7 +2,7 @@
 
 > **새 대화에서는 이 문서를 먼저 읽고 이어서 작업합니다.** 작업을 하나 끝낼 때마다 이 문서를 고쳐서(맨 아래 "작업 기록"에 한 줄 + 바뀐 부분) 같이 커밋합니다.
 
-마지막 갱신: **2026-12-21 · v2.03 (versionCode 137)**
+마지막 갱신: **2026-12-24 · v2.04 (versionCode 138)**
 
 ---
 
@@ -11,7 +11,7 @@
 | 항목 | 내용 |
 |---|---|
 | 저장소 | `Deasinnam/Deasinnamdb` (**공개**), 브랜치 **`daesinnam-one-v1`** |
-| 최신 버전 | **2.03** (versionCode 137, versionName `2.03-one`) — 공개는 아직 1.98(1.99~2.02 초안, 사이트 베타) |
+| 최신 버전 | **2.04** (versionCode 138, versionName `2.04-one`) — 공개는 아직 1.98(1.99~2.02 초안, 사이트 베타) |
 | 릴리스 태그 | `one-v1` (CI가 매번 지우고 다시 올림) |
 | 빌드 | GitHub Actions `.github/workflows/build-apk.yml` → 화면 테스트(Playwright) → 서명(키는 GitHub Secrets, 저장소에 없음) → 릴리스 `one-v1` |
 | 웹 미리보기 | 아티팩트 "대신남 원 Ver1" — https://claude.ai/artifact/VmcAkcQKBRp8ZsXLA3hZDx |
@@ -34,6 +34,7 @@
 | `DaesinnamFold8*.apk` | 대신남원 폴드8 | com.daesinnam.one.v1.fold8 | 〃 |
 | `DaesinnamOne.apk` | 대신남 원 | com.daesinnam.oneapp | 자동차 모드·에어라인 |
 | `DaesinnamSpecial.apk` | 에어포스원(대신남 원 스페셜) | com.daesinnam.specialapp | 자동차 모드·에어라인 + 지브리풍 PFD |
+| `DaesinnamAMP-NoRadio.apk` | 대신남 AMP 사이트 배포판(2.04, flavor `ampdist`) | com.daesinnam.ampapp(같은 앱, 덮어 설치) | AMP와 같고 인터넷 라디오만 없음(택시 미터기도 없음) — 사이트 베타 테스터용 |
 | `DaesinnamAMP.apk` | 대신남 AMP | com.daesinnam.ampapp | 오디오 스킨 14종(블루~우드 하이파이 + 전축·차량 오디오 2.02 + 실버 하이파이·픽셀 그린·레트로 액정·크롬 블루·클래식 다크 2.03) · 라디오 있음(2.02에 뺐다가 2.03에 되살림) |
 | `DaesinnamDist-Test.apk` | 대신남 배포용 테스트 | com.daesinnam.dist.test | 전부(PUB 제한) |
 | `DaesinnamOne-AndroidTest.apk/.aab` | 대신남 원 안드로이드 테스트용 | com.daesinnam.one.androidtest | 전부(PLAY 제한) |
@@ -134,6 +135,7 @@
 
 ## 7. 작업 기록 (최근이 위)
 
+- 2026-12-24 · 2.04 — 사용자: AMP 라디오 기능 뺀 판으로 사이트 업데이트. 새 flavor `ampdist`(applicationId com.daesinnam.ampapp, 리소스는 `app/src/ampdist` = amp 복사본), 네이티브 `buildKind()`→'amp', `distFlags()`→'noradio'. JS: `99-zz-taxi`는 APP==='amp'면 아무것도 안 함(라디오 없는 판이어도 택시 미터기 없음), CSS `:root[data-app="amp"][data-noradio]`로 라디오 버튼·창·⇄·NOW PLAYING 라디오 버튼 숨김, 99-zz-dist가 라디오 음원 되살리기 막음. CI가 `DaesinnamAMP-NoRadio.apk`를 one-v1 릴리스에 올림. 사이트 `#ampBeta`·`beta/amp-beta.bin`을 이 판(2.04)으로 다시 암호화(같은 비밀번호, 받는 이름 DaesinnamAMP-2.04-beta.apk), 목록의 라디오 줄은 '인터넷 라디오는 없어요'. 테스트 52에 배포판 시험 추가.
 - 2026-12-21 · 2.03 — 사용자: 2000년대 MP3 플레이어 스킨 그림 7장과 '이미지와 같은 스킨 추가'. 상표·로고·캐릭터·특정 제품 디자인은 베끼지 않고 분위기만 따서 새 스킨 5종: `silver`(헤어라인 알루미늄·검정 표시창 호박색·파란 띠, 밝은 판이라 --text 어두움) `pixel`(청록 판·민트 표시창·주황 금빛 둥근 단추·점 무늬) `lcdgray`(회색 플라스틱·올리브 액정·남색, 제목 글자 어둡게 따로 지정) `chrome`(은색 둥근 테·파란 유리 표시창) `classicdark`(남회색·초록 글자·금빛). CSS는 app.css 끝 '2.03 새 오디오 스킨 5종'. 사용자: AMP에 라디오 기능도 추가. 라디오 되살림(위 5절 ①). 사이트 AMP 베타 파일·문구를 2.03으로 다시 암호화(같은 비밀번호, 받는 이름 DaesinnamAMP-2.03-beta.apk, 목록에 라디오·새 스킨 7종).
 - 2026-12-21 · AMP 2.02 베타 사이트 — 사용자: 베타 테스터가 비밀번호를 넣어야 받게. gh-pages `src/index.html` `#app-amp`의 `amp-cta` 바로 아래 `#ampBeta`(스피드미터 `#spdBeta`와 같은 방식·같은 형식, AAD `daesinnam-amp-beta`, 받는 이름 `DaesinnamAMP-2.02-beta.apk`) + `beta/amp-beta.bin`(2.02 AMP APK, PBKDF2 150만 회). 비밀번호는 저장소에 없음(사용자가 앎, 숫자 4자리라 파일을 가져가 무차별 대입하면 풀릴 수 있음 — 사용자에게 알림). 새 AMP 베타는 같은 방식으로 다시 암호화해 파일과 버전 글자만 바꾸면 됨. 로컬에서 틀린 비밀번호 거절·맞는 비밀번호로 원본과 같은 크기 내려받기 확인.
 - 2026-12-21 · 2.02 — 사용자: 대신남 AMP 라디오 빼고 외부 음악 연동, 쉬운 설정·직관적 사용, 스킨 전축·차량 오디오 추가, 차량 해상도에 맞게 자동 크기. (위 5절 '대신남 AMP 정리'.) 좁은 화면에서 권한 줄 글자가 세로로 한 글자씩 보이던 것(모든 앱) 줄바꿈 허용으로 고침. 이 컨테이너엔 Leaflet을 npm(leaflet@1.9.4)에서 받아 테스트(cdnjs는 막힘).

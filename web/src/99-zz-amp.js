@@ -26,7 +26,7 @@ const AmpLite=(()=>{
     if(!ex.querySelector('.amp-xhow')){const p=document.createElement('p');p.className='amp-xhow';
       p.innerHTML='<b>쓰는 방법</b> ① 아래에서 음악 앱을 눌러 곡을 고르고 ② 이 앱으로 돌아오면 재생·정지·곡 넘김·EQ를 여기서 해요. 처음 한 번은 <b>[외부 음악 연결]</b>(알림 접근 허용)이 필요해요.';
       const body=ex.querySelector('.body');if(body&&ln)body.insertBefore(p,ln)}}
-  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent='음악을 추가하거나, 라디오를 켜거나, 위 [외부 음악]에서 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
+  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent=(/noradio/.test(DISTF)?'음악을 추가하거나, 위 [외부 음악]에서':'음악을 추가하거나, 라디오를 켜거나, 위 [외부 음악]에서')+' 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
   /* ---------- ③ 빠른 설정 ---------- */
   const card=$('#settings .set-card');
   function quick(){if(!card||$('#secQuick'))return;

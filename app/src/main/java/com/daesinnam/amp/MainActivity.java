@@ -1714,6 +1714,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String buildKind() {
             // 1.84 배포용 에어포스원(airdist)은 화면·기능이 스페셜과 같음
+            if ("ampdist".equals(BuildConfig.FLAVOR_device)) return "amp";   // 2.04 사이트 배포용 AMP = AMP 화면 그대로(라디오만 없음)
             return "airdist".equals(BuildConfig.FLAVOR_device) || "carlite".equals(BuildConfig.FLAVOR_device) ? "special" : BuildConfig.FLAVOR_device;
         }
 
@@ -1722,6 +1723,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String distFlags() {
             if ("carlite".equals(BuildConfig.FLAVOR_device)) return "carlite";   // 2.01 대신남 라이트
+            if ("ampdist".equals(BuildConfig.FLAVOR_device)) return "noradio";  // 2.04 사이트 배포용 AMP: 인터넷 라디오 없음
             if (!"airdist".equals(BuildConfig.FLAVOR_device)) return "";
             return "full".equals(BuildConfig.FLAVOR_edition) ? "noradio,airline,dsp" : "noradio,lite,airline,dsp";
         }

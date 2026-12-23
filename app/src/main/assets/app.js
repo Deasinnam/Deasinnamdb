@@ -3980,7 +3980,7 @@ const AmpLite=(()=>{
     if(!ex.querySelector('.amp-xhow')){const p=document.createElement('p');p.className='amp-xhow';
       p.innerHTML='<b>쓰는 방법</b> ① 아래에서 음악 앱을 눌러 곡을 고르고 ② 이 앱으로 돌아오면 재생·정지·곡 넘김·EQ를 여기서 해요. 처음 한 번은 <b>[외부 음악 연결]</b>(알림 접근 허용)이 필요해요.';
       const body=ex.querySelector('.body');if(body&&ln)body.insertBefore(p,ln)}}
-  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent='음악을 추가하거나, 라디오를 켜거나, 위 [외부 음악]에서 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
+  setTimeout(()=>{const e=document.querySelector('#npEmpty span');if(e)e.textContent=(/noradio/.test(DISTF)?'음악을 추가하거나, 위 [외부 음악]에서':'음악을 추가하거나, 라디오를 켜거나, 위 [외부 음악]에서')+' 멜론·지니·YouTube Music 같은 음악 앱을 틀어 보세요.'},0);
   /* ---------- ③ 빠른 설정 ---------- */
   const card=$('#settings .set-card');
   function quick(){if(!card||$('#secQuick'))return;
@@ -4244,6 +4244,7 @@ const DSN_SIGN=`<div class="ds" role="img" aria-label="대신남 운수">
 const DOCK_KEYS=[['bPrev','M5 5h3v14H5zM20 5v14L9 12z','이전 곡'],['bPlay','M7 4l13 8-13 8z','재생'],['bPause','M6 4h4v16H6zM14 4h4v16h-4z','일시정지'],['bStop','M5 5h14v14H5z','정지'],['bNext','M16 5h3v14h-3zM4 5v14l11-7z','다음 곡']];
 const Taxi=(()=>{
   // 2.00 라디오가 있는 판(개인용 스페셜)에서도 '택시 미터기 모드'를 켜면 라디오 자리에 미터기를 씀(라디오 창의 🚕 단추 ↔ 미터기의 📻 단추)
+  if(APP==='amp')return null; // 2.04 대신남 AMP(음악 앱)에는 택시 미터기 없음 — 라디오 없는 판(noradio)이어도 그 자리를 비워 둠
   if(!/noradio/.test(DISTF)&&!store.get('taxiMode',false)){
     const w=$('#wRadio'),b=w&&w.querySelector(':scope>.bar');
     if(b&&!b.querySelector('.rd-taxi')){const t=document.createElement('button');t.type='button';t.className='wbtn rd-taxi';t.textContent='🚕';t.title='택시 미터기로 바꾸기';t.setAttribute('aria-label','택시 미터기로 바꾸기');

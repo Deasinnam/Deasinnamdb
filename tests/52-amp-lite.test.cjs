@@ -59,3 +59,21 @@ run('AMP: radio, external music apps, quick settings, new skins, car layout', as
   assert.equal(await q.evaluate(() => !!document.getElementById('secQuick') || document.documentElement.hasAttribute('data-ampcar')), false, 'One app unchanged');
   await q.close();
 });
+
+// 2.04 사이트 배포용 AMP(ampdist = noradio): 라디오 없음, 택시 미터기도 없음, 나머지(외부 음악·스킨)는 그대로
+run('AMP site build: no radio and no taxi meter', async ({context, origin, errors}) => {
+  const p = await context.newPage();
+  p.on('pageerror', e => errors.push('ampdist: ' + e.message));
+  await p.addInitScript(() => { window.__build = 'amp'; window.__dist = 'noradio';
+    window.AndroidBridge = {buildKind: () => 'amp', distFlags: () => 'noradio', extStatus: () => JSON.stringify({notif: true, notifSupported: true, mic: true}), extInfo: () => '{}', openApp: () => {}, setExternalMode: () => {}};
+    if (!sessionStorage.getItem('ad')) { sessionStorage.setItem('ad', '1'); localStorage.clear(); localStorage.setItem('dna_lastSrc', JSON.stringify('radio')); } });
+  await p.setViewportSize({width: 412, height: 915});
+  await p.goto(origin); await p.waitForTimeout(900);
+  const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; }, s);
+  for (const s of ['#radioBtn', '#wRadio', '#bSwap', '#npRadio']) assert.equal(await vis(s), false, s + ' hidden');
+  assert.equal(await p.evaluate(() => document.documentElement.hasAttribute('data-taxi')), false, 'no taxi meter in AMP');
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('dna_lastSrc'))), 'local', 'radio source not resumed');
+  assert.equal(await vis('#srcSeg'), true, 'external music stays');
+  assert.equal(await p.evaluate(() => document.querySelectorAll('#aqSkin .pill, #skin option').length > 0), true);
+  await p.close();
+});

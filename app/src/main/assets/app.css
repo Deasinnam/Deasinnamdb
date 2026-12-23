@@ -3478,3 +3478,6 @@ html.fxlock,html.fxlock body{overscroll-behavior-y:none}
 :root[data-skin="classicdark"] .win>.bar{background:repeating-linear-gradient(180deg,#5a5c78 0 1px,#2a2b3c 1px 3px)!important}
 :root[data-skin="classicdark"] .win{border-radius:2px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #4a4c66,0 6px 16px #000a}
 :root[data-skin="lcdgray"] .marquee,:root[data-skin="lcdgray"] .marquee *{color:#1f2a10!important;text-shadow:none!important}
+
+/* 2.04 사이트 배포용 대신남 AMP(ampdist, noradio): 라디오 버튼·창·⇄ 라디오·NOW PLAYING 빈 화면의 라디오 버튼 숨김 */
+:root[data-app="amp"][data-noradio] :is(#radioBtn,#wRadio,#bSwap,#npRadio){display:none!important}
