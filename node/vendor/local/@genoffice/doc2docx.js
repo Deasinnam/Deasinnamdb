@@ -2446,7 +2446,115 @@ var init_fib = __esm({
   }
 });
 
+// node_modules/@genoffice/doc2docx/src/sprm.ts
+function badSprm(detail) {
+  throw new LegacyDocError("bad_sprm", detail);
+}
+function isLongLengthOpcode(opcode) {
+  return opcode === SPRM_LONG_TABLE || opcode === SPRM_LONG_PARAGRAPH;
+}
+function sprmOperandSize(grpprl, offset) {
+  const opcode = grpprl[offset] | grpprl[offset + 1] << 8;
+  const spra = opcode >> 13 & 7;
+  switch (spra) {
+    case 0:
+    case 1:
+      return 1;
+    case 2:
+    case 4:
+    case 5:
+      return 2;
+    case 3:
+      return 4;
+    case 7:
+      return 3;
+    case 6: {
+      const lengthBytes = isLongLengthOpcode(opcode) ? 2 : 1;
+      if (offset + 2 + lengthBytes > grpprl.length)
+        badSprm(`sprm 0x${opcode.toString(16)} has no operand length byte`);
+      if (lengthBytes === 2) {
+        const declared = grpprl[offset + 2] | grpprl[offset + 3] << 8;
+        if (declared < 1)
+          badSprm(`sprm 0x${opcode.toString(16)} declares an empty u16 operand length`);
+        return declared - 1;
+      }
+      return grpprl[offset + 2];
+    }
+    default:
+      return 0;
+  }
+}
+function iterateSprms(grpprl) {
+  const read2 = iterateSprmsLenient(grpprl);
+  if (read2.truncated !== void 0) badSprm(read2.truncated);
+  return read2.sprms;
+}
+function iterateSprmsLenient(grpprl) {
+  const sprms = [];
+  let offset = 0;
+  while (offset < grpprl.length) {
+    if (offset + 2 > grpprl.length)
+      return {
+        sprms,
+        truncated: `the last ${grpprl.length - offset} byte(s) of a grpprl do not hold a 2-byte sprm opcode`
+      };
+    const opcode = grpprl[offset] | grpprl[offset + 1] << 8;
+    let size;
+    try {
+      size = sprmOperandSize(grpprl, offset);
+    } catch (error) {
+      if (!(error instanceof LegacyDocError)) throw error;
+      return { sprms, truncated: error.message };
+    }
+    const spra = opcode >> 13 & 7;
+    const headerBytes = spra === 6 ? isLongLengthOpcode(opcode) ? 4 : 3 : 2;
+    if (offset + headerBytes + size > grpprl.length)
+      return {
+        sprms,
+        truncated: `sprm 0x${opcode.toString(16)} needs ${size} operand byte(s) but the grpprl ends after ${grpprl.length - offset - headerBytes}`
+      };
+    sprms.push({
+      opcode,
+      operand: grpprl.slice(offset + headerBytes, offset + headerBytes + size),
+      start: offset,
+      end: offset + headerBytes + size
+    });
+    offset += headerBytes + size;
+  }
+  return { sprms };
+}
+function readSprmU8(operand, offset = 0) {
+  return offset + 1 <= operand.length ? operand[offset] : void 0;
+}
+function readSprmU16(operand, offset = 0) {
+  return offset + 2 <= operand.length ? operand[offset] | operand[offset + 1] << 8 : void 0;
+}
+function readSprmI16(operand, offset = 0) {
+  const value = readSprmU16(operand, offset);
+  return value === void 0 ? void 0 : value << 16 >> 16;
+}
+function readSprmU32(operand, offset = 0) {
+  return offset + 4 <= operand.length ? (operand[offset] | operand[offset + 1] << 8 | operand[offset + 2] << 16 | operand[offset + 3] << 24) >>> 0 : void 0;
+}
+var SPRM_LONG_TABLE, SPRM_LONG_PARAGRAPH;
+var init_sprm = __esm({
+  "node_modules/@genoffice/doc2docx/src/sprm.ts"() {
+    init_errors();
+    SPRM_LONG_TABLE = 54792;
+    SPRM_LONG_PARAGRAPH = 50709;
+  }
+});
+
 // node_modules/@genoffice/doc2docx/src/clx.ts
+function deletionOf(prm, modifiers) {
+  if ((prm & 1) === 0)
+    return (prm >> 1 & 127) === PRM_CF_RMARK_DEL ? (prm >> 8 & 1) === 1 : void 0;
+  let deleted;
+  for (const sprm of iterateSprmsLenient(modifiers[prm >> 1] ?? new Uint8Array(0)).sprms)
+    if (sprm.opcode === SPRM_CF_RMARK_DEL && sprm.operand.length > 0)
+      deleted = (sprm.operand[0] & 1) === 1;
+  return deleted;
+}
 function badClx(detail) {
   throw new LegacyDocError("bad_clx", detail);
 }
@@ -2462,12 +2570,14 @@ function parseClx(table, fcClx, lcbClx, options) {
   let offset = fcClx;
   let plcStart = -1;
   let plcLength = 0;
+  const modifiers = [];
   while (offset < end) {
     const kind = table[offset];
     if (kind === CLX_PRC) {
       if (offset + 3 > end) badClx("a Prc record header ends outside the CLX");
       const cb = view2.getUint16(offset + 1, true);
       if (offset + 3 + cb > end) badClx(`a Prc record of ${cb} bytes ends outside the CLX`);
+      modifiers.push(table.subarray(offset + 3, offset + 3 + cb));
       offset += 3 + cb;
       continue;
     }
@@ -2523,19 +2633,22 @@ function parseClx(table, fcClx, lcbClx, options) {
       badPieceTable(
         `piece ${index} text range (${fc}+${byteLength}) lies outside the ${options.wordDocumentLength}-byte WordDocument stream`
       );
+    const deleted = deletionOf(view2.getUint16(pcdStart + 6, true), modifiers);
     pieces.push({
       cpStart: cps[index],
       cpEnd: cps[index + 1],
       fc,
-      compressed
+      compressed,
+      ...deleted !== void 0 ? { deleted } : {}
     });
   }
   return { cps, pieces };
 }
-var CLX_PRC, CLX_PCDT, PCD_BYTES, CP_BYTES, FC_COMPRESSED, FC_OFFSET_MASK, FC_RESERVED;
+var CLX_PRC, CLX_PCDT, PCD_BYTES, CP_BYTES, FC_COMPRESSED, FC_OFFSET_MASK, FC_RESERVED, PRM_CF_RMARK_DEL, SPRM_CF_RMARK_DEL;
 var init_clx = __esm({
   "node_modules/@genoffice/doc2docx/src/clx.ts"() {
     init_errors();
+    init_sprm();
     CLX_PRC = 1;
     CLX_PCDT = 2;
     PCD_BYTES = 8;
@@ -2543,6 +2656,8 @@ var init_clx = __esm({
     FC_COMPRESSED = 1073741824;
     FC_OFFSET_MASK = 1073741823;
     FC_RESERVED = 2147483648;
+    PRM_CF_RMARK_DEL = 65;
+    SPRM_CF_RMARK_DEL = 2048;
   }
 });
 
@@ -2855,105 +2970,6 @@ var init_plcf = __esm({
     PAGE_MASK = 4194303;
     BTE_BYTES = 8;
     FC_BYTES = 4;
-  }
-});
-
-// node_modules/@genoffice/doc2docx/src/sprm.ts
-function badSprm(detail) {
-  throw new LegacyDocError("bad_sprm", detail);
-}
-function isLongLengthOpcode(opcode) {
-  return opcode === SPRM_LONG_TABLE || opcode === SPRM_LONG_PARAGRAPH;
-}
-function sprmOperandSize(grpprl, offset) {
-  const opcode = grpprl[offset] | grpprl[offset + 1] << 8;
-  const spra = opcode >> 13 & 7;
-  switch (spra) {
-    case 0:
-    case 1:
-      return 1;
-    case 2:
-    case 4:
-    case 5:
-      return 2;
-    case 3:
-      return 4;
-    case 7:
-      return 3;
-    case 6: {
-      const lengthBytes = isLongLengthOpcode(opcode) ? 2 : 1;
-      if (offset + 2 + lengthBytes > grpprl.length)
-        badSprm(`sprm 0x${opcode.toString(16)} has no operand length byte`);
-      if (lengthBytes === 2) {
-        const declared = grpprl[offset + 2] | grpprl[offset + 3] << 8;
-        if (declared < 1)
-          badSprm(`sprm 0x${opcode.toString(16)} declares an empty u16 operand length`);
-        return declared - 1;
-      }
-      return grpprl[offset + 2];
-    }
-    default:
-      return 0;
-  }
-}
-function iterateSprms(grpprl) {
-  const read2 = iterateSprmsLenient(grpprl);
-  if (read2.truncated !== void 0) badSprm(read2.truncated);
-  return read2.sprms;
-}
-function iterateSprmsLenient(grpprl) {
-  const sprms = [];
-  let offset = 0;
-  while (offset < grpprl.length) {
-    if (offset + 2 > grpprl.length)
-      return {
-        sprms,
-        truncated: `the last ${grpprl.length - offset} byte(s) of a grpprl do not hold a 2-byte sprm opcode`
-      };
-    const opcode = grpprl[offset] | grpprl[offset + 1] << 8;
-    let size;
-    try {
-      size = sprmOperandSize(grpprl, offset);
-    } catch (error) {
-      if (!(error instanceof LegacyDocError)) throw error;
-      return { sprms, truncated: error.message };
-    }
-    const spra = opcode >> 13 & 7;
-    const headerBytes = spra === 6 ? isLongLengthOpcode(opcode) ? 4 : 3 : 2;
-    if (offset + headerBytes + size > grpprl.length)
-      return {
-        sprms,
-        truncated: `sprm 0x${opcode.toString(16)} needs ${size} operand byte(s) but the grpprl ends after ${grpprl.length - offset - headerBytes}`
-      };
-    sprms.push({
-      opcode,
-      operand: grpprl.slice(offset + headerBytes, offset + headerBytes + size),
-      start: offset,
-      end: offset + headerBytes + size
-    });
-    offset += headerBytes + size;
-  }
-  return { sprms };
-}
-function readSprmU8(operand, offset = 0) {
-  return offset + 1 <= operand.length ? operand[offset] : void 0;
-}
-function readSprmU16(operand, offset = 0) {
-  return offset + 2 <= operand.length ? operand[offset] | operand[offset + 1] << 8 : void 0;
-}
-function readSprmI16(operand, offset = 0) {
-  const value = readSprmU16(operand, offset);
-  return value === void 0 ? void 0 : value << 16 >> 16;
-}
-function readSprmU32(operand, offset = 0) {
-  return offset + 4 <= operand.length ? (operand[offset] | operand[offset + 1] << 8 | operand[offset + 2] << 16 | operand[offset + 3] << 24) >>> 0 : void 0;
-}
-var SPRM_LONG_TABLE, SPRM_LONG_PARAGRAPH;
-var init_sprm = __esm({
-  "node_modules/@genoffice/doc2docx/src/sprm.ts"() {
-    init_errors();
-    SPRM_LONG_TABLE = 54792;
-    SPRM_LONG_PARAGRAPH = 50709;
   }
 });
 
@@ -3524,20 +3540,24 @@ function collectParagraphFormatting(source, spans, warnings) {
   const formats = /* @__PURE__ */ new Map();
   const raw = /* @__PURE__ */ new Map();
   const spanIndexByStartCp = /* @__PURE__ */ new Map();
+  const recordCps = /* @__PURE__ */ new Map();
   spans.forEach((span, index) => spanIndexByStartCp.set(span.startCp, index));
   const plc = parsePlcBte(source.table, source.fib.fcPlcfbtePapx, source.fib.lcbPlcfbtePapx);
   for (const page of plc.pages) {
     for (const entry of readPapxFkp(source.wordDocument, page)) {
       const cp = cpAtFc(source, entry.fcStart, "a PAPX paragraph start");
-      const index = spanIndexByStartCp.get(cp);
+      const index = spanIndexByStartCp.get(source.mergedStarts?.get(cp) ?? cp);
       if (index === void 0) {
-        const afterMark = cp > 0 && source.rawText[cp - 1] === "\x07";
+        const before = cp > 0 ? source.rawText[cp - 1] : void 0;
+        const afterMark = before === "\x07" || before === DELETED_CHAR;
         if (!afterMark)
           warnings.push(
             `a paragraph formatting record starts at CP ${cp}, which is not a paragraph start; it was ignored`
           );
         continue;
       }
+      if ((recordCps.get(index) ?? cp) > cp) continue;
+      recordCps.set(index, cp);
       formats.set(index, paragraphFormattingOf(entry, context));
       raw.set(index, { istd: entry.istd, sprms: entry.grpprl });
     }
@@ -3606,6 +3626,7 @@ function readFormatting(source, warnings = []) {
 var COLOR_BY_INDEX, SPRM_CF_BOLD, SPRM_CF_ITALIC, SPRM_CF_STRIKE, SPRM_CF_OUTLINE, SPRM_CF_SHADOW, SPRM_CF_SMALL_CAPS, SPRM_CF_CAPS, SPRM_CF_VANISH, SPRM_C_KUL, SPRM_C_ICO, SPRM_C_HPS, SPRM_C_ISS, SPRM_C_HIGHLIGHT, SPRM_C_RG_FTC0, SPRM_C_RG_FTC1, SPRM_C_RG_FTC2, SPRM_C_FTC_BI, SPRM_C_ISTD, SPRM_C_HPS_POS, SPRM_C_HPS_KERN, SPRM_C_DXA_SPACE, SPRM_C_CHAR_SCALE, SPRM_C_CV, SPRM_C_LID0_80, SPRM_C_LID1_80, SPRM_C_LID0, SPRM_C_LID1, SPRM_P_JC80, SPRM_P_JC, SPRM_P_F_BIDI, SPRM_C_F_BIDI, SPRM_P_F_KEEP, SPRM_P_F_KEEP_FOLLOW, SPRM_P_F_PAGE_BREAK_BEFORE, SPRM_P_ILVL, SPRM_P_ILFO, SPRM_P_DXA_RIGHT, SPRM_P_DXA_RIGHT_OLD, SPRM_P_DXA_LEFT, SPRM_P_DXA_LEFT_OLD, SPRM_P_DXA_LEFT1, SPRM_P_DXA_LEFT1_OLD, SPRM_P_DYA_LINE, SPRM_P_DYA_BEFORE, SPRM_P_DYA_AFTER, SPRM_P_OUT_LVL, SPRM_P_F_IN_TABLE, SPRM_P_F_TTP, SPRM_P_HUGE_PAPX, SPRM_P_HUGE_PAPX_2, SPRM_P_CHG_TABS_PAPX, SPRM_P_CHG_TABS, SPRM_P_DXC_RIGHT, SPRM_P_SHD80, SPRM_P_SHD, SPRM_P_DXC_LEFT, SPRM_P_DXC_LEFT1, SPRM_P_DXA_ABS, SPRM_P_DYA_ABS, SPRM_P_DXA_WIDTH, SPRM_P_PC, SPRM_P_WR, SPRM_P_DYA_HEIGHT, SPRM_P_DYA_FROM_TEXT, SPRM_P_DXA_FROM_TEXT, FRAME_H_ANCHORS, FRAME_V_ANCHORS, FRAME_WRAPS, BORDER_SIDES_80, BORDER_SIDES, TAB_ALIGNMENTS, TAB_LEADERS, TOGGLE_INHERIT, TOGGLE_INVERT, UNDERLINE_KINDS, ALIGNMENTS, VERTICAL_ALIGNS, SHADING_PATTERNS, MAX_HUGE_PAPX_DEPTH, SENTINEL_FC, NO_SPRMS;
 var init_formatting = __esm({
   "node_modules/@genoffice/doc2docx/src/formatting.ts"() {
+    init_deletions();
     init_errors();
     init_fkp();
     init_plcf();
@@ -6837,8 +6858,9 @@ var init_html = __esm({
       {
         id: "html-inline-event-handler",
         description: "Inline event handler attributes: onclick=, onerror=, onload=, etc.",
-        // \bon ensures we match a word boundary so "phonetic=" is not caught
-        pattern: /\bon\w{1,30}\s*=/i
+        // Attribute position only: start of input, whitespace, `/`, a closing quote, or an entity for one.
+        // `\b` alone also matches after `?`/`&` in URLs.
+        pattern: /(?:^|[\s"'/<]|&(?:quot|apos|sol);?)on\w{1,30}\s*=/i
       },
       {
         id: "html-entity-obfuscated-script",
@@ -7014,12 +7036,13 @@ var init_svg = __esm({
       {
         id: "svg-event-handler",
         description: "SVG-specific event handler attributes: onload=, onerror=, onactivate=, etc.",
-        pattern: /\bon(?:load|error|activate|begin|end|repeat|focus|blur|click|mouse\w{1,20}|key\w{1,20})\s*=/i
+        // Attribute position only, including &quot; &apos; &sol; before on*=.
+        pattern: /(?:^|[\s"'/<]|&(?:quot|apos|sol);?)on(?:load|error|activate|begin|end|repeat|focus|blur|click|mouse\w{1,20}|key\w{1,20})\s*=/i
       },
       {
         id: "svg-handler-generic",
         description: "Generic on* handler catch-all for SVG attributes",
-        pattern: /\bon\w{1,30}\s*=/i
+        pattern: /(?:^|[\s"'/<]|&(?:quot|apos|sol);?)on\w{1,30}\s*=/i
       },
       {
         id: "svg-filter-feimage",
@@ -24989,6 +25012,13 @@ function collectUnitPapx(source, warnings) {
       });
     }
   }
+  const merged = [...source.mergedStarts ?? []].sort(([left], [right]) => left - right);
+  for (const [from, to] of merged) {
+    const entry = byCp.get(from);
+    byCp.delete(from);
+    if (entry) byCp.set(to, entry);
+    else byCp.delete(to);
+  }
   return byCp;
 }
 function tableDepthOf(papx, cp) {
@@ -26024,6 +26054,207 @@ var init_sections = __esm({
   }
 });
 
+// node_modules/@genoffice/doc2docx/src/deletions.ts
+function deletionFlagOf(grpprl) {
+  let flag;
+  for (const sprm of iterateSprmsLenient(grpprl).sprms)
+    if (sprm.opcode === SPRM_CF_RMARK_DEL2 && sprm.operand.length > 0)
+      flag = (sprm.operand[0] & 1) === 1;
+  return flag;
+}
+function markFcRange(mask, pieces, fcStart, fcEnd) {
+  let any = false;
+  for (const piece of pieces.pieces) {
+    const width = piece.compressed ? 1 : 2;
+    const start = Math.max(fcStart, piece.fc);
+    const end = Math.min(fcEnd, piece.fc + (piece.cpEnd - piece.cpStart) * width);
+    if (end <= start) continue;
+    mask.fill(
+      1,
+      piece.cpStart + Math.floor((start - piece.fc) / width),
+      piece.cpStart + Math.ceil((end - piece.fc) / width)
+    );
+    any = true;
+  }
+  return any;
+}
+function deletedCps(source) {
+  const { fib, pieces, wordDocument, table } = source;
+  const mask = new Uint8Array(pieces.cps.at(-1) ?? 0);
+  let any = false;
+  const tolerant = (read2) => {
+    try {
+      return read2();
+    } catch (error) {
+      if (isLegacyDocError(error)) return void 0;
+      throw error;
+    }
+  };
+  const pages = tolerant(() => parsePlcBte(table, fib.fcPlcfbteChpx, fib.lcbPlcfbteChpx).pages);
+  for (const page of pages ?? [])
+    for (const run of tolerant(() => readChpxFkp(wordDocument, page)) ?? [])
+      if (run.fcEnd > run.fcStart && deletionFlagOf(run.grpprl))
+        any = markFcRange(mask, pieces, run.fcStart, run.fcEnd) || any;
+  for (const piece of pieces.pieces) {
+    if (piece.deleted === void 0) continue;
+    mask.fill(piece.deleted ? 1 : 0, piece.cpStart, piece.cpEnd);
+    any = any || piece.deleted;
+  }
+  return any && mask.includes(1) ? mask : void 0;
+}
+function paragraphKinds(source) {
+  const { fib, pieces, wordDocument, table } = source;
+  const kinds = /* @__PURE__ */ new Map();
+  try {
+    for (const page of parsePlcBte(table, fib.fcPlcfbtePapx, fib.lcbPlcfbtePapx).pages)
+      for (const entry of readPapxFkp(wordDocument, page)) {
+        const kind = { inTable: false, rowEnd: false, fixed: false };
+        for (const { opcode, operand } of iterateSprmsLenient(entry.grpprl).sprms) {
+          const value = operand[0] ?? 0;
+          if (opcode === SPRM_P_F_IN_TABLE2) kind.inTable = value !== 0;
+          else if (opcode === SPRM_P_F_TTP2) kind.rowEnd = value !== 0;
+          else if (opcode === SPRM_P_F_INNER_TABLE_CELL2 || opcode === SPRM_P_F_INNER_TTP2)
+            kind.fixed ||= value !== 0;
+          else if (opcode === SPRM_P_ITAP2) kind.fixed ||= value > 1;
+          else if (opcode === SPRM_P_DTAP2) kind.fixed ||= value !== 0;
+          else if (opcode === SPRM_P_HUGE_PAPX2) kind.fixed = true;
+        }
+        for (const piece of pieces.pieces) {
+          const width = piece.compressed ? 1 : 2;
+          const delta = entry.fcStart - piece.fc;
+          if (delta < 0 || delta >= (piece.cpEnd - piece.cpStart) * width) continue;
+          kinds.set(piece.cpStart + Math.floor(delta / width), kind);
+        }
+      }
+  } catch (error) {
+    if (!isLegacyDocError(error)) throw error;
+  }
+  return kinds;
+}
+function keepBrokenFields(text, mask) {
+  const open = [];
+  for (let cp = 0; cp < text.length; cp++) {
+    const char = text[cp];
+    if (char === FIELD_BEGIN) open.push([cp]);
+    else if (char === FIELD_SEPARATOR2) open.at(-1)?.push(cp);
+    else if (char === FIELD_END2) {
+      const marks = open.pop();
+      if (!marks) {
+        mask[cp] = 0;
+        continue;
+      }
+      marks.push(cp);
+      if (!marks.every((at) => mask[at] === 1)) for (const at of marks) mask[at] = 0;
+    }
+  }
+  for (const marks of open) for (const at of marks) mask[at] = 0;
+}
+function resolveMarks(source, text, mask) {
+  const bodyEnd = source.fib.ccpText;
+  const sectionEnds = new Set(sectionMarkCps(source.fib, source.table).map((cp) => cp - 1));
+  const kinds = paragraphKinds(source);
+  const merged = /* @__PURE__ */ new Map();
+  for (let cp = bodyEnd; cp < text.length; cp++)
+    if (text[cp] === "\r" || text[cp] === CELL_MARK) mask[cp] = 0;
+  let start = 0;
+  let joined = 0;
+  let rowStart;
+  let rowJoined = 0;
+  let rowMarks = [];
+  let rowText = false;
+  for (let cp = 0; cp < bodyEnd; cp++) {
+    const char = text[cp];
+    const sectionEnd = char === "\f" && sectionEnds.has(cp);
+    if (char !== "\r" && char !== CELL_MARK && !sectionEnd) {
+      if (mask[cp] === 0) rowText = true;
+      continue;
+    }
+    const kind = kinds.get(start);
+    const next = kinds.get(cp + 1);
+    const last = cp === bodyEnd - 1;
+    if (kind?.inTable && rowStart === void 0) {
+      rowStart = start;
+      rowJoined = joined;
+      rowMarks = [];
+      rowText = false;
+      for (let at = start; at < cp; at++) if (mask[at] === 0) rowText = true;
+    }
+    let dropped = false;
+    if (char === "\r")
+      dropped = mask[cp] === 1 && !last && kind !== void 0 && next !== void 0 && !kind.fixed && !next.fixed && kind.inTable === next.inTable;
+    if (char === CELL_MARK && kind?.rowEnd && rowStart !== void 0) {
+      if (mask[cp] === 1 && !rowText && !last) {
+        for (const from of [...merged.keys()]) if (from > rowStart) merged.set(from, rowJoined);
+        for (const at of rowMarks) {
+          mask[at] = 1;
+          merged.set(at + 1, rowJoined);
+        }
+        joined = rowJoined;
+        dropped = true;
+      }
+      rowStart = void 0;
+    } else if (rowStart !== void 0 && !dropped) rowMarks.push(cp);
+    if (!kind?.inTable) rowStart = void 0;
+    mask[cp] = dropped ? 1 : 0;
+    start = cp + 1;
+    if (dropped) merged.set(start, joined);
+    else joined = start;
+  }
+  return merged;
+}
+function blankDeletedText(source) {
+  const mask = deletedCps(source);
+  const untouched = {
+    wordDocument: source.wordDocument,
+    deletedCharacters: 0,
+    mergedStarts: /* @__PURE__ */ new Map()
+  };
+  if (!mask) return untouched;
+  const text = decodeWordDocumentRange(source.wordDocument, source.pieces, 0, mask.length);
+  keepBrokenFields(text, mask);
+  const mergedStarts = resolveMarks(source, text, mask);
+  const wordDocument = source.wordDocument.slice();
+  let deletedCharacters = 0;
+  for (const piece of source.pieces.pieces) {
+    const width = piece.compressed ? 1 : 2;
+    for (let cp = piece.cpStart; cp < piece.cpEnd; cp++) {
+      if (mask[cp] !== 1) continue;
+      const at = piece.fc + (cp - piece.cpStart) * width;
+      wordDocument.fill(0, at, at + width);
+      deletedCharacters++;
+    }
+  }
+  return { wordDocument, deletedCharacters, mergedStarts };
+}
+function isDeletedAt(source, cp) {
+  if (cp < 0 || cp >= (source.pieces.cps.at(-1) ?? 0)) return false;
+  return decodeWordDocumentRange(source.wordDocument, source.pieces, cp, cp + 1) === DELETED_CHAR;
+}
+var DELETED_CHAR, SPRM_CF_RMARK_DEL2, SPRM_P_F_IN_TABLE2, SPRM_P_F_TTP2, SPRM_P_F_INNER_TABLE_CELL2, SPRM_P_F_INNER_TTP2, SPRM_P_ITAP2, SPRM_P_DTAP2, SPRM_P_HUGE_PAPX2, FIELD_BEGIN, FIELD_SEPARATOR2, FIELD_END2, CELL_MARK;
+var init_deletions = __esm({
+  "node_modules/@genoffice/doc2docx/src/deletions.ts"() {
+    init_errors();
+    init_fkp();
+    init_plcf();
+    init_sections();
+    init_sprm();
+    init_text();
+    DELETED_CHAR = "\0";
+    SPRM_CF_RMARK_DEL2 = 2048;
+    SPRM_P_F_IN_TABLE2 = 9238;
+    SPRM_P_F_TTP2 = 9239;
+    SPRM_P_F_INNER_TABLE_CELL2 = 9291;
+    SPRM_P_F_INNER_TTP2 = 9292;
+    SPRM_P_ITAP2 = 26185;
+    SPRM_P_DTAP2 = 26186;
+    SPRM_P_HUGE_PAPX2 = 26181;
+    FIELD_BEGIN = "";
+    FIELD_SEPARATOR2 = "";
+    FIELD_END2 = "";
+    CELL_MARK = "\x07";
+  }
+});
+
 // node_modules/@genoffice/doc2docx/src/headers.ts
 function badHdd(detail) {
   throw new LegacyDocError("bad_hdd", detail);
@@ -26892,9 +27123,9 @@ function pictureCharacterCps(rawText, range) {
   for (let cp = range?.startCp ?? 0; cp < end; cp++) {
     const char = rawText[cp];
     if (char === FIELD_INSTRUCTION) fields.push("instruction");
-    else if (char === FIELD_SEPARATOR2) {
+    else if (char === FIELD_SEPARATOR3) {
       if (fields.length > 0) fields[fields.length - 1] = "result";
-    } else if (char === FIELD_END2) fields.pop();
+    } else if (char === FIELD_END3) fields.pop();
     else if (char === PICTURE_CHAR && !fields.includes("instruction")) cps.push(cp);
   }
   return cps;
@@ -27083,7 +27314,7 @@ function parseInlineImages(source, range) {
 function imageExtentEmu(image) {
   return { cx: image.widthTwips * EMU_PER_TWIP2, cy: image.heightTwips * EMU_PER_TWIP2 };
 }
-var SPRM_CF_SPEC, SPRM_C_PIC_LOCATION, PICTURE_CHAR, FIELD_INSTRUCTION, FIELD_SEPARATOR2, FIELD_END2, PICF_X_EXT, PICF_Y_EXT, PICF_DXA_GOAL, PICF_DYA_GOAL, PICF_MX, PICF_MY, PICF_DXA_CROP_LEFT, PICF_DYA_CROP_TOP, PICF_DXA_CROP_RIGHT, PICF_DYA_CROP_BOTTOM, HAIRLINE_TWIPS, EMU_PER_TWIP2;
+var SPRM_CF_SPEC, SPRM_C_PIC_LOCATION, PICTURE_CHAR, FIELD_INSTRUCTION, FIELD_SEPARATOR3, FIELD_END3, PICF_X_EXT, PICF_Y_EXT, PICF_DXA_GOAL, PICF_DYA_GOAL, PICF_MX, PICF_MY, PICF_DXA_CROP_LEFT, PICF_DYA_CROP_TOP, PICF_DXA_CROP_RIGHT, PICF_DYA_CROP_BOTTOM, HAIRLINE_TWIPS, EMU_PER_TWIP2;
 var init_images = __esm({
   "node_modules/@genoffice/doc2docx/src/images.ts"() {
     init_errors();
@@ -27094,8 +27325,8 @@ var init_images = __esm({
     SPRM_C_PIC_LOCATION = 27139;
     PICTURE_CHAR = "";
     FIELD_INSTRUCTION = "";
-    FIELD_SEPARATOR2 = "";
-    FIELD_END2 = "";
+    FIELD_SEPARATOR3 = "";
+    FIELD_END3 = "";
     PICF_X_EXT = 8;
     PICF_Y_EXT = 10;
     PICF_DXA_GOAL = 28;
@@ -27296,16 +27527,16 @@ function parseFields(rawText) {
   };
   for (let cp = 0; cp < rawText.length; cp++) {
     const char = rawText[cp];
-    if (char === FIELD_BEGIN) {
+    if (char === FIELD_BEGIN2) {
       stack.push({ beginCp: cp, instruction: "" });
       continue;
     }
-    if (char === FIELD_SEPARATOR3) {
+    if (char === FIELD_SEPARATOR4) {
       const frame2 = stack[stack.length - 1];
       if (frame2 && frame2.separatorCp === void 0) frame2.separatorCp = cp;
       continue;
     }
-    if (char === FIELD_END3) {
+    if (char === FIELD_END4) {
       const frame2 = stack.pop();
       if (frame2) finishField(frame2, cp);
       continue;
@@ -27317,13 +27548,13 @@ function parseFields(rawText) {
     warnings.push("the document ends inside a field; its text was imported as plain text");
   return { hyperlinks, simpleFields, warnings: [...new Set(warnings)] };
 }
-var LIVE_FIELD_TYPES, FIELD_BEGIN, FIELD_SEPARATOR3, FIELD_END3, ARGUMENT_SWITCHES;
+var LIVE_FIELD_TYPES, FIELD_BEGIN2, FIELD_SEPARATOR4, FIELD_END4, ARGUMENT_SWITCHES;
 var init_fields = __esm({
   "node_modules/@genoffice/doc2docx/src/fields.ts"() {
     LIVE_FIELD_TYPES = /* @__PURE__ */ new Set(["PAGE", "NUMPAGES", "SECTIONPAGES"]);
-    FIELD_BEGIN = "";
-    FIELD_SEPARATOR3 = "";
-    FIELD_END3 = "";
+    FIELD_BEGIN2 = "";
+    FIELD_SEPARATOR4 = "";
+    FIELD_END4 = "";
     ARGUMENT_SWITCHES = /* @__PURE__ */ new Set(["l", "o", "t"]);
   }
 });
@@ -27414,6 +27645,7 @@ function parseKind(source, kind, formatter, warnings) {
     const id = index + 1;
     const custom = view2.getUint16(frdStart + index * 2, true) === 0;
     const refCp = refCps[index];
+    if (refCp < fib.ccpText && isDeletedAt({ wordDocument, pieces }, refCp)) continue;
     if (refCp < fib.ccpText) marks.push({ cp: refCp, kind, id, role: "reference", custom });
     else
       warnings.push(
@@ -27459,6 +27691,7 @@ var AUTO_MARK;
 var init_notes2 = __esm({
   "node_modules/@genoffice/doc2docx/src/notes.ts"() {
     init_errors();
+    init_deletions();
     init_text();
     AUTO_MARK = "";
   }
@@ -27635,6 +27868,7 @@ function parseComments2(source, formatter) {
       outside++;
       continue;
     }
+    if (isDeletedAt({ wordDocument, pieces }, referenceCp)) continue;
     const atrd = atrds[index];
     const author = authors[atrd.ibst];
     if (author === void 0) authorsMissing = true;
@@ -27701,6 +27935,7 @@ var ATRD_PRE10_BYTES, ATRD_POST10_BYTES, XST_INITIALS_CHARS, BKF_BYTES, NO_BOOKM
 var init_comments = __esm({
   "node_modules/@genoffice/doc2docx/src/comments.ts"() {
     init_errors();
+    init_deletions();
     init_text();
     ATRD_PRE10_BYTES = 30;
     ATRD_POST10_BYTES = 18;
@@ -29083,10 +29318,10 @@ __export(src_exports, {
 });
 function openLegacyDoc(bytes) {
   const compound = openCompoundFile(bytes);
-  const wordDocument = compound.stream("WordDocument");
-  if (!wordDocument)
+  const stored = compound.stream("WordDocument");
+  if (!stored)
     throw new LegacyDocError("missing_stream", "the OLE2 container has no WordDocument stream");
-  const fib = parseFib(wordDocument);
+  const fib = parseFib(stored);
   const table = compound.stream(fib.tableStream);
   if (!table)
     throw new LegacyDocError(
@@ -29096,7 +29331,13 @@ function openLegacyDoc(bytes) {
   validateFibTableRanges(fib, table.length);
   const pieces = parseClx(table, fib.fcClx, fib.lcbClx, {
     ccpText: fib.ccpText,
-    wordDocumentLength: wordDocument.length
+    wordDocumentLength: stored.length
+  });
+  const { wordDocument, deletedCharacters, mergedStarts } = blankDeletedText({
+    fib,
+    pieces,
+    wordDocument: stored,
+    table
   });
   const body = extractBodyText(wordDocument, pieces, fib.ccpText);
   const normalized = normalizeSectionMarks(body.rawText, sectionMarkCps(fib, table));
@@ -29107,6 +29348,8 @@ function openLegacyDoc(bytes) {
     wordDocument,
     table,
     ...extracted,
+    deletedCharacters,
+    mergedStarts,
     stream: (name) => compound.stream(name)
   };
 }
@@ -29232,7 +29475,7 @@ function layoutOf(doc, stories) {
     doc,
     sections,
     stories.formatter,
-    stories.drawings.header,
+    stories.drawings.header.filter((drawing) => !isDeletedAt(doc, headerStart + drawing.cp)),
     images?.images.map((image) => ({ ...image, cp: image.cp - headerStart }))
   );
   const defaultTabStopTwips = defaultTabStopOf(doc);
@@ -29264,7 +29507,7 @@ function bodyOf(doc, read2, styles, warnings, stories) {
     images: images.images,
     lists,
     fields,
-    drawings: stories.drawings.body,
+    drawings: stories.drawings.body.filter((drawing) => !isDeletedAt(doc, drawing.cp)),
     noteMarks: notes.marks,
     comments: comments.comments
   });
@@ -29273,6 +29516,9 @@ function bodyOf(doc, read2, styles, warnings, stories) {
     warnings: [
       .../* @__PURE__ */ new Set([
         ...warnings,
+        ...doc.deletedCharacters > 0 ? [
+          "text that tracked changes mark as deleted was left out; the converted copy has no change history"
+        ] : [],
         ...body.warnings,
         ...images.warnings,
         ...lists.warnings,
@@ -29323,6 +29569,7 @@ var init_src8 = __esm({
     init_fib();
     init_clx();
     init_text();
+    init_deletions();
     init_formatting();
     init_resolve();
     init_sections();

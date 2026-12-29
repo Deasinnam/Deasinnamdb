@@ -17,7 +17,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../home/claude/pblsketch/ieum142/packages/agent-core/src/doubled-escapes.ts
+// ../ieum4/packages/agent-core/src/doubled-escapes.ts
 var doubled_escapes_exports = {};
 __export(doubled_escapes_exports, {
   undoDoubledEscapes: () => undoDoubledEscapes,

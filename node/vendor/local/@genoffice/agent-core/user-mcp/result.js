@@ -17,7 +17,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../home/claude/pblsketch/ieum142/packages/agent-core/src/user-mcp/result.ts
+// ../ieum4/packages/agent-core/src/user-mcp/result.ts
 var result_exports = {};
 __export(result_exports, {
   MCP_ERROR_EMPTY: () => MCP_ERROR_EMPTY,

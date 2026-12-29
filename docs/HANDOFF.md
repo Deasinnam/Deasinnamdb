@@ -171,6 +171,8 @@ tools/                      빌드·점검 스크립트 (아래)
 - `node/fake-electron.js` `makeAndroidFetch`: `net.fetch` · `session.fetch`를 화면 → 앱(`httpFetch`, `NetRescue.java`, OkHttp · 안드로이드 TLS)으로 보냄. 안 되면 Node fetch. **`auth.openai.com`은 처음부터 안드로이드 통신**(전역 `fetch` 감쌈). `NetRescue`는 https의 AI 서비스 주소만 받음.
 - 이음오피스 0.14.4가 같은 단계의 `invalid_grant`(OpenAI가 발급한 연결 번호를 거절) 때 새 연결 번호로 한 번 더 시도하도록 고침 — 함께 들어옴.
 
+- **vendor/local 다시 만듦**: v0.14.4 워드 메인 코드가 `@genoffice/agent-core` **루트**를 불러와 `ERR_PACKAGE_PATH_NOT_EXPORTED`로 워드가 안 열림(에뮬레이터 점검에서 잡힘) → exports 전부(루트 `index.js` 포함 15개, 새 `pii-rules` · `pseudonym-vault`)를 v0.14.4 소스로 변환, `main`도 넣음. doc2docx도 v0.14.4로 다시 묶음(9-docs.doc → 7,434바이트).
+
 **이음오피스 v0.14.4**(0.14.3 포함): AI 창 작업 과정 한 줄 요약 · @ 메뉴 여러 문서 첨부, HTML 인포그래픽 12종, 인쇄 범위 "현재 쪽", 한글 고수 3.9.0 · 한컴 쪽 나눔 · Shift+Tab · I자 커서, 워드 그림 크기, PPT 설치 글꼴 겹침, 엑셀 확장자 없는 저장, 엑셀 수식 다시 계산 저장, PDF 영역 마스킹 글자 남던 문제. 새 **이미지 편집기** 모듈은 덜누름 워크의 사진 편집과 겹쳐 넣지 않음(MODULES 그대로).
 
 ## 1.0.21에서 고친 것 (2026-12-23) — ChatGPT 연결이 앱에 남지 않음
