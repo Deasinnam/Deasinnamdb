@@ -416,6 +416,12 @@ public class OfficeActivity extends ComponentActivity {
             case "nodeDiag":
                 io.execute(() -> reply(proxy, id, diag()));
                 break;
+            case "httpFetch": { // 1.0.22: AI 요청의 다른 길(Electron net.fetch 자리) — NetRescue 참고
+                final String fu = a.optString(0), fm = a.optString(1), fb = a.optString(3);
+                final JSONObject fh = a.optJSONObject(2);
+                new Thread(() -> reply(proxy, id, NetRescue.fetch(fu, fm, fh, fb)), "dn-net-rescue").start();
+                break;
+            }
             case "pageReport":
                 // 편집기 화면이 스스로 알리는 상태 (열림/연결 실패/오류). 문제 진단 기록에 남깁니다.
                 node.note("화면 " + clip(a.optString(0), 20) + " " + clip(a.optString(1), 20) + " " + clip(a.optString(2), 300));

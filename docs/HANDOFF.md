@@ -164,6 +164,15 @@ tools/                      빌드·점검 스크립트 (아래)
 - 배포: 빌드가 `work-latest`와 함께 `work-v<버전>` 릴리스를 만들고, `work-latest`를 바꾸기 전에 이전 버전이 `work-v<이전 버전>`에 없으면 옮겨 둡니다(사이트에서 버전을 골라 받게).
 - 서명은 그대로 저장소 비밀값 `AMP_KEYSTORE_*` → 기존 앱 위에 덮어 설치됩니다.
 
+## 1.0.22에서 바꾼 것 (2026-12-29) — 이음오피스 v0.14.4 · ChatGPT 연결 실패 원인 고침
+
+**ChatGPT 연결:** 사용자 화면 녹화(분할 화면, 앱이 앞에 있음)에서 브라우저 "연결됨" 직후 카드가 `chatgptLoginDeniedNote`("OpenAI가 이 연결을 받아 주지 않았거나 … PC의 날짜와 시각")로 바뀜 → 실패 이유 `denied`(토큰 교환 400/401/403 = `token-refused`, 또는 ID 토큰 확인 실패). 앱이 뒤로 가서 생긴 문제가 아니었음(1.0.21의 판단은 틀림, 붙잡기 연장은 그대로 둠).
+- 이음오피스 `aiFetch`는 AI 서버 앞 보안 관문(Cloudflare)이 Node의 접속을 봇으로 보고 403 차단 페이지를 주면 **Electron `net.fetch`(크롬 통신)로 다시 보냄**(`setRescueFetch`). 덜누름 워크의 가짜 Electron은 `net.fetch`도 Node fetch라 같이 막혔음.
+- `node/fake-electron.js` `makeAndroidFetch`: `net.fetch` · `session.fetch`를 화면 → 앱(`httpFetch`, `NetRescue.java`, OkHttp · 안드로이드 TLS)으로 보냄. 안 되면 Node fetch. **`auth.openai.com`은 처음부터 안드로이드 통신**(전역 `fetch` 감쌈). `NetRescue`는 https의 AI 서비스 주소만 받음.
+- 이음오피스 0.14.4가 같은 단계의 `invalid_grant`(OpenAI가 발급한 연결 번호를 거절) 때 새 연결 번호로 한 번 더 시도하도록 고침 — 함께 들어옴.
+
+**이음오피스 v0.14.4**(0.14.3 포함): AI 창 작업 과정 한 줄 요약 · @ 메뉴 여러 문서 첨부, HTML 인포그래픽 12종, 인쇄 범위 "현재 쪽", 한글 고수 3.9.0 · 한컴 쪽 나눔 · Shift+Tab · I자 커서, 워드 그림 크기, PPT 설치 글꼴 겹침, 엑셀 확장자 없는 저장, 엑셀 수식 다시 계산 저장, PDF 영역 마스킹 글자 남던 문제. 새 **이미지 편집기** 모듈은 덜누름 워크의 사진 편집과 겹쳐 넣지 않음(MODULES 그대로).
+
 ## 1.0.21에서 고친 것 (2026-12-23) — ChatGPT 연결이 앱에 남지 않음
 
 신고(갤럭시 S25 울트라): 브라우저에는 "연결됨"(이음오피스 Node가 127.0.0.1 콜백에서 보여 주는 페이지)이 뜨는데 앱에 돌아오면 연결 안 됨.

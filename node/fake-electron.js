@@ -37,11 +37,71 @@ function stub(label) {
 let nextWindowId = 1;
 let nextContentsId = 1;
 
+// 1.0.22: Electron net.fetch 자리 — AI 서버 앞 보안 관문이 Node 접속을 막으면(403 차단 페이지) 이음오피스가
+// net.fetch로 한 번 더 보냅니다. 데스크톱에선 크롬 통신이지만 여기선 같은 Node라 같이 막혔습니다
+// (ChatGPT 로그인 마지막 단계 실패). → 화면을 거쳐 안드로이드 통신(OkHttp)으로 보냅니다. 안 되면 Node fetch.
+function headerRecord(h) {
+  const out = {};
+  if (!h) return out;
+  if (typeof h.forEach === "function" && !Array.isArray(h)) { h.forEach((v, k) => { out[k] = String(v); }); return out; }
+  if (Array.isArray(h)) { for (const [k, v] of h) out[k] = String(v); return out; }
+  for (const k of Object.keys(h)) if (h[k] != null) out[k] = String(h[k]);
+  return out;
+}
+function bodyBase64(b) {
+  if (b == null) return "";
+  if (typeof b === "string") return Buffer.from(b, "utf8").toString("base64");
+  if (b instanceof URLSearchParams) return Buffer.from(b.toString(), "utf8").toString("base64");
+  if (b instanceof ArrayBuffer) return Buffer.from(new Uint8Array(b)).toString("base64");
+  if (ArrayBuffer.isView(b)) return Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64");
+  return null; // 스트림 등: 대신 보낼 수 없음
+}
+const nodeFetch = globalThis.fetch.bind(globalThis);
+function makeAndroidFetch(session) {
+  return async function androidFetch(input, init) {
+    init = init || {};
+    const url = typeof input === "string" ? input : (input && input.url) || String(input);
+    const body = bodyBase64(init.body);
+    if (body === null || !session || typeof session.askRenderer !== "function") return nodeFetch(input, init);
+    let r;
+    try {
+      r = await Promise.race([
+        session.askRenderer("net.fetch", [url, { method: init.method || "GET", headers: headerRecord(init.headers), body }]),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("안드로이드 통신 응답 없음")), 70000)),
+      ]);
+    } catch (e) {
+      session.log && session.log("안드로이드 통신 실패 → Node fetch: " + (e && e.message));
+      return nodeFetch(input, init);
+    }
+    if (!r || !r.ok) {
+      session.log && session.log("안드로이드 통신 거절 → Node fetch: " + (r && r.error));
+      return nodeFetch(input, init);
+    }
+    const status = Number(r.status) || 200;
+    const noBody = status === 204 || status === 205 || status === 304 || (status >= 100 && status < 200);
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(r.headers || {})) { try { if (!/^content-encoding$|^content-length$|^transfer-encoding$/i.test(k)) headers.set(k, String(v)); } catch (_) {} }
+    session.log && session.log("AI 요청을 안드로이드 통신으로: " + url.split("?")[0] + " → " + status);
+    return new Response(noBody ? null : Buffer.from(String(r.body || ""), "base64"), { status, headers });
+  };
+}
+
 function createElectron(session) {
   const allWindows = new Set();
   const allContents = new Map();
 
   // ---------- ipcMain ----------
+  const androidFetch = makeAndroidFetch(session);
+  // OpenAI 로그인 서버(auth.openai.com)는 처음부터 안드로이드 통신으로: 차단 페이지 모양(403 HTML)이 아니게 막혀도 통과하도록
+  globalThis.__dnAndroidFetch = androidFetch;
+  if (!globalThis.__dnFetchWrapped) {
+    globalThis.__dnFetchWrapped = true;
+    globalThis.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : (input && input.url) || String(input);
+      if (/^https:\/\/auth\.openai\.com\//.test(url) && globalThis.__dnAndroidFetch) return globalThis.__dnAndroidFetch(input, init);
+      return nodeFetch(input, init);
+    };
+  }
   const handlers = session.ipcHandlers;
   const listeners = session.ipcListeners;
   const ipcMain = lenient(Object.assign(new EventEmitter(), {
@@ -223,7 +283,7 @@ function createElectron(session) {
     setProxy() { return Promise.resolve(); },
     getUserAgent() { return "DeolnureumWork-Android"; },
     setUserAgent() {},
-    fetch: (...a) => fetch(...a),
+    fetch: (...a) => androidFetch(...a),
     setPreloads() {},
     getPreloads() { return []; },
     registerPreloadScript() { return "preload"; },
@@ -461,7 +521,7 @@ function createElectron(session) {
     Notification,
     Tray: class { constructor() {} setToolTip() {} setContextMenu() {} on() {} destroy() {} },
     webContents: webContentsApi,
-    net: lenient({ fetch: (...a) => fetch(...a), isOnline: () => true, online: true, request() { throw new Error("net.request 미지원"); } }, "net"),
+    net: lenient({ fetch: (...a) => androidFetch(...a), isOnline: () => true, online: true, request() { throw new Error("net.request 미지원"); } }, "net"),
     systemPreferences: lenient({ getMediaAccessStatus: () => "denied", askForMediaAccess: () => Promise.resolve(false), isDarkMode: () => false, getAccentColor: () => "2b6cb0ff", getUserDefault: () => undefined, on() {}, subscribeNotification() { return 0; } }, "systemPreferences"),
     desktopCapturer: lenient({ getSources: () => Promise.resolve([]) }, "desktopCapturer"),
     powerMonitor: lenient(Object.assign(new EventEmitter(), { getSystemIdleTime: () => 0, isOnBatteryPower: () => false }), "powerMonitor"),

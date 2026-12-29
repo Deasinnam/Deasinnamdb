@@ -512,6 +512,13 @@
         case "shell.openExternal":
           notifyAndroid("openExternal", String(o));
           return true;
+        case "net.fetch": {
+          // 1.0.22: Node가 보낸 AI 요청을 안드로이드 통신으로 대신 보냄(보안 관문이 Node를 막을 때의 다른 길)
+          const i = args[1] || {};
+          const r = await callAndroid("httpFetch", String(args[0] || ""), String(i.method || "GET"), i.headers || {}, String(i.body || ""));
+          if (r && r.ok) console.info("[덜누름 워크] AI 요청을 안드로이드 통신으로 보냄: " + String(args[0] || "").split("?")[0] + " → " + r.status);
+          return r || { ok: false, error: "안드로이드 응답 없음" };
+        }
         case "clipboard.writeText":
           try { await navigator.clipboard.writeText(String(args[0] || "")); } catch (_) {}
           return true;
