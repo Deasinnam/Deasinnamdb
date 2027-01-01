@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="aod.css">
 </head>
 <body>
+<canvas id="wall" hidden aria-label="레트로 픽셀 배경화면 (누르면 달력)"></canvas>
 <main>
   <div id="layout">
     <section id="clock" aria-label="시계">
@@ -70,6 +71,13 @@
       </div>
       <p>레트로 스킨에서도 화면 색(밝게 · 어둡게)이 적용됩니다. 액정은 어두울 때 백라이트가 켜진 색, 흑백 클래식은 반전된 색으로 바뀝니다. 그림판은 아래 색 칸을 누르면 강조 색이 바뀝니다.</p>
     </div>
+    <div class="item col"><div class="row"><span>배경화면</span></div>
+      <div class="chips wrap" id="wallChips">
+        <button type="button" data-wall="none">없음</button><button type="button" data-wall="hello">헬로</button><button type="button" data-wall="folk">폴킨토시</button>
+        <button type="button" data-wall="paint">그림판</button><button type="button" data-wall="desk">데스크톱</button><button type="button" data-wall="mini">미니 컴퓨터</button>
+      </div>
+      <p>배경화면을 고르면 픽셀 화면이 가득 나옵니다. 누르면 달력, 1분 동안 안 만지거나 달력의 시계를 누르면 다시 배경화면.</p>
+    </div>
     <div class="item"><span>시계 형식</span><div class="chips" id="hourChips"><button type="button" data-v="0">24시간</button><button type="button" data-v="1">12시간</button></div></div>
     <div class="item col">
       <div class="row"><span>날씨 지역</span><b id="regionName" class="accent">없음</b></div>
@@ -82,6 +90,7 @@
   </div>
 </div>
 
+<script src="wall.js"></script>
 <script src="aod.js"></script>
 </body>
 </html>

@@ -30,6 +30,7 @@
     mark($("skinChips"), "skin", sk);
     var pc = pref("paintColor", "#e0301e");
     if (sk === "paint") document.documentElement.style.setProperty("--accent", pc); else document.documentElement.style.removeProperty("--accent");
+    if (document.documentElement.classList.contains("scene") && window.Wall) Wall.show(pref("wall", "none"), document.documentElement.classList.contains("dark"));
     Array.prototype.forEach.call($("palette").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.c === pc)); });
   }
   function mark(box, attr, v) { Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset[attr] === v)); }); }
@@ -217,9 +218,32 @@
   $("regionGo").onclick = findRegion;
   $("regionQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); findRegion(); } });
 
+  /* ---------- 배경화면 (픽셀 레트로 화면) ---------- */
+  var sceneIdle = 0;
+  function sceneOn() {
+    var w = pref("wall", "none");
+    if (w === "none" || !window.Wall || !$("sheet").hidden) return;
+    document.documentElement.classList.add("scene");
+    Wall.show(w, document.documentElement.classList.contains("dark"));
+  }
+  function sceneOff() { document.documentElement.classList.remove("scene"); if (window.Wall) Wall.hide(); armScene(); }
+  function armScene() {
+    clearTimeout(sceneIdle);
+    if (pref("wall", "none") !== "none") sceneIdle = setTimeout(sceneOn, 60000);   // 1분 안 만지면 배경화면으로
+  }
+  $("wall").addEventListener("click", function (e) { e.stopPropagation(); sceneOff(); });
+  document.addEventListener("pointerdown", function () { if (!document.documentElement.classList.contains("scene")) armScene(); }, true);
+  $("time").addEventListener("click", function () { if (pref("wall", "none") !== "none") sceneOn(); });
+  $("wallChips").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    setPref("wall", b.dataset.wall); mark(this, "wall", b.dataset.wall); armScene();
+  };
+
   /* ---------- 설정 창 ---------- */
   function openSheet() {
+    sceneOff();
     applyTheme();
+    mark($("wallChips"), "wall", pref("wall", "none"));
     mark($("hourChips"), "v", pref("hour12", "0"));
     var c = $("calBtn");
     if (N && N.hasCal()) { c.textContent = "허용됨"; c.className = "pill ok"; } else { c.textContent = "일정 읽기 허용"; c.className = "pill lift"; }
@@ -228,7 +252,7 @@
     $("sheet").hidden = false;
   }
   $("settings").onclick = openSheet;
-  $("sheetClose").onclick = function () { $("sheet").hidden = true; poke(); };
+  $("sheetClose").onclick = function () { $("sheet").hidden = true; poke(); armScene(); };
   $("sheet").onclick = function (e) { if (e.target === this) { this.hidden = true; poke(); } };
   $("themeChips").onclick = function (e) {
     var b = e.target.closest("button"); if (!b) return;
@@ -268,7 +292,7 @@
 
   // 자바가 부름: 캘린더 허용 · 일정 바뀜 · 다시 보임
   window.aodRefresh = function () { cache = {}; loadWeather(); render(); tick(); if (!$("sheet").hidden) openSheet(); };
-  window.back = function () { if (!$("sheet").hidden) { $("sheet").hidden = true; return true; } return false; };
+  window.back = function () { if (!$("sheet").hidden) { $("sheet").hidden = true; armScene(); return true; } return false; };
 
   /* ---------- 시작 ---------- */
   applyTheme();
@@ -279,5 +303,6 @@
   (function minute() { setTimeout(function () { tick(); minute(); }, 60100 - Date.now() % 60000); })();
   addEventListener("resize", fit);
   if (N && MODE === "app" && !N.hasCal() && pref("seen", "") !== "1") { setPref("seen", "1"); openSheet(); }
+  else sceneOn();
   console.log("AOD READY " + MODE);
 })();

@@ -1,0 +1,328 @@
+/* 덜누름 AOD 배경화면: 1비트 픽셀 레트로 화면(헬로 · 폴킨토시 · 그림판 · 데스크톱 · 미니 컴퓨터).
+   사용자가 보낸 '덜누름 레트로 시계' 화면을 옮겨 왔고, 폴킨토시 가운데 그림은 덜누름 오리지널 캐릭터로 바꿈.
+   손글씨 글꼴 Dancing Script (SIL OFL 1.1, fonts/DancingScript-OFL.txt). */
+(function () {
+  "use strict";
+
+  let W = 320, H = 240;
+  const cv = document.getElementById('wall'), ctx = cv.getContext('2d');
+  let img = ctx.createImageData(W, H), buf = new Uint8Array(W * H);
+  const off = document.createElement('canvas'); off.width = 320; off.height = 240;
+  const octx = off.getContext('2d', { willReadFrequently: true });
+  const BAYER = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STYLES = ['hello', 'folk', 'paint', 'desk', 'mini'];
+  let style = 'hello', dark = false, battery = null, lastKey = '', revealStart = 0, script = null, running = false, timer = 0;
+  const HELLO_TIME = false;
+  const NATIVE = window.AOD || null;
+  function readNativeBattery() { try { if (NATIVE) { const v = JSON.parse(NATIVE.battery()); if (v.p >= 0) battery = { level: v.p / 100, charging: !!v.c }; } } catch (e) {} }
+  readNativeBattery(); setInterval(readNativeBattery, 30000);
+
+  const F = {
+    '0':"01110100011001110101110011000101110",'1':"00100011000010000100001000010001110",'2':"01110100010000100010001000100011111",
+    '3':"11110000010000101110000010000111110",'4':"00010001100101010010111110001000010",'5':"11111100001111000001000011000101110",
+    '6':"00110010001000011110100011000101110",'7':"11111000010001000100010000100001000",'8':"01110100011000101110100011000101110",
+    '9':"01110100011000101111000010001001100",':':"00000001000010000000001000010000000",'/':"00001000100001000100010000100010000",
+    ' ':"00000000000000000000000000000000000",'.':"00000000000000000000000000000000100",'%':"11001110100001000100010000101110011",
+    'A':"01110100011000111111100011000110001",'B':"11110100011000111110100011000111110",'C':"01111100001000010000100001000001111",
+    'D':"11110100011000110001100011000111110",'E':"11111100001000011110100001000011111",'F':"11111100001000011110100001000010000",
+    'G':"01111100001000010011100011000101111",'H':"10001100011000111111100011000110001",'I':"11111001000010000100001000010011111",
+    'J':"00111000100001000010000101001001100",'K':"10001100101010011000101001001010001",'L':"10000100001000010000100001000011111",
+    'M':"10001110111010110101100011000110001",'N':"10001110011010110011100011000110001",'O':"01110100011000110001100011000101110",
+    'P':"11110100011000111110100001000010000",'R':"11110100011000111110101001001010001",'S':"01111100001000001110000010000111110",
+    'T':"11111001000010000100001000010000100",'U':"10001100011000110001100011000101110",'V':"10001100011000110001100010101000100",
+    'W':"10001100011000110101101011101110001",'Y':"10001100010101000100001000010000100",'Z':"11111000010001000100010001000011111",
+    'z':"00000000001111100010001000100011111"
+  };
+  const px = (x, y, v = 1) => { x |= 0; y |= 0; if (x >= 0 && x < W && y >= 0 && y < H) buf[y * W + x] = v; };
+  const rect = (x, y, w, h, v = 1) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) px(i, j, v); };
+  const frame = (x, y, w, h) => { for (let i = x; i < x + w; i++) { px(i, y); px(i, y + h - 1); } for (let j = y; j < y + h; j++) { px(x, j); px(x + w - 1, j); } };
+  const dith = (x, y, v) => v * 16 > BAYER[((y % 4) + 4) % 4][((x % 4) + 4) % 4] + 0.5;
+  const tw = (s, sc = 1) => s.length * 6 * sc - sc;
+  const text = (s, x, y, v = 1, sc = 1) => { for (const ch of s) { const g = F[ch] || F[' ']; for (let k = 0; k < 35; k++) if (g[k] === '1') rect(x + (k % 5) * sc, y + ((k / 5) | 0) * sc, sc, sc, v); x += 6 * sc; } };
+  const bits = (rows, x, y) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '1') px(x + i, y + j); });
+  const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const hhmm = now => String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const dstr = now => DAYS[now.getDay()] + ' ' + (now.getMonth() + 1) + '/' + now.getDate();
+  const shift = now => { const m = now.getMinutes(); return [[0, 1, 0, -1][m % 4], [0, 0, 1, 0][m % 4]]; };  // 번인 방지
+
+  function setSize(bw, bh) {                       // 화면 비율에 맞춰 논리 해상도를 넓혀 화면을 꽉 채움
+    const iw = Math.max(1, innerWidth), ih = Math.max(1, innerHeight);
+    const s = Math.max(1, Math.floor(Math.min(iw / bw, ih / bh)));
+    const w = Math.max(bw, Math.floor(iw / s)), h = Math.max(bh, Math.floor(ih / s));
+    if (W === w && H === h) return; W = w; H = h; cv.width = w; cv.height = h; img = ctx.createImageData(w, h); buf = new Uint8Array(w * h); lastKey = ''; fit(); }
+  function batteryIcon(bx, by) {
+    frame(bx, by, 16, 7); rect(bx + 16, by + 2, 2, 3);
+    const lv = battery ? battery.level : 1, bars = Math.max(0, Math.min(3, Math.round(lv * 3)));
+    for (let b = 0; b < bars; b++) rect(bx + 2 + b * 4, by + 2, 3, 3);
+    if (!battery || battery.charging) bits(["010","110","010","011","010"], bx - 5, by);
+  }
+  function menuBar(items, ox, now, showTime) {
+    rect(0, 0, W, 13, 0); for (let i = 0; i < W; i++) px(i, 12);
+    bits(["0001000","0011100","1111111","0111110","0110110","1000001"], 5 + ox, 3);   // 별 로고 (오리지널)
+    let mx = 20 + ox; for (const s of items) { text(s, mx, 3); mx += tw(s) + 9; }
+    const ds = showTime ? hhmm(now) : dstr(now), bx = W - 27 + ox; batteryIcon(bx, 3); text(ds, bx - 10 - tw(ds), 3);
+  }
+  function stripedTitle(x, y, w, title) {
+    for (let j = 0; j < 6; j++) if (j % 2 === 0) rect(x + 2, y + 3 + j, w - 4, 1);
+    rect(x + ((w - tw(title)) >> 1) - 4, y + 1, tw(title) + 8, 10, 0); text(title, x + ((w - tw(title)) >> 1), y + 2);
+    rect(x + 6, y + 2, 11, 8, 0); frame(x + 8, y + 2, 7, 7);
+    for (let i = x; i < x + w; i++) px(i, y + 11);
+  }
+  function windowBox(x, y, w, h) { rect(x, y, w, h, 0); frame(x, y, w, h); rect(x + 2, y + h, w - 1, 1); rect(x + w, y + 2, 1, h - 1); }
+
+  // ================= 1) 그림판 =================
+  const TOOLS = [
+    "0000001100000111000011100001110000111000011100001100000010000000","0000011000001110000111000011100001110000111100001110000001000000",
+    "0000000011111110100000101000001010000010111111100000000000000000","0000000001111110010000100100001001000010010000100111111000000000",
+    "0000000000111100010000100100001001000010010000100011110000000000","0000000100000010000001000000100000010000001000000100000010000000",
+    "0001100000100100010000100111111001000010010000100100001000000000","0000100000011100001111100111111101111110001111000001100000000000",
+    "0011110001000010100000011000000110000001100000010100001000111100","0000000001111110010110100101101001111110010110100111111000000000",
+    "0001100000111100011111100001100000011000000110000001100000000000","0000000000000000011111100111111001111110011111100000000000000000"];
+  function scriptTime(str, aw, ah) {
+    off.width = aw; off.height = ah;
+    octx.clearRect(0, 0, aw, ah); octx.fillStyle = '#000'; octx.textAlign = 'center'; octx.textBaseline = 'alphabetic';
+    let fs = Math.round(ah * 0.62);
+    octx.font = '700 ' + fs + 'px "Dancing Script", cursive';
+    let mt = octx.measureText(str);
+    if (mt.width > aw * 0.86) { fs = Math.floor(fs * aw * 0.86 / mt.width); octx.font = '700 ' + fs + 'px "Dancing Script", cursive'; mt = octx.measureText(str); }
+    const asc = mt.actualBoundingBoxAscent || fs * 0.7, desc = mt.actualBoundingBoxDescent || fs * 0.1;
+    octx.fillText(str, aw / 2, Math.round((ah + asc - desc) / 2));
+    const d = octx.getImageData(0, 0, aw, ah).data, m = new Uint8Array(aw * ah); let minx = aw, maxx = 0;
+    for (let i = 0; i < aw * ah; i++) if (d[i * 4 + 3] > 110) { m[i] = 1; const x = i % aw; if (x < minx) minx = x; if (x > maxx) maxx = x; }
+    return { m, minx, maxx, aw, ah };
+  }
+  const PATS = [
+    () => 0, () => 1, (i, j, x, y) => dith(x, y, 0.5), (i, j, x, y) => dith(x, y, 0.25), (i, j, x, y) => dith(x, y, 0.75),
+    (i, j) => (i + j) % 4 === 0, (i, j) => (i - j + 40) % 4 === 0, (i, j) => j % 3 === 0, (i, j) => i % 3 === 0,
+    (i, j) => i % 4 === 0 || j % 4 === 0, (i, j) => j % 4 === 0 || (i + (((j >> 2) & 1) * 4)) % 8 === 0, (i, j) => i % 4 === 1 && j % 4 === 1,
+    (i, j, x, y) => dith(x, y, 0.125), (i, j) => ((i >> 1) + (j >> 1)) % 2 === 0, (i, j) => (i + j) % 4 < 2, (i, j, x, y) => dith(x, y, 0.875),
+    (i, j) => (i + j) % 6 === 0 || (i - j + 60) % 6 === 0, (i, j) => j % 2 === 0, (i, j) => (i % 4 === 0) !== (j % 4 === 0), (i, j) => Math.abs((i % 6) - 3) === j % 3,
+    (i, j) => (i * i + j) % 5 === 0, (i, j) => i % 2 === 0, (i, j) => (i - j + 40) % 4 < 2, (i, j) => (i % 3 === 0 && j % 3 === 0) || (i % 3 === 1 && j % 3 === 2)
+  ];
+  function drawPaint(ts, now, word) {
+    setSize(320, 240);
+    const [ox, oy] = shift(now);
+    const wx = 30 + ox, wy = 18 + oy, ww = W - 38, wh = H - 24;
+    const pt = wy + wh - 28, ax0 = 30 + 1, ay0 = 18 + 13, aw = ww - 2, ah = (18 + wh - 28) - ay0;
+    const key = 'p' + hhmm(now) + W + 'x' + H;
+    if (key !== lastKey) { const re = lastKey.slice(0, 6) !== key.slice(0, 6); script = scriptTime(word || hhmm(now), aw, ah); lastKey = key; if (re) revealStart = ts; }
+    // 헬로: 그림판 창에 손글씨 hello (1분마다 다시 써짐), 시간은 메뉴바 오른쪽
+    const hello = style === 'hello';
+    menuBar(hello ? ['FILE', 'EDIT', 'GOODIES', 'FONT', 'STYLE'] : ['FILE', 'EDIT', 'VIEW', 'BRUSH', 'CLOCK'], ox, now, !!word);
+    windowBox(wx, wy, ww, wh); stripedTitle(wx, wy, ww, hello ? 'UNTITLED' : 'DEOLNUREUM');
+    const tx = 6 + ox, ty = 24 + oy;
+    for (let k = 0; k < 12; k++) {
+      const cx = tx + (k % 2) * 11, cy = ty + ((k / 2) | 0) * 11;
+      frame(cx, cy, 11, 11); const s = TOOLS[k]; for (let i = 0; i < 64; i++) if (s[i] === '1') px(cx + 2 + i % 8, cy + 2 + ((i / 8) | 0));
+      if (k === 1) for (let j = cy + 1; j < cy + 10; j++) for (let i = cx + 1; i < cx + 10; i++) buf[j * W + i] ^= 1;
+    }
+    for (let k = 0; k < 4; k++) rect(tx + 4, ty + 72 + k * 6, 14, k + 1);
+    // 아래 무늬 팔레트: 맥페인트처럼 두 줄
+    const pxs = wx + 30, np = Math.floor((ww - 37) / 11);
+    for (let r = 0; r < 2; r++) for (let k = 0; k < np; k++) {
+      const x0 = pxs + k * 11, y0 = pt + 3 + r * 10, n = r * np + k; frame(x0, y0, 12, 11);
+      for (let j = 1; j < 10; j++) for (let i = 1; i < 11; i++) if (PATS[n % PATS.length](i, j, x0 + i, y0 + j)) px(x0 + i, y0 + j);
+    }
+    frame(wx + 6, pt + 3, 18, 21); for (let j = pt + 5; j < pt + 22; j++) for (let i = wx + 8; i < wx + 22; i++) if (dith(i, j, 0.5)) px(i, j);
+    for (let i = wx + 1; i < wx + ww - 1; i++) px(i, pt);
+    const t = reduce ? 1 : Math.min(1, (ts - revealStart) / 2600);
+    const edge = script.minx - 2 + (script.maxx - script.minx + 4) * t;
+    for (let y = wy + 13; y < pt; y++) for (let x = wx + 1; x < wx + ww - 1; x++) {
+      const sx = x - ox - ax0, sy = y - oy - ay0;
+      if (sx >= 0 && sx < script.aw && sy >= 0 && sy < script.ah && script.m[sy * script.aw + sx] && sx <= edge) px(x, y);
+    }
+    if (t < 1) bits(["00011","00111","01110","11100","11000"], (edge + ax0 + ox) | 0, ay0 + (ah >> 1) + oy);
+    return { ink: [[22, 38, 48], [150, 214, 228]], paper: [[168, 220, 232], [6, 14, 18]] };
+  }
+
+  // ================= 2) 데스크톱 =================
+  const IC = {
+    folder: ["0000000000000000","0111110000000000","1000001000000000","1111111111111110","1000000000000010","1000000000000010","1000000000000010",
+             "1000000000000010","1000000000000010","1000000000000010","1000000000000010","1000000000000010","1111111111111110"],
+    doc:    ["0111111111000000","0100000000100000","0100000000010000","0100000000001000","0100000000001110","0101111111000010","0100000000000010",
+             "0101111111100010","0100000000000010","0101111110000010","0100000000000010","0101111111100010","0100000000000010","0111111111111110"],
+    disk:   ["1111111111111110","1001111111100110","1001111111100110","1001111111100110","1001111111111110","1000000000000010","1011111111111010",
+             "1010000000001010","1010111111101010","1010000000001010","1010111110001010","1010000000001010","1111111111111110"],
+    hd:     ["0111111111111110","1000000000000001","1000000000000001","1000000000000001","1000000000000001","1011000000000001","1000000000000001",
+             "0111111111111110","0010000000000100","0011111111111100"],
+    trash:  ["0000011111000000","0000100000100000","1111111111111110","1000000000000010","0100000000000100","0101001010010100","0101001010010100",
+             "0101001010010100","0101001010010100","0101001010010100","0101001010010100","0100000000000100","0011111111111000"],
+    clock:  ["0000111111000000","0011000000110000","0100000100001000","0100000100001000","1000000100000100","1000000111100100","1000000000000100",
+             "0100000000001000","0100000000001000","0011000000110000","0000111111000000"]
+  };
+  function iconLabel(k, x, y, label, inverted) {
+    bits(IC[k], x, y);
+    const lw = tw(label), lx = x + 8 - (lw >> 1), ly = y + 17;
+    if (inverted) { rect(lx - 2, ly - 2, lw + 4, 11, 1); text(label, lx, ly, 0); }
+    else { rect(lx - 2, ly - 2, lw + 4, 11, 0); text(label, lx, ly, 1); }
+  }
+  function drawDesk(now) {
+    setSize(320, 240);
+    const [ox, oy] = shift(now);
+    // 바탕 (회색 점묘)
+    for (let y = 13; y < H; y++) for (let x = 0; x < W; x++) if ((x + y) % 2 === 0 && y % 2 === 0) px(x, y);
+    menuBar(['FILE', 'EDIT', 'VIEW', 'CLOCK'], ox, now);
+    // 오른쪽 바탕 아이콘
+    iconLabel('hd', W - 30 + ox, 22 + oy, 'FOLD8', false);
+    iconLabel('disk', W - 30 + ox, 58 + oy, 'BACKUP', false);
+    iconLabel('trash', W - 30 + ox, H - 34 + oy, 'TRASH', false);
+    const cy0 = Math.max(104, Math.round(H * 0.43));
+    // 폴더 창
+    const wx = 10 + ox, wy = 20 + oy, ww = W - 64, wh = cy0 + 12;
+    windowBox(wx, wy, ww, wh); stripedTitle(wx, wy, ww, 'DEOLNUREUM');
+    const pct = battery ? Math.round(battery.level * 100) + '%' : '';
+    text('4 ITEMS', wx + 5, wy + 14); text('FOLD8', wx + 118, wy + 14); if (pct) text(pct + ' BATT', wx + ww - 5 - tw(pct + ' BATT'), wy + 14);
+    for (let i = wx; i < wx + ww; i++) { px(i, wy + 23); px(i, wy + 25); }
+    // 스크롤 막대
+    const sbx = wx + ww - 12;
+    for (let j = wy + 25; j < wy + wh - 1; j++) px(sbx, j);
+    for (let j = wy + 36; j < wy + wh - 22; j++) for (let i = sbx + 1; i < wx + ww - 1; i++) if (dith(i, j, 0.5)) px(i, j);
+    bits(["00100","01110","11111","00100","00100"], sbx + 3, wy + 28); bits(["00100","00100","11111","01110","00100"], sbx + 3, wy + wh - 18);
+    for (let i = wx; i < wx + ww; i++) px(i, wy + wh - 12);
+    iconLabel('folder', wx + 22, wy + 36, 'WORK', false);
+    iconLabel('folder', wx + 80, wy + 36, 'PHOTOS', false);
+    iconLabel('doc', wx + 140, wy + 34, 'NOTES', false);
+    iconLabel('clock', wx + 196, wy + 36, 'CLOCK', true);
+    iconLabel('doc', wx + 22, wy + 78, 'CASE.STL', false);
+    // 시계 창 (앞에 겹침)
+    const cw = W - 134, ch = H - cy0 - 32, cx = 92 + ox, cy = cy0 + oy;
+    windowBox(cx, cy, cw, ch); stripedTitle(cx, cy, cw, 'CLOCK');
+    const ts = hhmm(now), sc = Math.max(5, Math.min(Math.floor((cw - 20) / tw(ts)), Math.floor((ch - 60) / 7))), tws = tw(ts, sc);
+    const ty = cy + 12 + Math.max(8, (ch - 12 - (7 * sc + 40)) >> 1);
+    text(ts, cx + ((cw - tws) >> 1), ty, 1, sc);
+    const sec = now.getSeconds();                       // 초 막대 (점선이 차오름)
+    const bx0 = cx + 14, bw = cw - 28;
+    const by = ty + 7 * sc + 15;
+    frame(bx0, by, bw, 8);
+    for (let i = 0; i < Math.round((bw - 4) * sec / 59); i++) for (let j = 0; j < 4; j++) if ((i + j) % 2 === 0) px(bx0 + 2 + i, by + 2 + j);
+    const ds = dstr(now); text(ds, cx + ((cw - tw(ds)) >> 1), by + 18);
+    return { ink: [[0, 0, 0], [232, 232, 226]], paper: [[255, 255, 255], [0, 0, 0]] };
+  }
+
+  // ================= 3) 미니 컴퓨터 (밤하늘) =================
+  function drawMini(now) {
+    setSize(200, 150);
+    const [ox, oy] = shift(now);
+    if (!dark) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (dith(x + ox, y + oy, 0.03 + 0.10 * y / H)) px(x, y);
+    const base = Math.min(H - 46, Math.round(H * 0.69)) + oy;
+    for (let x = 0; x < W; x++) {
+      const h = Math.round(7 * (0.55 + 0.45 * Math.sin((x + ox) / W * 9.5) + 0.3 * Math.sin((x + ox) / W * 23 + 1)));
+      const top = base - h;
+      for (let y = top; y < base + 6; y++) px(x, y, (y === top || dith(x, y, (dark ? 0.12 : 0.25) + (dark ? 0.3 : 0.5) * (y - top) / (base + 6 - top))) ? 1 : 0);
+    }
+    for (let y = base + 6; y < H; y++) for (let x = 0; x < W; x++) px(x, y, dith(x, y, (dark ? 0.04 : 0.10) + (dark ? 0.12 : 0.25) * (y - base) / (H - base)) ? 1 : 0);
+    const cw = 92, ch = 88, cx = ((W - cw) >> 1) + ox, cy = base - ch + 4;
+    for (let y = base + 3; y < base + 7; y++) for (let x = cx - 6; x < cx + cw + 6; x++) px(x, y, dith(x, y, 0.75) ? 1 : 0);
+    rect(cx, cy, cw, ch, 0);
+    for (let x = cx + 2; x < cx + cw - 2; x++) { px(x, cy); px(x, cy + ch - 1); }
+    for (let y = cy + 2; y < cy + ch - 2; y++) { px(cx, y); px(cx + cw - 1, y); }
+    px(cx + 1, cy + 1); px(cx + cw - 2, cy + 1); px(cx + 1, cy + ch - 2); px(cx + cw - 2, cy + ch - 2);
+    for (let y = cy + 3; y < cy + ch - 3; y++) for (let x = cx + cw - 6; x < cx + cw - 1; x++) if (dith(x, y, 0.35)) px(x, y);
+    const sw = 72, sh = 54, scx = cx + 8, scy = cy + 6;
+    frame(scx - 1, scy - 1, sw + 2, sh + 2); rect(scx, scy, sw, sh, 0);
+    if (!dark) for (let y = scy; y < scy + sh; y++) for (let x = scx; x < scx + sw; x++) if (dith(x, y, 0.06)) px(x, y);
+    const ts = hhmm(now), tws = tw(ts, 2), tx = scx + ((sw - tws) >> 1), ty = scy + 12;
+    rect(tx - 3, ty - 3, tws + 6, 20, 0); text(ts, tx, ty, 1, 2);
+    const ds = dstr(now), dw = tw(ds), dx = scx + ((sw - dw) >> 1), dy = ty + 22;
+    rect(dx - 2, dy - 2, dw + 4, 11, 0); text(ds, dx, dy);
+    if (now.getSeconds() % 2 === 0) rect(scx + 4, scy + sh - 7, 4, 3, 1);
+    const gy = scy + sh + ((cy + ch - scy - sh) >> 1);
+    for (let x = cx + 26; x < cx + cw - 26; x++) px(x, gy);
+    rect(cx + 6, cy + ch, 8, 1); rect(cx + cw - 14, cy + ch, 8, 1);
+    rect(W - 38 + ox, 6 + oy, 32, 13, 0); batteryIcon(W - 30 + ox, 9 + oy);
+    const s = 'DEOLNUREUM', sw2 = tw(s), sx2 = ((W - sw2) >> 1) + ox, sy2 = H - 14 + oy;
+    rect(sx2 - 3, sy2 - 3, sw2 + 6, 13, 0); text(s, sx2, sy2);
+    return { ink: [[26, 24, 20], [236, 226, 200]], paper: [[232, 219, 183], [0, 0, 0]] };
+  }
+
+  // ================= 0) 폴킨토시 (제품 렌더 화면) =================
+  // 크림색 화면 · 위 메뉴바 선(왼쪽 ■■■, 오른쪽 배터리 막대 4칸) · 가운데 Happy Mac · 양옆 ··· · 아래 작은 시계
+  // 덜누름 오리지널 캐릭터: 반쯤 펼친 폴더블 폰이 웃는 얼굴 (18 x 26 칸)
+  function happyMac(x0, y0, u, now) {
+    const R_ = (x, y, w, h, v = 1) => rect(x0 + x * u, y0 + y * u, w * u, h * u, v);
+    // 몸체: 둥근 모서리 세로 폰
+    R_(2, 0, 14, 1); R_(2, 25, 14, 1); R_(1, 1, 1, 1); R_(16, 1, 1, 1); R_(1, 24, 1, 1); R_(16, 24, 1, 1);
+    R_(0, 2, 1, 22); R_(17, 2, 1, 22);
+    // 접히는 선(가운데 힌지) · 카메라 구멍
+    for (let x = 1; x < 17; x += 2) R_(x, 13, 1, 1);
+    R_(8, 2, 2, 1);
+    // 얼굴: 눈(가끔 깜빡임) · 볼 · 웃는 입
+    const blink = !reduce && (now.getSeconds() % 7 === 0);
+    if (blink) { R_(5, 8, 2, 1); R_(11, 8, 2, 1); } else { R_(5, 6, 2, 3); R_(11, 6, 2, 3); }
+    R_(3, 10, 1, 1); R_(14, 10, 1, 1);
+    R_(6, 16, 1, 1); R_(7, 17, 4, 1); R_(11, 16, 1, 1);
+    // 아래 버튼 줄 세 칸
+    R_(5, 21, 2, 1); R_(8, 21, 2, 1); R_(11, 21, 2, 1);
+  }
+  function drawFolk(now) {
+    setSize(240, 180);
+    const [ox, oy] = shift(now);
+    const mx = Math.round(W * 0.07), lineY = Math.round(H * 0.14) + oy, t = Math.max(1, Math.round(H / 150));
+    // 메뉴바 선
+    rect(mx + ox, lineY, W - 2 * mx, t);
+    // 왼쪽 ■■■
+    const sq = Math.max(2, Math.round(H / 75));
+    for (let i = 0; i < 3; i++) rect(mx + ox + 2 + i * (sq + sq), lineY - sq * 2 - t, sq, sq);
+    // 오른쪽 배터리 막대 4칸 (잔량만큼 채움, 충전 중이면 한 칸씩 차오름)
+    const bw = Math.max(2, Math.round(H / 90)), bh = sq * 2, gap = bw + 1;
+    const lv = battery ? battery.level : 1, chg = !battery || battery.charging;
+    let n = Math.max(1, Math.min(4, Math.ceil(lv * 4)));
+    if (chg && !reduce && n < 4) n = n + (now.getSeconds() % 2);
+    const rx = W - mx + ox - 2 - (4 * gap - 1);
+    for (let i = 0; i < 4; i++) {
+      const x = rx + i * gap, y = lineY - bh - t - 1;
+      if (i < n) rect(x, y, bw, bh); else { rect(x, y, bw, 1); rect(x, y + bh - 1, bw, 1); }
+    }
+    // Happy Mac
+    const u = Math.max(2, Math.round(Math.min(H * 0.36, W * 0.30 * 1.45) / 27));
+    const hw = 18 * u, hh = 26 * u, hx = ((W - hw) >> 1) + ox, hy = Math.round(H * 0.22) + oy;
+    happyMac(hx, hy, u, now);
+    // 양옆 ··· (왼쪽은 조금 아래, 오른쪽은 조금 위: 렌더와 같은 배치)
+    const dot = Math.max(2, Math.round(u * 0.8)), dgap = dot * 2;
+    const dots = (x, y) => { for (let i = 0; i < 3; i++) rect(x + i * dgap, y, dot, dot); };
+    dots(Math.round(W * 0.16) + ox, Math.round(H * 0.70) + oy);
+    dots(Math.round(W * 0.84) - 5 * dot + ox, Math.round(H * 0.64) + oy);
+    // 시계: Happy Mac 아래 가운데
+    const ts = hhmm(now), sc = Math.max(2, Math.round(u * 0.7)), tws = tw(ts, sc);
+    const ty = Math.min(H - 7 * sc - Math.round(H * 0.08), hy + hh + Math.round(H * 0.08));
+    text(ts, ((W - tws) >> 1) + ox, ty, 1, sc);
+    return { ink: [[26, 24, 20], [236, 226, 200]], paper: [[236, 230, 204], [0, 0, 0]] };
+  }
+
+  // ================= 공통 =================
+  function draw(ts) {
+    const now = new Date();
+    buf.fill(0);
+    const pal = style === 'hello' ? Object.assign(drawPaint(ts, now, HELLO_TIME ? null : 'hello'), { ink: [[30, 28, 24], [240, 232, 210]], paper: [[242, 236, 216], [0, 0, 0]] }) : style === 'folk' ? drawFolk(now) : style === 'desk' ? drawDesk(now) : style === 'mini' ? drawMini(now) : drawPaint(ts, now);
+    const ink = pal.ink[dark ? 1 : 0], paper = pal.paper[dark ? 1 : 0], d = img.data;
+    for (let i = 0; i < W * H; i++) { const c = buf[i] ? ink : paper; d[i*4] = c[0]; d[i*4+1] = c[1]; d[i*4+2] = c[2]; d[i*4+3] = 255; }
+    ctx.putImageData(img, 0, 0);
+    cv.style.background = 'rgb(' + paper.join(',') + ')';
+  }
+  function fit() {
+    cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+  }
+  // 덜누름 AOD에서 쓰는 입구: Wall.show(스타일, 어둡게) / Wall.hide()
+  function loop() {
+    if (!running) return;
+    draw(performance.now());
+    const revealing = style === 'hello' || style === 'paint' ? (performance.now() - revealStart) < 2800 : false;
+    timer = setTimeout(loop, revealing ? 60 : style === 'folk' ? 200 : 1000 - Date.now() % 1000 + 5);
+  }
+  addEventListener('resize', () => { fit(); lastKey = ''; });
+  if (document.fonts && document.fonts.load) document.fonts.load('700 86px "Dancing Script"').then(() => { lastKey = ''; }, () => {});
+  window.Wall = {
+    styles: STYLES,
+    show(s, d) {
+      if (STYLES.indexOf(s) < 0) return;
+      const changed = s !== style || d !== dark;
+      style = s; dark = !!d; if (changed) lastKey = '';
+      cv.hidden = false; fit();
+      if (!running) { running = true; lastKey = ''; loop(); } else if (changed) { clearTimeout(timer); loop(); }
+    },
+    hide() { running = false; clearTimeout(timer); cv.hidden = true; },
+    get on() { return running; }
+  };
+
+})();

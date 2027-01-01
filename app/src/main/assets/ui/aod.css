@@ -51,6 +51,11 @@ main, #sheet { position: fixed; inset: 0; display: flex; align-items: center; ju
 .wide #clock { min-width: 260px; }
 #time, #date { position: relative; }
 .ghost, .tbar, .tools, .palette { display: none; }
+@font-face { font-family: "Dancing Script"; font-weight: 700; src: url("fonts/DancingScript-Bold.woff2") format("woff2"); font-display: block; }
+#wall { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+#wall[hidden] { display: none !important; }
+html.scene main { visibility: hidden; }
+#time { cursor: pointer; }
 #time { font: 300 84px/1 "Roboto Light", Roboto, Arial, sans-serif; letter-spacing: -5px; }
 .wide #time { font-size: 96px; }
 #sub { font-size: 13px; color: var(--sub); margin-top: 10px; letter-spacing: .4px; }
