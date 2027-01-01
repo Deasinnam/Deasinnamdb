@@ -35,6 +35,7 @@ final class AodWeb {
     interface Host {
         void askCalendar();
         void openIntent(Intent i);
+        void openedSomething();
     }
 
     final Context ctx;
@@ -42,6 +43,7 @@ final class AodWeb {
     final String mode;
     final Host host;
     final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable notifWatch = () -> main.post(() -> web.evaluateJavascript("window.aodNotifs && window.aodNotifs()", null));
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     AodWeb(Context ctx, String mode, Host host) {
@@ -70,11 +72,17 @@ final class AodWeb {
             }
         });
         web.loadUrl("file:///android_asset/ui/index.html");
+        NotifListener.watchers.add(notifWatch);
+    }
+
+    private void js(String fn, String arg) {
+        main.post(() -> web.evaluateJavascript("window." + fn + " && window." + fn + "(" + JSONObject.quote(arg) + ")", null));
     }
 
     void refresh() { main.post(() -> web.evaluateJavascript("window.aodRefresh && window.aodRefresh()", null)); }
 
     void destroy() {
+        NotifListener.watchers.remove(notifWatch);
         try { web.removeJavascriptInterface("AOD"); web.destroy(); } catch (Exception ignored) { }
     }
 
@@ -104,6 +112,38 @@ final class AodWeb {
         @JavascriptInterface public void setTheme(String t) {
             SharedPreferences.Editor e = ctx.getSharedPreferences(PREFS, 0).edit();
             e.putString("theme", t).apply();
+        }
+
+        @JavascriptInterface public String getPref(String k) { return ctx.getSharedPreferences(PREFS, 0).getString("p_" + k, ""); }
+
+        @JavascriptInterface public void setPref(String k, String v) {
+            if ("region".equals(k)) ctx.getSharedPreferences(PREFS, 0).edit().putString("region", v).apply();
+            ctx.getSharedPreferences(PREFS, 0).edit().putString("p_" + k, v).apply();
+        }
+
+        /** 저장된 날씨를 바로 주고, 30분이 지났으면 새로 받아 aodWeather()로 다시 알려 줌 */
+        @JavascriptInterface public String weather() {
+            if (Weather.stale(ctx, 30 * 60_000L)) Weather.refresh(ctx, j -> js("aodWeather", j));
+            return Weather.cached(ctx);
+        }
+
+        @JavascriptInterface public void refreshWeather() {
+            if (Weather.stale(ctx, 20 * 60_000L)) Weather.refresh(ctx, j -> js("aodWeather", j));
+        }
+
+        @JavascriptInterface public void geocode(String q) { Weather.geocode(q, j -> js("aodGeo", j)); }
+
+        @JavascriptInterface public boolean notifAccess() { return NotifListener.hasAccess(ctx); }
+
+        @JavascriptInterface public String notifs() { return NotifListener.json(ctx); }
+
+        @JavascriptInterface public void openNotif(String key) {
+            main.post(() -> { if (NotifListener.open(key)) host.openedSomething(); });
+        }
+
+        @JavascriptInterface public void notifSettings() {
+            Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            main.post(() -> host.openIntent(i));
         }
 
         /** 기간 안의 일정(반복 일정 포함). b/e=시작·끝(ms), t=제목, l=장소, a=종일 */

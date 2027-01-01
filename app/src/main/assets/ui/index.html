@@ -24,6 +24,7 @@
       <div class="side" id="side">
         <b id="weekday">-</b>
         <span id="monthYear">-</span>
+        <span class="wx" id="wx" hidden><i class="wx-ic" id="wxIc"></i><em id="wxT"></em><small id="wxR"></small></span>
       </div>
     </div>
 
@@ -31,6 +32,8 @@
       <div class="dow" id="dow"></div>
       <div class="grid-clip" id="clip"><div class="grid" id="grid"></div></div>
     </div>
+
+    <div class="notifs" id="notifs" hidden aria-label="알림"></div>
 
     <footer class="bottom">
       <div class="event" id="event" role="button" tabindex="0" aria-live="polite">
@@ -55,6 +58,19 @@
       </div>
     </div>
     <p class="muted small">자동: 저녁 7시 ~ 아침 7시에는 어둡게.</p>
+    <div class="opt col">
+      <div class="opt-h"><span>날씨 지역</span><b id="regionName">없음</b></div>
+      <div class="search"><input id="regionQ" type="search" placeholder="도시 · 동네 이름 (예: 성수동)" enterkeyhint="search"><button type="button" class="pill-btn" id="regionGo">찾기</button></div>
+      <div class="chips wrap" id="regionList"></div>
+    </div>
+    <div class="opt only-app">
+      <span>알림 표시</span>
+      <button type="button" class="pill-btn" id="notifBtn">알림 접근 허용</button>
+    </div>
+    <div class="opt">
+      <span>알림 내용 보이기</span>
+      <div class="chips" id="notifShow"><button type="button" data-v="0">아이콘만</button><button type="button" data-v="1">내용까지</button></div>
+    </div>
     <div class="opt only-app">
       <span>캘린더 일정</span>
       <button type="button" class="pill-btn" id="calBtn">일정 읽기 허용</button>

@@ -62,6 +62,8 @@ public class MainActivity extends Activity implements AodWeb.Host {
 
     @Override public void openIntent(Intent i) { AodWeb.safeStart(this, i); }
 
+    @Override public void openedSomething() { }
+
     @Override protected void onDestroy() {
         try { getContentResolver().unregisterContentObserver(calObs); } catch (Exception ignored) { }
         aod.destroy();
