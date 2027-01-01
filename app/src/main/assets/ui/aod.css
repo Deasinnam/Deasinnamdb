@@ -55,6 +55,10 @@ main, #sheet { position: fixed; inset: 0; display: flex; align-items: center; ju
 #wall { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 #wall[hidden] { display: none !important; }
 html.scene main { visibility: hidden; }
+/* AOD 화면: 시계 · 캘린더 (버튼 숨김) */
+html.aodcal .controls, html.aodcal #add, html.aodcal .palette, html.aodcal .tools { display: none !important; }
+html.aodcal .hero { margin-top: 0; }
+html.aodcal #event { pointer-events: none; }
 #time { cursor: pointer; }
 #time { font: 300 84px/1 "Roboto Light", Roboto, Arial, sans-serif; letter-spacing: -5px; }
 .wide #time { font-size: 96px; }

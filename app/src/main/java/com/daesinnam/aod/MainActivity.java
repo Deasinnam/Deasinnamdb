@@ -28,6 +28,14 @@ public class MainActivity extends Activity implements AodWeb.Host {
             @Override public void onChange(boolean self) { aod.refresh(); }
         };
         try { getContentResolver().registerContentObserver(CalendarContract.CONTENT_URI, true, calObs); } catch (Exception ignored) { }
+        maybePreview(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); maybePreview(i); }
+
+    /** 바로 AOD 미리보기로 (런처 길게 누르기 · 점검용: --ez aod.preview true) */
+    private void maybePreview(Intent i) {
+        if (i != null && i.getBooleanExtra("aod.preview", false)) openIntent(new Intent(this, PreviewActivity.class));
     }
 
     @SuppressWarnings("deprecation")

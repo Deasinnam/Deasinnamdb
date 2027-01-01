@@ -29,7 +29,7 @@ grep -q "AOD READY app" selftest-app.txt && echo "앱 화면 통과" || { echo "
 
 step "AOD 미리보기"
 adb logcat -c
-adb shell am start -n "$PKG/.PreviewActivity" >> selftest-trace.txt 2>&1
+adb shell am start -n "$PKG/.MainActivity" --ez aod.preview true >> selftest-trace.txt 2>&1
 for i in $(seq 1 15); do sleep 2; adb logcat -d -s DeolnureumAOD:I | grep -q "AOD READY dream" && break; done
 sleep 2
 adb exec-out screencap -p > aod-screen-preview.png

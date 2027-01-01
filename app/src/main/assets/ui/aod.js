@@ -220,20 +220,24 @@
 
   /* ---------- 배경화면 (픽셀 레트로 화면) ---------- */
   var sceneIdle = 0;
+  function aodView() { return pref("aodView", pref("wall", "none") !== "none" ? "wall" : "calendar"); }
   function sceneOn() {
     var w = pref("wall", "none");
     if (w === "none" || !window.Wall || !$("sheet").hidden) return;
+    if (MODE === "dream" && aodView() !== "wall") return;            // AOD 화면을 시계 · 캘린더로 골랐으면 배경화면 안 씀
     document.documentElement.classList.add("scene");
     Wall.show(w, document.documentElement.classList.contains("dark"));
   }
   function sceneOff() { document.documentElement.classList.remove("scene"); if (window.Wall) Wall.hide(); armScene(); }
   function armScene() {
     clearTimeout(sceneIdle);
-    if (pref("wall", "none") !== "none") sceneIdle = setTimeout(sceneOn, 60000);   // 1분 안 만지면 배경화면으로
+    if (pref("wall", "none") !== "none" && !(MODE === "dream" && aodView() !== "wall")) sceneIdle = setTimeout(sceneOn, 60000);   // 1분 안 만지면 배경화면으로
   }
   $("wall").addEventListener("click", function (e) { e.stopPropagation(); sceneOff(); });
   document.addEventListener("pointerdown", function () { if (!document.documentElement.classList.contains("scene")) armScene(); }, true);
   $("time").addEventListener("click", function () { if (pref("wall", "none") !== "none") sceneOn(); });
+  $("aodChips").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("aodView", b.dataset.v); mark(this, "v", b.dataset.v); applyAodView(); };
+  function applyAodView() { document.documentElement.classList.toggle("aodcal", MODE === "dream" && aodView() === "calendar"); fit(); }
   $("wallChips").onclick = function (e) {
     var b = e.target.closest("button"); if (!b) return;
     setPref("wall", b.dataset.wall); mark(this, "wall", b.dataset.wall); armScene();
@@ -244,6 +248,7 @@
     sceneOff();
     applyTheme();
     mark($("wallChips"), "wall", pref("wall", "none"));
+    mark($("aodChips"), "v", aodView());
     mark($("hourChips"), "v", pref("hour12", "0"));
     var c = $("calBtn");
     if (N && N.hasCal()) { c.textContent = "허용됨"; c.className = "pill ok"; } else { c.textContent = "일정 읽기 허용"; c.className = "pill lift"; }
@@ -301,6 +306,7 @@
 
   /* ---------- 시작 ---------- */
   applyTheme();
+  applyAodView();
   loadWeather();
   evIdx = firstUpcoming();
   render();
