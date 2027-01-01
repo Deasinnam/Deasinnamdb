@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>덜누름 AOD</title>
+<link rel="stylesheet" href="aod.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <section class="card" id="card" aria-label="달력">
+    <header class="top">
+      <div class="seg" role="tablist" aria-label="보기">
+        <span class="seg-knob" aria-hidden="true"></span>
+        <button type="button" role="tab" data-view="week">주간</button>
+        <button type="button" role="tab" data-view="month">월간</button>
+      </div>
+      <div class="clock" id="clock" aria-live="off"><b id="clockTime">--:--</b><span id="battery"></span></div>
+      <button type="button" class="round" id="menuBtn" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h10M5 16h14M17 6v4M9 14v4"/></svg></button>
+    </header>
+
+    <div class="hero">
+      <div class="big" id="big"><span id="bigNum">--</span></div>
+      <div class="side" id="side">
+        <b id="weekday">-</b>
+        <span id="monthYear">-</span>
+      </div>
+    </div>
+
+    <div class="well" id="well">
+      <div class="dow" id="dow"></div>
+      <div class="grid-clip" id="clip"><div class="grid" id="grid"></div></div>
+    </div>
+
+    <footer class="bottom">
+      <div class="event" id="event" role="button" tabindex="0" aria-live="polite">
+        <i class="bar" aria-hidden="true"></i>
+        <span class="ev-body" id="evBody"><span class="ev-empty">일정 없음</span></span>
+      </div>
+      <button type="button" class="round plus" id="addBtn" aria-label="이 날에 일정 추가"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+    </footer>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+    <h2 id="sheetT">덜누름 AOD</h2>
+    <p class="muted">충전하는 동안 화면 보호기로 켜지는 달력 · 시계입니다.</p>
+    <div class="opt">
+      <span>화면 색</span>
+      <div class="chips" id="themeChips">
+        <button type="button" data-theme="auto">자동</button>
+        <button type="button" data-theme="light">밝게</button>
+        <button type="button" data-theme="dark">어둡게</button>
+      </div>
+    </div>
+    <p class="muted small">자동: 저녁 7시 ~ 아침 7시에는 어둡게.</p>
+    <div class="opt only-app">
+      <span>캘린더 일정</span>
+      <button type="button" class="pill-btn" id="calBtn">일정 읽기 허용</button>
+    </div>
+    <div class="opt only-app">
+      <span>화면 보호기</span>
+      <button type="button" class="pill-btn accent" id="dreamBtn">화면 보호기로 설정</button>
+    </div>
+    <ol class="how only-app">
+      <li>화면 보호기로 설정 → <b>덜누름 AOD</b>를 고릅니다.</li>
+      <li>언제 켤지: <b>충전하는 동안</b>을 고릅니다.</li>
+      <li>충전기를 꽂고 화면이 꺼질 때까지 두면 켜집니다.</li>
+    </ol>
+    <button type="button" class="pill-btn close" id="sheetClose">닫기</button>
+  </div>
+</div>
+
+<script src="aod.js"></script>
+</body>
+</html>
