@@ -44,15 +44,5 @@
             <meta-data android:name="android.service.dream" android:resource="@xml/dream" />
         </service>
 
-        <!-- 알림 읽기 (설정 → 알림 접근에서 사용자가 허용) -->
-        <service
-            android:name=".NotifListener"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
     </application>
 </manifest>

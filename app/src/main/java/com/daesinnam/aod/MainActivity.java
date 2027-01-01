@@ -60,9 +60,11 @@ public class MainActivity extends Activity implements AodWeb.Host {
         aod.refresh();
     }
 
-    @Override public void openIntent(Intent i) { AodWeb.safeStart(this, i); }
+    @Override @SuppressWarnings("deprecation") public void onBackPressed() {
+        aod.web.evaluateJavascript("window.back && window.back()", r -> { if (!"true".equals(r)) finish(); });
+    }
 
-    @Override public void openedSomething() { }
+    @Override public void openIntent(Intent i) { AodWeb.safeStart(this, i); }
 
     @Override protected void onDestroy() {
         try { getContentResolver().unregisterContentObserver(calObs); } catch (Exception ignored) { }

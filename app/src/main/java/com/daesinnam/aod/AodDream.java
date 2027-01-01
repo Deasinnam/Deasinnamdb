@@ -37,9 +37,6 @@ public class AodDream extends DreamService implements AodWeb.Host {
         wakeUp();
     }
 
-    /** 알림을 열었으면 화면 보호기를 끝내고 그 앱을 보여 줌 */
-    @Override public void openedSomething() { wakeUp(); }
-
     @Override public void onDetachedFromWindow() {
         try { getContentResolver().unregisterContentObserver(calObs); } catch (Exception ignored) { }
         if (aod != null) aod.destroy();
