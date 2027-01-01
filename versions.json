@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T18:44:45+09:00",
+ "updated": "2027-01-01T17:56:25+09:00",
  "apps": {
   "amp": {
    "version": "2.04",
@@ -13,6 +13,13 @@
    "date": "2026.12.19",
    "note": "캠페인 7개와 전장 14개 공개. 임무 달성 후 전투 계속하기와 패배 후 체크포인트 재도전 지원",
    "page": "https://deolnureum.com/starprotector/",
+   "changes": "https://deolnureum.com/releases/"
+  },
+  "aod": {
+   "version": "0.6.0",
+   "date": "2027.01.01",
+   "note": "첫 공개 — 충전하는 동안 화면 보호기로 켜지는 시계 · 달력. 펼치면 왼쪽 시계 · 날씨 | 오른쪽 달력, 휴대폰 캘린더 일정, 지역 날씨, 스킨 6종(기본 · 액정 LCD · 형광관 VFD · 모니터 CRT · 흑백 클래식 · 그림판), 픽셀 배경화면 5종, AOD 화면 고르기 · 지금 AOD 미리보기",
+   "page": "https://deolnureum.com/aod/",
    "changes": "https://deolnureum.com/releases/"
   },
   "mypc": {
