@@ -28,7 +28,9 @@
     var sk = pref("skin", "basic");
     document.documentElement.setAttribute("data-skin", sk);
     mark($("skinChips"), "skin", sk);
-    $("time").querySelector(".ghost").textContent = pref("hour12", "0") === "1" ? "88:88" : "88:88";
+    var pc = pref("paintColor", "#e0301e");
+    if (sk === "paint") document.documentElement.style.setProperty("--accent", pc); else document.documentElement.style.removeProperty("--accent");
+    Array.prototype.forEach.call($("palette").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.c === pc)); });
   }
   function mark(box, attr, v) { Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset[attr] === v)); }); }
 
@@ -234,6 +236,11 @@
     if (N) N.setTheme(b.dataset.theme);
     applyTheme();
   };
+  /* 그림판 팔레트: 누르면 강조 색 */
+  var PAL = ["#000000", "#7f7f7f", "#880015", "#e0301e", "#ff7f27", "#f5c400", "#22b14c", "#00a2e8", "#3f48cc", "#a349a4",
+             "#ffffff", "#c3c3c3", "#b97a57", "#ffaec9", "#ffc90e", "#b5e61d", "#99d9ea", "#7092be", "#c8bfe7", "#ed1c24"];
+  $("palette").innerHTML = PAL.map(function (c) { return '<button type="button" data-c="' + c + '" style="background:' + c + '" aria-label="색 ' + c + '"></button>'; }).join("");
+  $("palette").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("paintColor", b.dataset.c); applyTheme(); poke(); };
   $("skinChips").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("skin", b.dataset.skin); applyTheme(); fit(); };
   $("hourChips").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("hour12", b.dataset.v); mark(this, "v", b.dataset.v); tick(); };
   $("calBtn").onclick = function () { if (N) N.askCal(); };

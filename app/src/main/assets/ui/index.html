@@ -10,12 +10,24 @@
 <main>
   <div id="layout">
     <section id="clock" aria-label="시계">
+      <div class="tbar" aria-hidden="true"><i class="tb-box"></i><span class="tb-t">시계</span><i class="tb-btns"><b></b><b></b><b></b></i></div>
       <div id="time"><span class="ghost" aria-hidden="true">88:88</span><span id="timeTx">--:--</span></div>
       <div id="sub"></div>
       <div id="wx" hidden><i id="wxIc" aria-hidden="true"></i><b id="wxT"></b><span id="wxD"></span></div>
     </section>
 
     <section class="card" aria-label="달력">
+      <div class="tbar" aria-hidden="true"><i class="tb-box"></i><span class="tb-t">달력</span><i class="tb-btns"><b></b><b></b><b></b></i></div>
+      <div class="tools" aria-hidden="true">
+        <i><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><path d="M12 3l7 7-6 6-7-7z"/><path d="M6 9l-2 9 9-2"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><path d="M7 14c-3 0-3 6-3 6s5 0 5-3"/><path d="M9 15l9-11 2 2-11 9z"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><path d="M6 20h12M12 4v12M8 8h8"/></svg></i>
+        <i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></svg></i>
+      </div>
       <div class="row controls">
         <div class="tabs well" role="tablist" aria-label="보기">
           <div id="thumb" aria-hidden="true"></div>
@@ -37,6 +49,7 @@
         <button type="button" id="event" class="well"><i class="bar" aria-hidden="true"></i><span id="evBody"></span></button>
         <button type="button" id="add" class="lift round" aria-label="이 날에 일정 추가"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
       </div>
+      <div class="palette" id="palette" role="group" aria-label="강조 색 고르기"></div>
     </section>
   </div>
 </main>
@@ -52,8 +65,10 @@
         <button type="button" data-skin="lcd"><i class="sw sw-lcd"></i>액정 LCD</button>
         <button type="button" data-skin="vfd"><i class="sw sw-vfd"></i>형광관 VFD</button>
         <button type="button" data-skin="crt"><i class="sw sw-crt"></i>모니터 CRT</button>
+        <button type="button" data-skin="mono"><i class="sw sw-mono"></i>흑백 클래식</button>
+        <button type="button" data-skin="paint"><i class="sw sw-paint"></i>그림판</button>
       </div>
-      <p>레트로 스킨에서도 화면 색(밝게 · 어둡게)이 적용됩니다. 액정은 어두울 때 백라이트가 켜진 색으로 바뀝니다.</p>
+      <p>레트로 스킨에서도 화면 색(밝게 · 어둡게)이 적용됩니다. 액정은 어두울 때 백라이트가 켜진 색, 흑백 클래식은 반전된 색으로 바뀝니다. 그림판은 아래 색 칸을 누르면 강조 색이 바뀝니다.</p>
     </div>
     <div class="item"><span>시계 형식</span><div class="chips" id="hourChips"><button type="button" data-v="0">24시간</button><button type="button" data-v="1">12시간</button></div></div>
     <div class="item col">
