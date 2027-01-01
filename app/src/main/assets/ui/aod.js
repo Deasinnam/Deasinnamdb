@@ -25,6 +25,10 @@
     var p = themePref(), h = new Date().getHours();
     document.documentElement.classList.toggle("dark", p === "dark" || (p === "auto" && (h >= 19 || h < 7)));
     mark($("themeChips"), "theme", p);
+    var sk = pref("skin", "basic");
+    document.documentElement.setAttribute("data-skin", sk);
+    mark($("skinChips"), "skin", sk);
+    $("time").querySelector(".ghost").textContent = pref("hour12", "0") === "1" ? "88:88" : "88:88";
   }
   function mark(box, attr, v) { Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset[attr] === v)); }); }
 
@@ -75,7 +79,7 @@
   function render() {
     var d = selected, yr = d.getFullYear(), mo = d.getMonth(), first = new Date(yr, mo, 1, 12), offset = (first.getDay() + 6) % 7,
         idx = d.getDate() + offset - 1, rows = Math.ceil((new Date(yr, mo + 1, 0).getDate() + offset) / 7), w = weekView;
-    $("date").textContent = pad(d.getDate());
+    $("dateTx").textContent = pad(d.getDate());
     $("weekday").textContent = NAMES[d.getDay()] + "요일";
     $("month").textContent = yr + "년 " + (mo + 1) + "월";
     $("thumb").style.transform = "translateX(" + (w ? 0 : 100) + "%)";
@@ -230,6 +234,7 @@
     if (N) N.setTheme(b.dataset.theme);
     applyTheme();
   };
+  $("skinChips").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("skin", b.dataset.skin); applyTheme(); fit(); };
   $("hourChips").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("hour12", b.dataset.v); mark(this, "v", b.dataset.v); tick(); };
   $("calBtn").onclick = function () { if (N) N.askCal(); };
   $("dreamBtn").onclick = function () { if (N) N.dreamSettings(); };
@@ -238,7 +243,7 @@
   function tick() {
     var d = new Date(), h = d.getHours(), h12 = pref("hour12", "0") === "1", bat = -1, ch = false;
     try { var b = N ? JSON.parse(N.battery()) : { p: 82, c: MODE === "dream" }; bat = b.p; ch = b.c; } catch (e) {}
-    $("time").textContent = pad(h12 ? (h % 12 || 12) : h) + ":" + pad(d.getMinutes());
+    $("timeTx").textContent = pad(h12 ? (h % 12 || 12) : h) + ":" + pad(d.getMinutes());
     $("sub").textContent = (h12 ? (h < 12 ? "오전  " : "오후  ") : "") + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + NAMES[d.getDay()] + "요일" +
       (bat >= 0 ? "　·　" + (ch ? "충전 중 " : "") + bat + "%" : "");
     if (stamp !== key(d)) { var wasToday = key(selected) === stamp; stamp = key(d); cache = {}; if (wasToday) selected = sod(d); render(); }

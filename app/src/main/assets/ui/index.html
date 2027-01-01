@@ -10,7 +10,7 @@
 <main>
   <div id="layout">
     <section id="clock" aria-label="시계">
-      <div id="time">--:--</div>
+      <div id="time"><span class="ghost" aria-hidden="true">88:88</span><span id="timeTx">--:--</span></div>
       <div id="sub"></div>
       <div id="wx" hidden><i id="wxIc" aria-hidden="true"></i><b id="wxT"></b><span id="wxD"></span></div>
     </section>
@@ -26,7 +26,7 @@
         <button type="button" id="settings" class="round lift" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
       </div>
       <div class="row hero">
-        <div id="date">--</div>
+        <div id="date"><span class="ghost" aria-hidden="true">88</span><span id="dateTx">--</span></div>
         <div id="headline"><div id="weekday"></div><div id="month"></div></div>
       </div>
       <div id="calendar" class="well">
@@ -46,6 +46,15 @@
     <div class="row"><h3 id="sheetT">화면 설정</h3><button type="button" class="round lift" id="sheetClose" aria-label="닫기">✕</button></div>
     <div class="item"><span>화면 색</span><div class="chips" id="themeChips"><button type="button" data-theme="auto">자동</button><button type="button" data-theme="light">밝게</button><button type="button" data-theme="dark">어둡게</button></div></div>
     <p>자동: 저녁 7시 ~ 아침 7시에는 어둡게.</p>
+    <div class="item col"><div class="row"><span>스킨</span></div>
+      <div class="skins" id="skinChips">
+        <button type="button" data-skin="basic"><i class="sw sw-basic"></i>기본</button>
+        <button type="button" data-skin="lcd"><i class="sw sw-lcd"></i>액정 LCD</button>
+        <button type="button" data-skin="vfd"><i class="sw sw-vfd"></i>형광관 VFD</button>
+        <button type="button" data-skin="crt"><i class="sw sw-crt"></i>모니터 CRT</button>
+      </div>
+      <p>레트로 스킨에서도 화면 색(밝게 · 어둡게)이 적용됩니다. 액정은 어두울 때 백라이트가 켜진 색으로 바뀝니다.</p>
+    </div>
     <div class="item"><span>시계 형식</span><div class="chips" id="hourChips"><button type="button" data-v="0">24시간</button><button type="button" data-v="1">12시간</button></div></div>
     <div class="item col">
       <div class="row"><span>날씨 지역</span><b id="regionName" class="accent">없음</b></div>

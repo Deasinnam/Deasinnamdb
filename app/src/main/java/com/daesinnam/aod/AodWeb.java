@@ -90,6 +90,8 @@ final class AodWeb {
 
     static boolean isDarkNow(Context c) {
         String t = theme(c);
+        String skin = c.getSharedPreferences(PREFS, 0).getString("p_skin", "basic");
+        if ("vfd".equals(skin) || "crt".equals(skin)) return true;   // 검은 바탕 스킨은 늘 어둡게
         if ("dark".equals(t)) return true;
         if ("light".equals(t)) return false;
         int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);

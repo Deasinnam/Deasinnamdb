@@ -116,7 +116,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="덜누름 AOD 버전 $APP_VERSION. 충전하는 동안 화면 보호기로 켜지는 뉴모피즘 달력 · 시계 (밝게 · 어둡게, 캘린더 일정). 빌드 ${{ github.run_number }} ($VARIANT)"
+          NOTES="덜누름 AOD 버전 $APP_VERSION. 충전하는 동안 화면 보호기로 켜지는 시계 · 달력 (스킨 4종, 밝게 · 어둡게, 날씨, 캘린더 일정). 빌드 ${{ github.run_number }} ($VARIANT)"
           gh release delete aod-latest --yes --cleanup-tag || true
           gh release create aod-latest DeolnureumAOD.apk --target "$GITHUB_SHA" --title "덜누름 AOD (최신 빌드)" --notes "$NOTES"
           gh release delete "aod-v$APP_VERSION" --yes --cleanup-tag || true
