@@ -43,7 +43,9 @@ final class AodWeb {
     final String mode;
     final Host host;
     final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable notifWatch = () -> main.post(() -> web.evaluateJavascript("window.aodNotifs && window.aodNotifs()", null));
+    private final Runnable notifWatch = this::notifChanged;
+
+    private void notifChanged() { main.post(() -> web.evaluateJavascript("window.aodNotifs && window.aodNotifs()", null)); }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     AodWeb(Context ctx, String mode, Host host) {
