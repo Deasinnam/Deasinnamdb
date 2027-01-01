@@ -269,6 +269,11 @@
   $("hourChips").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; setPref("hour12", b.dataset.v); mark(this, "v", b.dataset.v); tick(); };
   $("calBtn").onclick = function () { if (N) N.askCal(); };
   $("dreamBtn").onclick = function () { if (N) N.dreamSettings(); };
+  $("previewBtn").onclick = function () {
+    $("sheet").hidden = true;
+    if (N) { N.preview(); return; }
+    location.hash = "dream"; location.reload();          // 브라우저 미리보기: 화면 보호기 모드로 다시 열기
+  };
 
   /* ---------- 시계 ---------- */
   function tick() {

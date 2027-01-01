@@ -172,6 +172,12 @@ final class AodWeb {
             main.post(() -> host.openIntent(i));
         }
 
+        /** AOD 미리보기 화면 열기 */
+        @JavascriptInterface public void preview() {
+            Intent i = new Intent(ctx, PreviewActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            main.post(() -> host.openIntent(i));
+        }
+
         @JavascriptInterface public void dreamSettings() {
             Intent i = new Intent(Settings.ACTION_DREAM_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             main.post(() -> host.openIntent(i));

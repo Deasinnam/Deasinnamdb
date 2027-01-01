@@ -31,6 +31,15 @@
             </intent-filter>
         </activity>
 
+        <!-- AOD 미리보기 -->
+        <activity
+            android:name=".PreviewActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=".preview"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
+
         <!-- 충전 중 화면 보호기 -->
         <service
             android:name=".AodDream"

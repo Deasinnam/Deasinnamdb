@@ -27,6 +27,16 @@ adb exec-out screencap -p > aod-screen-app.png
 adb logcat -d -s DeolnureumAOD:I > selftest-app.txt
 grep -q "AOD READY app" selftest-app.txt && echo "앱 화면 통과" || { echo "앱 화면 실패"; fail=1; }
 
+step "AOD 미리보기"
+adb logcat -c
+adb shell am start -n "$PKG/.PreviewActivity" >> selftest-trace.txt 2>&1
+for i in $(seq 1 15); do sleep 2; adb logcat -d -s DeolnureumAOD:I | grep -q "AOD READY dream" && break; done
+sleep 2
+adb exec-out screencap -p > aod-screen-preview.png
+adb logcat -d -s DeolnureumAOD:I > selftest-preview.txt
+grep -q "AOD READY dream" selftest-preview.txt && echo "미리보기 통과" || { echo "미리보기 실패"; fail=1; }
+adb shell input keyevent KEYCODE_BACK
+
 step "화면 보호기"
 adb shell settings put secure screensaver_enabled 1
 adb shell settings put secure screensaver_components "$PKG/.AodDream"
